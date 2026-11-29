@@ -72,6 +72,11 @@ const EXAM_GROUPS_BY_CATEGORY = new Map(Object.entries({
   Aviation: ["A.M.E."],
 }));
 const EXAM_TABS = ["overview", "highlights", "dates", "application", "eligibility", "syllabus", "pattern", "preparation", "admit-card", "answer-key", "results", "counselling", "cutoff", "colleges", "faq"];
+const COLLEGE_TABS = [
+  "overview", "highlights", "courses", "admissions", "placements", "cutoff", "rankings",
+  "infrastructure", "gallery", "faculty", "recruiters", "scholarships", "hostel", "compare",
+  "faq", "news",
+];
 // Strategy routes reuse the full exam page with generated advice. Do not submit
 // every variant as an independent page; a real paper collection can stand alone.
 function hasExamPapers(row) {
@@ -810,7 +815,7 @@ async function dynamicEntries(prismaClient, now = Date.now()) {
     }
   }
   const entries = [
-    ...colleges.flatMap((row) => canonicalEntity("/colleges", row, "0.88", ["image", "logo", "carousel_images", "gallery_images"])),
+    ...colleges.flatMap((row) => canonicalEntity("/colleges", row, "0.88", ["image", "logo", "carousel_images", "gallery_images"], COLLEGE_TABS)),
     ...courses.flatMap((row) => canonicalEntity("/courses", row, "0.85", ["image"])),
     ...exams.flatMap((row) => [
       ...canonicalEntity("/exams", row, "0.85", ["image", "logo"], EXAM_TABS),
