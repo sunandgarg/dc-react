@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { prisma } from "../src/db.mjs";
-import { articlePrompt, articleRevisionPrompt, assessGeneratedArticle, blogStudioContentVersion, blogStudioPublicationStatus, handleBlogStudio, resolveBlogStudioEvidence, prepareStudioArticlePublication, commitStudioArticlePublication, safeEditorialResearchUrl } from "../src/blog-ai.mjs";
+import { articlePrompt, articleRevisionPrompt, assessGeneratedArticle, blogStudioContentVersion, blogStudioPublicationStatus, handleBlogStudio, resolveBlogStudioEvidence, prepareStudioArticlePublication, commitStudioArticlePublication, safeEditorialResearchUrl, isOfficialStudioSourceUrl, extractOfficialPdfSignal } from "../src/blog-ai.mjs";
 import { handleRest } from "../src/rest.mjs";
 import { handleContentReviews } from "../src/content-review.mjs";
 import { readFile } from "node:fs/promises";
 import { createHmac } from "node:crypto";
 import { handleRequest } from "../src/index.mjs";
+import { PDFDocument, StandardFonts } from "pdf-lib";
 
 const evidence = [
   { name: "Admission authority", url: "https://admissions.example.gov.in/notice", source_type: "official", evidence_kind: "page_excerpt", signal: "The admission authority explains how applicants should compare qualifying subjects with the programme requirements." },
@@ -164,6 +165,39 @@ test("admin Content Review accepts an explicit human approval of the complete ex
 test("research URL safety rejects local addresses, credentials, ports and unsafe protocols", () => {
   for (const url of ["http://authority.gov.in/a", "https://localhost/a", "https://127.0.0.1/a", "https://10.0.0.1/a", "https://[::1]/a", "https://u:p@authority.gov.in/a", "https://authority.gov.in:8443/a", "https://authority.internal/a"]) assert.equal(safeEditorialResearchUrl(url), null, url);
   assert.equal(safeEditorialResearchUrl("https://authority.gov.in/notice"), "https://authority.gov.in/notice");
+});
+
+test("existing-draft review accepts only named official exam hosts and the Consortium notice bucket", () => {
+  for (const url of [
+    "https://www.allindiabarexamination.com/registration",
+    "https://www.barcouncilofindia.org/notice",
+    "https://www.snaptest.org/blogs/snap-2026-registration-deadline-extension",
+    "https://cetcell.mahacet.org/wp-content/uploads/2026/11/Cet_2027_28.pdf",
+    "https://nestexam.in/notice",
+    "https://www.ibps.in/index.php/crp-updates/",
+    "https://s3.ap-south-1.amazonaws.com/files2027.consortiumofnlus.ac.in/sites/consortiumofnlus.ac.in/entity-uploads/notification/attachment/notice.pdf",
+    "https://nta.ac.in/Download/Notice/notice.pdf",
+  ]) assert.equal(isOfficialStudioSourceUrl(url), true, url);
+  for (const url of [
+    "https://shiksha.com/news/fake-official-notice",
+    "https://snaptest.org.evil.example.org/notice",
+    "https://aibe.digivarsity.online/WebApp/Forms/Authentication.aspx",
+    "https://s3.ap-south-1.amazonaws.com/unrelated-bucket/notice.pdf",
+    "https://s3.ap-south-1.amazonaws.com/files2027.consortiumofnlus.ac.in/unrelated/notice.pdf",
+    "http://www.snaptest.org/notice",
+  ]) assert.equal(isOfficialStudioSourceUrl(url), false, url);
+});
+
+test("Studio reads bounded official PDF text rather than treating PDF bytes as a webpage", async () => {
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const page = pdf.addPage();
+  page.drawText("JEE Main 2027 correction window is open on 27 to 29 November 2026.", { x: 36, y: 750, font, size: 12 });
+  page.drawText("Candidates may change only the fields listed in the official notice.", { x: 36, y: 720, font, size: 12 });
+  const signal = await extractOfficialPdfSignal(Buffer.from(await pdf.save()));
+  assert.match(signal, /JEE Main 2027 correction window/);
+  assert.match(signal, /official notice/);
+  await assert.rejects(extractOfficialPdfSignal(Buffer.from("<html>not a PDF</html>")), /not a PDF/);
 });
 
 test("human recovery is visible and remains behind existing article and admin approval permissions", async () => {

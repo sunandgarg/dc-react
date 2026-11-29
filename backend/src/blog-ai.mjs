@@ -2449,6 +2449,24 @@ export function safeEditorialResearchUrl(value) {
   } catch { return null; }
 }
 
+const OFFICIAL_STUDIO_HOSTS = new Set([
+  "allindiabarexamination.com", "www.allindiabarexamination.com",
+  "barcouncilofindia.org", "www.barcouncilofindia.org",
+  "snaptest.org", "www.snaptest.org",
+  "cetcell.mahacet.org",
+  "nestexam.in", "www.nestexam.in",
+  "ibps.in", "www.ibps.in",
+]);
+
+export function isOfficialStudioSourceUrl(value) {
+  const safeUrl = safeEditorialResearchUrl(value);
+  if (!safeUrl) return false;
+  const { hostname, pathname } = new URL(safeUrl);
+  if (/(?:\.gov\.in|\.nic\.in|\.ac\.in|\.edu\.in)$/i.test(hostname) || OFFICIAL_STUDIO_HOSTS.has(hostname)) return true;
+  return hostname === "s3.ap-south-1.amazonaws.com"
+    && pathname.startsWith("/files2027.consortiumofnlus.ac.in/sites/consortiumofnlus.ac.in/entity-uploads/notification/attachment/");
+}
+
 const decodeEditorialText = (value) => stripHtml(value).replace(/&(#(?:x[\da-f]+|\d+)|amp|lt|gt|quot|apos|nbsp);/gi, (entity, code) => {
   if (code[0] === "#") {
     const hex = code[1]?.toLowerCase() === "x";
@@ -2514,7 +2532,7 @@ export function extractEditorialArticleCandidates(html, sourceUrl) {
   return [...found.values()];
 }
 
-async function readEditorialPage(url, siteScope, maxBytes) {
+async function readEditorialPage(url, siteScope, maxBytes, binary = false) {
   if (!safeEditorialResearchUrl(url)) throw new Error("Unsafe editorial research URL");
   // Redirects are rejected before any follow-up request can reach a private host.
   const response = await fetch(url, { redirect: "error", headers: { "user-agent": `${articleSiteProfile(siteScope).brand} editorial research/2.0` }, signal: AbortSignal.timeout(12_000) });
@@ -2524,27 +2542,50 @@ async function readEditorialPage(url, siteScope, maxBytes) {
   const chunks = [];
   let size = 0;
   try {
-    while (size < maxBytes) {
+    while (size < maxBytes + Number(binary)) {
       const { done, value } = await reader.read();
       if (done) break;
-      const chunk = value.slice(0, maxBytes - size);
+      const chunk = value.slice(0, maxBytes + Number(binary) - size);
       chunks.push(chunk); size += chunk.length;
     }
   } finally { await reader.cancel().catch(() => {}); }
-  return Buffer.concat(chunks).toString("utf8");
+  if (binary && size > maxBytes) throw new Error("Official PDF exceeds the research size limit");
+  const data = Buffer.concat(chunks);
+  return binary ? data : data.toString("utf8");
+}
+
+export async function extractOfficialPdfSignal(data) {
+  if (!Buffer.from(data).subarray(0, 4).equals(Buffer.from("%PDF"))) throw new Error("Official source is not a PDF");
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const task = getDocument({ data: new Uint8Array(data), useSystemFonts: true, disableFontFace: true, isEvalSupported: false });
+  const timeout = setTimeout(() => { void task.destroy(); }, 8_000);
+  timeout.unref?.();
+  try {
+    const document = await task.promise;
+    const pages = [];
+    for (let pageNumber = 1; pageNumber <= Math.min(document.numPages, 3); pageNumber += 1) {
+      const page = await document.getPage(pageNumber);
+      const content = await page.getTextContent();
+      pages.push(content.items.map((item) => item.str || "").join(" "));
+      if (pages.join(" ").length >= MAX_RESEARCH_SIGNAL_CHARACTERS) break;
+    }
+    return pages.join(" ").replace(/\s+/g, " ").trim().slice(0, MAX_RESEARCH_SIGNAL_CHARACTERS);
+  } finally { clearTimeout(timeout); await task.destroy(); }
 }
 
 async function fetchedEditorialSignal(source, siteScope) {
   const url = safeEditorialResearchUrl(source.url);
   if (!url) throw new Error("Unsafe editorial research URL");
   const competitor = isCompetitorResearchSource(source, url);
-  const html = await readEditorialPage(url, siteScope, competitor ? 1_500_000 : 24_000);
-  const articleCandidates = competitor ? extractEditorialArticleCandidates(html, url) : [];
+  const pdf = !competitor && /\.pdf(?:$|[?#])/i.test(url);
+  const page = await readEditorialPage(url, siteScope, pdf ? 5_000_000 : competitor ? 1_500_000 : 24_000, pdf);
+  const articleCandidates = competitor ? extractEditorialArticleCandidates(page, url) : [];
   const signal = (articleCandidates.length
     ? articleCandidates.map((article) => article.title).join(" | ")
-    : stripHtml(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " "))).slice(0, MAX_RESEARCH_SIGNAL_CHARACTERS);
+    : pdf ? await extractOfficialPdfSignal(page)
+      : stripHtml(page.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " "))).slice(0, MAX_RESEARCH_SIGNAL_CHARACTERS);
   if (signal.length < 80 && !articleCandidates.length) throw new Error("Editorial source has insufficient text");
-  return { name: source.name, url, source_type: competitor ? "competitor_gap" : source.source_type, fetched_at: new Date().toISOString(), evidence_kind: "page_excerpt", signal, ...(articleCandidates.length ? { article_candidates: articleCandidates } : {}) };
+  return { name: source.name, url, source_type: competitor ? "competitor_gap" : source.source_type, fetched_at: new Date().toISOString(), evidence_kind: pdf ? "pdf_excerpt" : "page_excerpt", signal, ...(articleCandidates.length ? { article_candidates: articleCandidates } : {}) };
 }
 
 export async function verifyEditorialArticle(candidate, siteScope = "dekhocampus") {
@@ -2759,7 +2800,7 @@ async function reviewExistingStudioDraft(body, userId) {
   const dataUrls = parseMetadata(article.data_source_urls);
   const linkedUrls = [...String(article.content || "").matchAll(/<a\b[^>]*href=["'](https:\/\/[^"']+)["']/gi)].map((match) => match[1]);
   const urls = [...new Set([...(Array.isArray(dataUrls) ? dataUrls : []), ...linkedUrls].map(safeEditorialResearchUrl).filter(Boolean))]
-    .filter((url) => /(?:\.gov\.in|\.nic\.in|\.ac\.in|\.edu\.in)$/i.test(new URL(url).hostname)
+    .filter((url) => isOfficialStudioSourceUrl(url)
       && !isCompetitorResearchSource({ source_type: "official" }, url));
   const specificUrls = urls.filter((url) => !/^\/(?:index\.(?:html?|php))?\/?$/i.test(new URL(url).pathname));
   if (!specificUrls.length || urls.length < editorial.minimum_sources) throw Object.assign(new Error(`This draft needs a topic-specific official notice and ${editorial.minimum_sources} official source URLs before Studio review`), { status: 422, code: "INSUFFICIENT_EDITORIAL_SOURCES" });
