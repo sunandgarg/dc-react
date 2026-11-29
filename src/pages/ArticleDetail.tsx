@@ -54,7 +54,7 @@ function normalizeSlug(s: string) {
 
 function ArticleLeaderboardAd({ position, eager = false }: { position: "top" | "middle"; eager?: boolean }) {
   return (
-    <section className="my-3 min-h-[68px] overflow-hidden sm:my-4 sm:min-h-[108px]" aria-label="Advertisement">
+    <section className="article-leaderboard-ad my-3 overflow-hidden sm:my-4" aria-label="Advertisement">
       <p className="mb-1 text-center text-[9px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Advertisement</p>
       <GoogleAd
         placement="article"
@@ -72,7 +72,7 @@ function ArticleLeaderboardAd({ position, eager = false }: { position: "top" | "
 
 function ArticleSidebarAd({ slug }: { slug: string }) {
   return (
-    <section className="min-h-[280px] overflow-hidden rounded-lg border border-border bg-card p-2" aria-label="Advertisement" data-article={slug}>
+    <section className="article-sidebar-ad min-h-[280px] overflow-hidden rounded-lg border border-border bg-card p-2" aria-label="Advertisement" data-article={slug}>
       <p className="pb-1 text-center text-[10px] font-medium uppercase text-muted-foreground">Advertisement</p>
       <GoogleAd
         placement="article"
