@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+.article-leaderboard-ad:not(:has(.google-ad-slot)),
+.article-leaderboard-ad:has(ins[data-ad-status="unfilled"]),
+.article-sidebar-ad:not(:has(.google-ad-slot)),
+.article-sidebar-ad:has(ins[data-ad-status="unfilled"]) {
+  display: none;
+}
+
 /* DekhoCampus 2.0 - Clean Education Platform
    Primary: #3257d2 (Blue) | Accent: #f4914a (Orange)
    All colors MUST be HSL
