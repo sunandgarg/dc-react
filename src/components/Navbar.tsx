@@ -246,7 +246,7 @@ export function Navbar({ scrollAway = false }: { scrollAway?: boolean } = {}) {
         )}
       </nav>
     </header>
-    {pathname !== "/" && !pathname.startsWith("/ad/") && <div id="global-internal-ad-top-anchor" className={/^\/(?:colleges|courses|exams)\/[^/]+/.test(pathname) ? "min-h-[62px] sm:min-h-[102px]" : undefined} />}
+    {pathname !== "/" && !pathname.startsWith("/ad/") && <div id="global-internal-ad-top-anchor" className={pathname.startsWith("/news/") ? "news-article-top-ad" : /^\/(?:colleges|courses|exams)\/[^/]+/.test(pathname) ? "min-h-[62px] sm:min-h-[102px]" : undefined} />}
     {pathname !== "/apply" && !pathname.startsWith("/admin") && !pathname.startsWith("/auth") && (
       <div className="border-b border-border/70 bg-white px-3 py-2">
         <div className="container px-0">

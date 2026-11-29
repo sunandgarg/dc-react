@@ -9,6 +9,10 @@
   display: none;
 }
 
+.news-article-top-ad .container:has(> .google-ad-slot ins[data-ad-status="unfilled"]):not(:has(> [data-ad-variant])) {
+  display: none;
+}
+
 /* DekhoCampus 2.0 - Clean Education Platform
    Primary: #3257d2 (Blue) | Accent: #f4914a (Orange)
    All colors MUST be HSL
