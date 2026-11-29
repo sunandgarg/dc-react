@@ -27,6 +27,7 @@ it("loads mobile categories on opening and enables desktop categories after resi
   expect(screen.getByRole("img", { name: "DekhoCampus" })).not.toHaveClass("grayscale");
   expect(document.getElementById("site-header")).toHaveClass("sticky");
   expect(document.getElementById("global-internal-ad-top-anchor")).not.toHaveClass("min-h-[62px]");
+  expect(document.getElementById("global-internal-ad-top-anchor")).toHaveClass("news-article-top-ad");
   expect(screen.queryByText("Mobile categories")).not.toBeInTheDocument();
   expect(screen.queryByText("Desktop categories")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Toggle menu" }));
