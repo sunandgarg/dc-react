@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { queueArticleTranslations } from "./article-translation-queue.mjs";
+import { assertArticlePublication } from "./article-publication-policy.mjs";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -2740,11 +2741,104 @@ async function publishBlogStudioDraft(body, userId) {
   return { success: true, article: { id: article.id, slug: article.slug, status: article.status, site_scope: siteScope }, quality, semantic_review: semantic.model, settings_id: settingsId, human_review_required: saved.human_review_required, content_version: contentVersion, content_changed: contentVersion !== evidence.record?.metadata.content_version };
 }
 
+// Existing drafts need their own review path: the new-topic Studio flow must
+// never create a second article merely to supply provenance for an old one.
+async function reviewExistingStudioDraft(body, userId) {
+  const siteScope = normalizeArticleSiteScope(body.site_scope);
+  if (siteScope !== "dekhocampus" || !userId) throw Object.assign(new Error("An administrator session and DekhoCampus draft are required"), { status: 403, code: "ADMIN_REQUIRED" });
+  const articleId = String(body.article_id || "").trim();
+  if (!articleId || articleId.length > 64) throw Object.assign(new Error("Choose an existing article draft"), { status: 400, code: "ARTICLE_ID_REQUIRED" });
+  const article = await prisma.articles.findUnique({ where: { id: articleId } });
+  if (!article || article.site_scope !== siteScope || article.status !== "Draft") throw Object.assign(new Error("The selected DekhoCampus draft is no longer available"), { status: 404, code: "DRAFT_NOT_FOUND" });
+  const author = article.author_id ? await prisma.authors.findUnique({ where: { id: article.author_id }, select: { name: true } }) : null;
+  if (author?.name !== "Geethika Reddy" && article.author !== "Geethika Reddy") throw Object.assign(new Error("This Studio action is only for Geethika Reddy drafts"), { status: 422, code: "STUDIO_AUTHOR_REQUIRED" });
+  const settings = await prisma.blog_auto_agent_settings.findUnique({ where: { id: "default" } });
+  const editorial = normalizeBlogAgentSettings(settings || {});
+  const original = await studioSnapshot(article, prisma);
+  const originalVersion = blogStudioContentVersion(original, siteScope);
+  const dataUrls = parseMetadata(article.data_source_urls);
+  const linkedUrls = [...String(article.content || "").matchAll(/<a\b[^>]*href=["'](https:\/\/[^"']+)["']/gi)].map((match) => match[1]);
+  const urls = [...new Set([...(Array.isArray(dataUrls) ? dataUrls : []), ...linkedUrls].map(safeEditorialResearchUrl).filter(Boolean))]
+    .filter((url) => /(?:\.gov\.in|\.nic\.in|\.ac\.in|\.edu\.in)$/i.test(new URL(url).hostname)
+      && !isCompetitorResearchSource({ source_type: "official" }, url));
+  const specificUrls = urls.filter((url) => !/^\/(?:index\.(?:html?|php))?\/?$/i.test(new URL(url).pathname));
+  if (!specificUrls.length || urls.length < editorial.minimum_sources) throw Object.assign(new Error(`This draft needs a topic-specific official notice and ${editorial.minimum_sources} official source URLs before Studio review`), { status: 422, code: "INSUFFICIENT_EDITORIAL_SOURCES" });
+  // A real authority's homepage can establish the official portal, but it cannot
+  // by itself establish a date, fee, release or application notice.
+  const researchUrls = [...specificUrls, ...urls.filter((url) => !specificUrls.includes(url))].slice(0, MAX_RESEARCH_SOURCES);
+  const settled = await Promise.allSettled(researchUrls.map((url) => fetchedEditorialSignal({ name: new URL(url).hostname, url, source_type: "official" }, siteScope)));
+  const signals = settled.flatMap((result) => result.status === "fulfilled" && !/^\s*%PDF/i.test(result.value.signal) ? [result.value] : []);
+  if (signals.length < editorial.minimum_sources) throw Object.assign(new Error("The official pages did not provide enough readable, current evidence for this draft"), { status: 422, code: "INSUFFICIENT_EDITORIAL_SOURCES" });
+  const entityAnchor = [...articleTopicProfile({ title: article.title }).anchors][0];
+  if (!entityAnchor || !signals.some((signal) => specificUrls.includes(signal.url) && normalizedTopicLanguage(signal.signal).split(" ").includes(entityAnchor))) {
+    throw Object.assign(new Error("The fetched official pages do not match this draft's subject closely enough for review"), { status: 422, code: "EDITORIAL_SOURCE_TOPIC_MISMATCH" });
+  }
+  const topic = { title: article.title };
+  let draft = { ...article, content_html: article.content, faqs: original.faqs };
+  let deterministic = assessGeneratedArticle(draft, topic, editorial.word_limit, { ...editorial, evidenceSignals: signals });
+  if (!deterministic.passed && body.revise_if_needed === true) {
+    for (let attempt = 0; attempt < 2 && !deterministic.passed; attempt += 1) {
+      const generated = await blogTextJson(`${articleRevisionPrompt(draft, topic, signals, deterministic.issues, editorial, siteScope)}\nKeep the existing saved title and slug exactly: ${JSON.stringify({ title: article.title, slug: article.slug })}. Preserve useful original passages when they are accurate and make the correction necessary to pass the listed checks.`, "blog-studio", {
+        model: editorial.text_model, maxOutputTokens: resolveOpenAiArticleOutputBudget(resolveArticleWordTarget(topic, editorial.word_limit)),
+        reasoningEffort: "low", thinkingLevel: "low", maxTruncationRetries: 2, responseSchema: ARTICLE_RESPONSE_SCHEMA, siteScope,
+      });
+      const revised = normalizeGeneratedArticlePayload(generated.result, verifiedOfficialExternalLinks(signals));
+      draft = { ...draft, title: article.title, slug: article.slug, author: article.author, author_id: article.author_id,
+        description: revised.description, content_html: revised.content_html, meta_title: revised.meta_title,
+        meta_description: revised.meta_description, meta_keywords: revised.meta_keywords, faqs: normalizeGeneratedFaqs(revised.faqs) };
+      deterministic = assessGeneratedArticle(draft, topic, editorial.word_limit, { ...editorial, evidenceSignals: signals });
+    }
+  }
+  if (!deterministic.passed) throw Object.assign(new Error(`The exact draft failed Studio checks: ${deterministic.issues.join("; ")}`), { status: 422, code: "ARTICLE_QUALITY_GATE_FAILED" });
+  const modelReview = await reviewGeneratedDraft(draft, topic, signals, editorial, editorial.text_model, "blog-studio", siteScope);
+  if (!modelReview.publishable) throw Object.assign(new Error(`The independent review rejected this draft: ${modelReview.issues.join("; ") || "factual or editorial score below target"}`), { status: 422, code: "ARTICLE_QUALITY_GATE_FAILED" });
+  const quality = { score: Math.min(deterministic.score, modelReview.score), model_review: modelReview };
+  const revisedCopy = draft.content_html !== article.content || draft.description !== article.description
+    || draft.meta_title !== article.meta_title || draft.meta_description !== article.meta_description
+    || draft.meta_keywords !== article.meta_keywords || JSON.stringify(draft.faqs.map(({ question, answer }) => ({ question, answer }))) !== JSON.stringify(original.faqs.map(({ question, answer }) => ({ question, answer })));
+  const result = await withArticleWriteLock(async (tx) => {
+    const [locked] = await tx.$queryRawUnsafe("SELECT * FROM `articles` WHERE `id` = ? AND `site_scope` = ? FOR UPDATE", articleId, siteScope);
+    if (!locked || locked.status !== "Draft") throw Object.assign(new Error("The draft changed during Studio review"), { status: 409, code: "STUDIO_CONTENT_CHANGED_DURING_REVIEW" });
+    const current = await studioSnapshot(locked, tx);
+    if (blogStudioContentVersion(current, siteScope) !== originalVersion) throw Object.assign(new Error("The draft or FAQs changed during Studio review"), { status: 409, code: "STUDIO_CONTENT_CHANGED_DURING_REVIEW" });
+    const tags = parseMetadata(locked.tags);
+    const nextTags = [...new Set([...(Array.isArray(tags) ? tags : []), "blog-studio"])];
+    const pending = Boolean(editorial.human_review_required);
+    const nextFaqs = revisedCopy ? draft.faqs.map((faq) => ({ ...faq, is_active: !pending })) : current.faqs.map((faq) => ({ ...faq, is_active: pending ? faq.is_active : true }));
+    const next = { ...locked, tags: nextTags, status: pending ? "Draft" : "Published", is_active: !pending,
+      ...(revisedCopy ? { content: draft.content_html, description: draft.description, meta_title: draft.meta_title,
+        meta_description: draft.meta_description, meta_keywords: draft.meta_keywords } : {}), faqs: nextFaqs };
+    if (!pending) {
+      await assertArticleTopicsAvailable([next], { client: tx, excludeIds: [articleId], siteScope });
+      await assertArticlePublication(tx, next, locked);
+    }
+    const reviewedVersion = blogStudioContentVersion(next, siteScope);
+    const metadata = { site_scope: siteScope, saved_article_id: articleId, evidence: signals, evidence_refreshed_at: new Date().toISOString(), content_version: originalVersion,
+      reviewed_content_version: pending ? null : reviewedVersion, reviewed_at: pending ? null : new Date().toISOString(), article_status: next.status,
+      human_review_required: pending, model_review: modelReview, deterministic_score: deterministic.score };
+    await tx.ai_usage_events.create({ data: { id: randomUUID(), user_id: userId, provider: modelReview.model_used.split(":")[0], model: modelReview.model_used.split(":").slice(1).join(":"), feature: "blog-studio", operation: "editorial-evidence", metadata } });
+    const saved = await tx.articles.update({ where: { id: articleId }, data: { tags: nextTags, status: next.status, is_active: next.is_active,
+      ...(revisedCopy ? { content: next.content, description: next.description, meta_title: next.meta_title,
+        meta_description: next.meta_description, meta_keywords: next.meta_keywords } : {}),
+      data_quality_score: quality.score, updated_at: new Date() } });
+    if (revisedCopy) {
+      await tx.faqs.deleteMany({ where: { page: "articles", item_slug: saved.slug } });
+      if (nextFaqs.length) await tx.faqs.createMany({ data: nextFaqs.map((faq, index) => ({ id: randomUUID(), page: "articles", item_slug: saved.slug,
+        question: faq.question, answer: faq.answer, display_order: (index + 1) * 10, is_active: !pending })) });
+    } else if (!pending) await tx.faqs.updateMany({ where: { page: "articles", item_slug: saved.slug }, data: { is_active: true } });
+    return { id: saved.id, slug: saved.slug, status: saved.status, pending_review: pending };
+  }, siteScope);
+  await publicContentCache.invalidate("articles");
+  if (result.status === "Published") queueIndexNowUrls([`https://dekhocampus.com/news/${result.slug}`]);
+  return { success: true, article: { id: result.id, slug: result.slug, status: result.status }, pending_review: result.pending_review, quality, research_sources: signals.map((signal) => signal.url) };
+}
+
 export async function handleBlogStudio(request, userId = null) {
   const body = await request.json().catch(() => ({}));
   const siteScope = normalizeArticleSiteScope(body.site_scope);
   const profile = articleSiteProfile(siteScope);
   if (body.action === "publish") return publishBlogStudioDraft(body, userId);
+  if (body.action === "review-existing") return reviewExistingStudioDraft(body, userId);
   const topic = String(body.topic || "").trim();
   if (!topic) throw Object.assign(new Error("A blog topic is required"), { status: 400 });
   const existing = await loadArticleCoverage(siteScope);

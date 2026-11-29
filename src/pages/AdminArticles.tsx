@@ -175,6 +175,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
   const editorFaqs = useMemo(() => normalizeArticleFaqDrafts(editing?.faqs), [editing?.faqs]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [studioReviewRun, setStudioReviewRun] = useState<{ completed: number; total: number; published: number; pending: string[]; failures: { id: string; message: string }[] } | null>(null);
   const [bulkStatus, setBulkStatus] = useState("");
   const [bulkCategory, setBulkCategory] = useState("");
   const [bulkVertical, setBulkVertical] = useState("");
@@ -246,6 +247,48 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
     toast.success(`Deleted ${ids.length} article(s)`);
     setSelectedIds(new Set());
     void refetchArticles(); void daily.refetch();
+  };
+
+  const reviewAndPublishSelected = async () => {
+    const ids = Array.from(selectedIds);
+    if (!isAdmin || isSarkari || !ids.length || bulkBusy) return;
+    setBulkBusy(true);
+    setStudioReviewRun({ completed: 0, total: ids.length, published: 0, pending: [], failures: [] });
+    const publishedIds: string[] = [];
+    const pendingIds: string[] = [];
+    const failures: { id: string; message: string }[] = [];
+    for (const [index, id] of ids.entries()) {
+      try {
+        const { data, error } = await backendClient.functions.invoke("admin-blog-studio", {
+          body: { action: "review-existing", site_scope: siteScope, article_id: id, revise_if_needed: true },
+        });
+        if (error) throw error;
+        if (data?.error) throw new Error(String(data.error));
+        if (data?.success && data?.pending_review && data?.article?.status === "Draft" && data?.article?.id === id) {
+          pendingIds.push(id);
+        } else if (!data?.success || data?.article?.status !== "Published" || data?.article?.id !== id) {
+          throw new Error("Studio did not confirm publication of this article.");
+        } else {
+          publishedIds.push(id);
+        }
+      } catch (error) {
+        let message = error instanceof Error ? error.message : String(error);
+        const response = (error as { context?: Response } | null)?.context;
+        if (response?.clone) {
+          try {
+            const payload = await response.clone().json();
+            message = String(payload?.error || payload?.message || message);
+          } catch { /* use the request error */ }
+        }
+        failures.push({ id, message });
+      }
+      setStudioReviewRun({ completed: index + 1, total: ids.length, published: publishedIds.length, pending: [...pendingIds], failures: [...failures] });
+    }
+    setBulkBusy(false);
+    setSelectedIds((current) => new Set([...current].filter((id) => !publishedIds.includes(id) && !pendingIds.includes(id))));
+    void refetchArticles(); void daily.refetch();
+    if (failures.length) toast.error(`Studio published ${publishedIds.length}; ${pendingIds.length} need human approval and ${failures.length} failed checks.`);
+    else toast.success(`Studio published ${publishedIds.length}; ${pendingIds.length} await human approval.`);
   };
 
   const handleSave = (requestHumanReview = false) => {
@@ -409,6 +452,9 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
           <Button size="sm" disabled={bulkBusy || !selectedIds.size || !canPublish} onClick={() => bulkUpdate({ status: "Published", is_active: true }, "Published")} className="gap-1">
             <Eye className="h-3.5 w-3.5" /> Publish
           </Button>
+          {!isSarkari && statusFilter === "Draft" && <Button size="sm" variant="outline" disabled={bulkBusy || !selectedIds.size} onClick={reviewAndPublishSelected}>
+            Studio review &amp; publish selected
+          </Button>}
           <Button size="sm" variant="outline" disabled={bulkBusy || !selectedIds.size} onClick={() => bulkUpdate({ status: "Draft" }, "Moved to Draft")} className="gap-1">
             <RotateCcw className="h-3.5 w-3.5" /> Move to Draft
           </Button>
@@ -419,6 +465,20 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
           <Button size="sm" variant="outline" disabled={bulkBusy || !selectedIds.size} onClick={() => bulkUpdate({ is_active: false }, "Deactivated")}>Deactivate</Button>
           <Button size="sm" variant="destructive" disabled={bulkBusy || !selectedIds.size} onClick={() => bulkDelete()}>Delete</Button>
         </div>
+
+        {!isSarkari && statusFilter === "Draft" && <p className="text-xs text-muted-foreground">Studio checks each selected draft against research and the final content before publishing. Model review may use API credits; a failed draft stays unpublished.</p>}
+        {studioReviewRun && <div role="status" aria-live="polite" className="rounded-lg border bg-muted/30 p-3 text-sm">
+          <p>Studio review: {studioReviewRun.completed}/{studioReviewRun.total} checked, {studioReviewRun.published} published, {studioReviewRun.pending.length} awaiting human approval, {studioReviewRun.failures.length} failed.</p>
+          {studioReviewRun.pending.length > 0 && <div className="mt-2 text-muted-foreground">
+            <p>Submit these reviewed drafts for human approval in the Article editor, then approve them in Content Review:</p>
+            <ul className="mt-1 max-h-32 list-disc overflow-auto pl-5">
+              {studioReviewRun.pending.map((id) => <li key={id}>{filtered.find((article) => article.id === id)?.title || id}</li>)}
+            </ul>
+          </div>}
+          {studioReviewRun.failures.length > 0 && <ul className="mt-2 max-h-48 list-disc overflow-auto pl-5 text-destructive">
+            {studioReviewRun.failures.map(({ id, message }) => <li key={id}>{filtered.find((article) => article.id === id)?.title || id}: {message}</li>)}
+          </ul>}
+        </div>}
 
         <div className="grid gap-2 md:grid-cols-[1fr_1fr_1fr_auto]">
           <select value={bulkStatus} onChange={(e) => setBulkStatus(e.target.value)} className="h-9 rounded-lg border border-border bg-background px-3 text-sm">

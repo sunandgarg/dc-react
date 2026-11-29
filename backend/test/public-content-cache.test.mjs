@@ -207,7 +207,7 @@ test("authorization precedes cache lookup and publishing callers invalidate afte
   assert.match(rest, /result\.status >= 200 && result\.status < 300 && result\.status !== 202\) await publicContentCache\.invalidate\(table\)/);
   assert.match(rest, /featured_rank[\s\S]*?publicContentCache\.invalidate\(body\._table\)/);
   const blog = await source("blog-ai");
-  assert.equal((blog.match(/await publicContentCache\.invalidate\("articles"\)/g) || []).length, 2);
+  assert.equal((blog.match(/await publicContentCache\.invalidate\("articles"\)/g) || []).length, 3);
   assert.match(await source("content-review"), /status === "approved"\) await publicContentCache\.invalidate\(\)/);
   assert.match(await source("data-cleaner"), /UPDATE [\s\S]*?await publicContentCache\.invalidate\(table\)/);
 });

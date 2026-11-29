@@ -39,7 +39,7 @@ const articleFixture = (status = "Draft") => {
 };
 const faqFixture = () => draft.faqs.map((faq, index) => ({ ...faq, id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`, display_order: index, is_active: true }));
 
-async function mockedPublication(run, { initialStatus = "Draft", stale = false, required = false, missing = false, rejectReview = false } = {}) {
+async function mockedPublication(run, { initialStatus = "Draft", stale = false, required = false, missing = false, rejectReview = false, revisionResult = null } = {}) {
   const overrides = [];
   const replace = (object, key, value) => { overrides.push([object, key, object[key]]); object[key] = value; };
   const state = { article: articleFixture(initialStatus), faqs: faqFixture(), writes: [], requests: [], review: null, lockedArticle: null };
@@ -63,7 +63,11 @@ async function mockedPublication(run, { initialStatus = "Draft", stale = false, 
   replace(prisma.ai_usage_events, "create", async ({ data }) => { state.writes.push({ sql: "MOCK_USAGE_EVENT", params: [data] }); return data; });
   replace(globalThis, "fetch", async (url, options = {}) => {
     state.requests.push({ url, options });
-    if (url === "https://api.openai.com/v1/chat/completions") return Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ score: rejectReview ? 10 : 95, publishable: !rejectReview, issues: rejectReview ? ["Unsupported factual claim"] : [] }) } }] });
+    if (url === "https://api.openai.com/v1/chat/completions") {
+      const prompt = JSON.parse(options.body).messages.at(-1).content;
+      const result = revisionResult && prompt.startsWith("Revise this proposed") ? revisionResult : { score: rejectReview ? 10 : 95, publishable: !rejectReview, issues: rejectReview ? ["Unsupported factual claim"] : [] };
+      return Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(result) } }] });
+    }
     assert.ok(evidence.some((source) => source.url === url), "Only server-stored research URLs may be refreshed");
     assert.equal(options.redirect, "error");
     return new Response(`<p>${evidence.find((source) => source.url === url).signal}</p>`);
@@ -242,6 +246,93 @@ test("Studio can save unfinished Draft content with no evidence snapshot or prov
       assert.deepEqual(event.metadata.evidence, []);
     } finally { prisma.authors.findFirst = previousAuthor; prisma.articles.create = previousCreate; }
   }, { missing: true });
+});
+
+test("Studio reviews the exact existing draft and publishes it without creating a duplicate", async () => {
+  await mockedPublication(async (state) => {
+    state.article.author = "Geethika Reddy";
+    state.article.tags = draft.tags;
+    state.article.data_source_urls = evidence.map((source) => source.url);
+    const previousFindUnique = prisma.articles.findUnique;
+    const previousUpdate = prisma.articles.update;
+    const previousFaqUpdate = prisma.faqs.updateMany;
+    prisma.articles.findUnique = async () => state.article;
+    prisma.articles.update = async ({ data }) => { state.article = { ...state.article, ...data }; state.writes.push({ sql: "MOCK_ARTICLE_UPDATE", params: [data] }); return state.article; };
+    prisma.faqs.updateMany = async ({ data }) => { state.writes.push({ sql: "MOCK_FAQ_UPDATE", params: [data] }); return { count: state.faqs.length }; };
+    try {
+      const request = () => new Request("http://localhost/studio", { method: "POST", body: JSON.stringify({ action: "review-existing", site_scope: "dekhocampus", article_id: state.article.id }) });
+      const result = await handleBlogStudio(request(), "admin-1");
+      assert.equal(result.article.status, "Published");
+      assert.equal(result.article.id, "studio-article");
+      assert.equal(state.article.title, draft.title);
+      assert.equal(state.article.author, "Geethika Reddy");
+      assert.equal(state.writes.filter(({ sql }) => sql === "MOCK_ARTICLE_UPDATE").length, 1);
+      const provenance = state.writes.find(({ sql, params }) => sql === "MOCK_USAGE_EVENT" && params[0].operation === "editorial-evidence").params[0];
+      assert.equal(provenance.metadata.saved_article_id, state.article.id);
+      assert.equal(provenance.metadata.reviewed_content_version, blogStudioContentVersion({ ...state.article, faqs: state.faqs }));
+      assert.equal(state.requests.filter(({ url }) => url === "https://api.openai.com/v1/chat/completions").length, 1);
+      await assert.rejects(handleBlogStudio(request(), "admin-1"), (error) => error.code === "DRAFT_NOT_FOUND");
+    } finally {
+      prisma.articles.findUnique = previousFindUnique;
+      prisma.articles.update = previousUpdate;
+      prisma.faqs.updateMany = previousFaqUpdate;
+    }
+  }, { missing: true });
+});
+
+test("existing-draft Studio action leaves the draft untouched when official sources or review fail", async () => {
+  for (const scenario of ["missing-sources", "rejected-review", "concurrent-edit"]) {
+    await mockedPublication(async (state) => {
+      state.article.author = "Geethika Reddy";
+      state.article.tags = draft.tags;
+      state.article.data_source_urls = scenario === "missing-sources" ? [] : evidence.map((source) => source.url);
+      if (scenario === "concurrent-edit") state.lockedArticle = { ...state.article, content: `${state.article.content}<p>Changed after review began.</p>` };
+      const previousFindUnique = prisma.articles.findUnique;
+      prisma.articles.findUnique = async () => state.article;
+      try {
+        await assert.rejects(handleBlogStudio(new Request("http://localhost/studio", { method: "POST", body: JSON.stringify({ action: "review-existing", site_scope: "dekhocampus", article_id: state.article.id }) }), "admin-1"),
+          (error) => error.code === ({ "missing-sources": "INSUFFICIENT_EDITORIAL_SOURCES", "rejected-review": "ARTICLE_QUALITY_GATE_FAILED", "concurrent-edit": "STUDIO_CONTENT_CHANGED_DURING_REVIEW" })[scenario]);
+        assert.equal(state.article.status, "Draft");
+        assert.equal(state.writes.some(({ sql, params }) => sql === "MOCK_ARTICLE_UPDATE" || (sql === "MOCK_USAGE_EVENT" && params[0].operation === "editorial-evidence")), false);
+      } finally { prisma.articles.findUnique = previousFindUnique; }
+    }, { missing: true, rejectReview: scenario === "rejected-review" });
+  }
+});
+
+test("Studio can repair a thin existing draft while preserving its title, slug and byline", async () => {
+  for (const humanReviewRequired of [false, true]) {
+    await mockedPublication(async (state) => {
+      state.article.author = "Geethika Reddy";
+      state.article.tags = draft.tags;
+      state.article.data_source_urls = evidence.map((source) => source.url);
+      state.article.content = "<p>Short unfinished draft.</p>";
+      state.faqs = [];
+      const original = { title: state.article.title, slug: state.article.slug, author: state.article.author };
+      const previousFindUnique = prisma.articles.findUnique;
+      const previousUpdate = prisma.articles.update;
+      const previousFaqDelete = prisma.faqs.deleteMany;
+      const previousFaqCreate = prisma.faqs.createMany;
+      prisma.articles.findUnique = async () => state.article;
+      prisma.articles.update = async ({ data }) => { state.article = { ...state.article, ...data }; state.writes.push({ sql: "MOCK_ARTICLE_UPDATE", params: [data] }); return state.article; };
+      prisma.faqs.deleteMany = async () => ({ count: 0 });
+      prisma.faqs.createMany = async ({ data }) => { state.writes.push({ sql: "MOCK_FAQ_CREATE", params: [data] }); return { count: data.length }; };
+      try {
+        const result = await handleBlogStudio(new Request("http://localhost/studio", { method: "POST", body: JSON.stringify({ action: "review-existing", site_scope: "dekhocampus", article_id: state.article.id, revise_if_needed: true }) }), "admin-1");
+        assert.deepEqual({ title: state.article.title, slug: state.article.slug, author: state.article.author }, original);
+        assert.equal(state.article.content, articleFixture().content);
+        assert.equal(state.writes.find(({ sql }) => sql === "MOCK_FAQ_CREATE").params[0].length, 4);
+        assert.equal(result.article.status, humanReviewRequired ? "Draft" : "Published");
+        const provenance = state.writes.find(({ sql, params }) => sql === "MOCK_USAGE_EVENT" && params[0].operation === "editorial-evidence").params[0];
+        assert.equal(Boolean(provenance.metadata.reviewed_content_version), !humanReviewRequired);
+        assert.equal(state.requests.filter(({ url }) => url === "https://api.openai.com/v1/chat/completions").length, 2);
+      } finally {
+        prisma.articles.findUnique = previousFindUnique;
+        prisma.articles.update = previousUpdate;
+        prisma.faqs.deleteMany = previousFaqDelete;
+        prisma.faqs.createMany = previousFaqCreate;
+      }
+    }, { missing: true, required: humanReviewRequired, revisionResult: { ...draft, content_html: articleFixture().content } });
+  }
 });
 
 test("Studio status respects the saved review policy while retaining explicit draft saves", () => {
