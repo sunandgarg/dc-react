@@ -6,9 +6,15 @@ import { hasCapturedLead, LEAD_CAPTURED_KEY, LEAD_SESSION_EVENT } from "@/lib/le
 const FIRST_DELAY_MS = 2_000;
 const FIRST_RETRY_MS = 20_000;
 const REPEAT_RETRY_MS = 30_000;
-const SOURCE = "periodic_popup";
 
-export function PeriodicLeadPopup() {
+export function PeriodicLeadPopup({ title = "Need help choosing a college?", subtitle = "Tell us what you want to study. We’ll help you compare your options.", source = "periodic_popup", fixedCourse, interestedExamSlug, contactOnly = false }: {
+  title?: string;
+  subtitle?: string;
+  source?: string;
+  fixedCourse?: string;
+  interestedExamSlug?: string;
+  contactOnly?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const dismissCount = useRef(0);
   const timer = useRef<number | null>(null);
@@ -18,8 +24,12 @@ export function PeriodicLeadPopup() {
     timer.current = window.setTimeout(() => {
       timer.current = null;
       if (hasCapturedLead()) return;
+      if (document.querySelector('[role="dialog"][data-state="open"]')) {
+        schedule(FIRST_DELAY_MS);
+        return;
+      }
       setOpen(true);
-      trackEvent("lp_popup_scheduled_show", { source: SOURCE, dismiss_count: dismissCount.current });
+      trackEvent("lp_popup_scheduled_show", { source, dismiss_count: dismissCount.current });
     }, delay);
   };
 
@@ -41,13 +51,15 @@ export function PeriodicLeadPopup() {
       window.removeEventListener("storage", onStorage);
       if (timer.current !== null) window.clearTimeout(timer.current);
     };
+    // The timer belongs to this mounted visit, not each open/close render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next);
     if (next || hasCapturedLead()) return;
     dismissCount.current += 1;
-    trackEvent("lp_popup_dismiss_periodic", { source: SOURCE, dismiss_count: dismissCount.current });
+    trackEvent("lp_popup_dismiss_periodic", { source, dismiss_count: dismissCount.current });
     schedule(dismissCount.current === 1 ? FIRST_RETRY_MS : REPEAT_RETRY_MS);
   };
 
@@ -55,16 +67,19 @@ export function PeriodicLeadPopup() {
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = null;
     setOpen(false);
-    trackEvent("lp_popup_submit_periodic", { source: SOURCE, dismiss_count: dismissCount.current });
+    trackEvent("lp_popup_submit_periodic", { source, dismiss_count: dismissCount.current });
   };
 
   return <LeadGateDialog
     open={open}
     onOpenChange={handleOpenChange}
     onSuccess={handleSuccess}
-    title="Need help choosing a college?"
-    subtitle="Tell us what you want to study. We’ll help you compare your options."
-    source={SOURCE}
+    title={title}
+    subtitle={subtitle}
+    source={source}
+    fixedCourse={fixedCourse}
+    interestedExamSlug={interestedExamSlug}
+    contactOnly={contactOnly}
     forceShow
   />;
 }

@@ -1,0 +1,147 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
+import { LeadGateDialog } from "@/components/LeadGateDialog";
+import { useSEO } from "@/hooks/useSEO";
+import { hasCapturedLead, LEAD_SESSION_EVENT } from "@/lib/leadSession";
+import { trackEvent } from "@/lib/analytics";
+
+const papers = [2026, 2025, 2024].map((year) => ({
+  year,
+  url: `https://www.uceed.iitb.ac.in/2027/assets/downloads/qps/UCEED_${year}_Question_Paper.pdf`,
+}));
+const downloads = "https://www.uceed.iitb.ac.in/2027/downloads.html";
+
+const streams = [
+  { name: "Fashion", question: "Do you notice what people wear and why?", project: "Sketch three outfits for one person, one place and one season." },
+  { name: "Interiors", question: "Do you keep rethinking how a room could work?", project: "Measure a study corner and draw a better layout for it." },
+  { name: "Game", question: "Do you enjoy inventing rules and worlds?", project: "Make a paper game level and watch a friend try it." },
+  { name: "Communication", question: "Do you care whether a message is understood?", project: "Design an event poster that works on a wall and a phone." },
+  { name: "Interaction", question: "Do confusing apps make you want to fix them?", project: "Sketch a clearer form and test it with one student." },
+];
+
+export default function DesignAdPage() {
+  const [leadOpen, setLeadOpen] = useState(false);
+  const [unlocked, setUnlocked] = useState(() => hasCapturedLead());
+
+  useEffect(() => {
+    const onLeadSaved = () => setUnlocked(true);
+    window.addEventListener(LEAD_SESSION_EVENT, onLeadSaved);
+    return () => window.removeEventListener(LEAD_SESSION_EVENT, onLeadSaved);
+  }, []);
+
+  useSEO({
+    title: "B.Des After Class 12: Free Design Stream Guide and UCEED Papers",
+    exactTitle: true,
+    description: "Explore five design streams, try a project in each, and get a free DekhoCampus guide with links to official UCEED previous papers.",
+    canonical: "/ad/design",
+    robots: "noindex, follow, noarchive",
+  });
+
+  const showResources = () => {
+    setUnlocked(true);
+    setLeadOpen(false);
+    document.getElementById("design-resources")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const requestResources = (cta: string) => {
+    trackEvent("cta_click", { page: "design", cta });
+    if (hasCapturedLead()) showResources();
+    else setLeadOpen(true);
+  };
+
+  return <div className="min-h-screen bg-[#fffaf6] text-slate-950">
+    <Navbar />
+    <main id="main-content" className="pb-20 sm:pb-0">
+      <section className="border-b border-[#f0e2db] bg-[radial-gradient(circle_at_80%_10%,#ffe8d9_0,transparent_36%),linear-gradient(180deg,#fff9f2_0%,#fffdfb_100%)]">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-12">
+          <div>
+            <p className="inline-flex rounded-full bg-[#ff2b29] px-4 py-1.5 text-sm font-extrabold uppercase tracking-wide text-white">Bachelor of Design after Class 12</p>
+            <h1 className="mt-6 max-w-2xl text-4xl font-black leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">B.Des after Class 12: <span className="text-[#1237c4]">which stream fits you?</span></h1>
+            <p className="mt-5 max-w-xl text-base leading-7 text-slate-700 sm:text-lg">Fashion, interiors, games, communication or interaction? Try a real project from each path before you decide. Get our free stream guide and official UCEED previous papers in one place.</p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <button type="button" onClick={() => requestResources("hero_download")} className="min-h-12 rounded-xl bg-[#f12227] px-6 py-3 text-base font-bold text-white shadow-lg shadow-red-200 transition hover:bg-[#d7191f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">Get guide + UCEED papers</button>
+              <a href="#design-streams" className="inline-flex min-h-12 items-center rounded-xl border border-slate-300 bg-white px-5 py-3 text-base font-semibold text-slate-900 transition hover:border-[#1237c4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Explore five streams</a>
+            </div>
+            <p className="mt-4 text-sm leading-6 text-slate-600">Free DekhoCampus guide. Past papers open on IIT Bombay's official site.</p>
+          </div>
+          <figure className="overflow-hidden rounded-[1.75rem] border border-[#ead9ce] bg-white shadow-xl shadow-[#b8693e]/10">
+            <button type="button" onClick={() => requestResources("creative_download")} aria-label="Get the free guide and UCEED papers shown in the design poster" className="block w-full focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-blue-700">
+              <img src="/assets/design-streams-ad-creative.webp" alt="Bachelor of Design stream guide showing fashion, interiors, game, communication and interaction design, with free UCEED previous papers" width="1254" height="1254" loading="eager" className="block h-auto w-full" />
+            </button>
+          </figure>
+        </div>
+      </section>
+
+      <section id="design-streams" className="scroll-mt-20 px-4 py-12 sm:px-6 sm:py-16" aria-labelledby="streams-heading">
+        <div className="mx-auto max-w-7xl">
+          <p className="text-sm font-extrabold uppercase tracking-wider text-[#e23a14]">Start by making something</p>
+          <h2 id="streams-heading" className="mt-2 max-w-3xl text-3xl font-black tracking-tight sm:text-4xl">Five streams. Five weekend projects.</h2>
+          <p className="mt-3 max-w-3xl text-base leading-7 text-slate-600">Course names can feel abstract. These small tasks show what you might actually do in each field.</p>
+          <div className="mt-7 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+            {streams.map((stream) => <article key={stream.name} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h3 className="text-xl font-extrabold text-[#1237c4]">{stream.name}</h3>
+              <p className="mt-3 text-base font-semibold leading-6 text-slate-900">{stream.question}</p>
+              <p className="mt-3 border-t border-slate-100 pt-3 text-sm leading-6 text-slate-600"><strong className="text-slate-900">Try this:</strong> {stream.project}</p>
+            </article>)}
+          </div>
+          <p className="mt-5 text-sm leading-6 text-slate-600">The guide gives you a simple way to compare your two favourite projects. Colleges may use different names for these specialisations.</p>
+        </div>
+      </section>
+
+      <section id="design-resources" className="scroll-mt-16 bg-[#0e1b44] px-4 py-12 text-white sm:px-6 sm:py-16" aria-labelledby="resources-heading">
+        <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12">
+          <div>
+            <p className="text-sm font-extrabold uppercase tracking-wider text-orange-300">Free resources</p>
+            <h2 id="resources-heading" className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Your guide and the real UCEED papers</h2>
+            <p className="mt-4 text-base leading-7 text-slate-200">Our three-page guide helps you compare five design paths. The question papers are published by IIT Bombay, with answer keys and older years on its official downloads page.</p>
+            {!unlocked && <button type="button" onClick={() => requestResources("resources_download")} className="mt-6 min-h-12 rounded-xl bg-[#ff4d30] px-6 py-3 text-base font-bold text-white hover:bg-[#e83f25] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400">Get both free resources</button>}
+          </div>
+          <div className="rounded-2xl bg-white p-5 text-slate-950 shadow-xl sm:p-7">
+            {unlocked ? <>
+              <h3 className="text-xl font-extrabold">Your resources are ready</h3>
+              <a href="/assets/design-stream-guide.pdf" download className="mt-5 flex min-h-12 items-center justify-between gap-3 rounded-xl bg-[#1237c4] px-5 py-3 text-base font-bold text-white hover:bg-[#0d2b9f]">Download the design stream guide <span aria-hidden="true">PDF</span></a>
+              <div className="mt-5 grid gap-3 sm:grid-cols-3">{papers.map((paper) => <a key={paper.year} href={paper.url} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-center text-sm font-bold text-blue-900 hover:border-blue-500">UCEED {paper.year} paper</a>)}</div>
+              <a href={downloads} target="_blank" rel="noopener noreferrer" className="mt-5 inline-block text-sm font-semibold text-blue-800 underline">All official papers and answer keys at IIT Bombay</a>
+            </> : <>
+              <h3 className="text-xl font-extrabold">What you get</h3>
+              <ul className="mt-4 space-y-3 text-base leading-6 text-slate-700">
+                <li><strong>Design stream guide:</strong> five paths, five starter projects and a shortlist worksheet.</li>
+                <li><strong>UCEED papers:</strong> direct official links for 2026, 2025 and 2024, plus all older papers and answer keys.</li>
+              </ul>
+              <p className="mt-5 text-sm leading-6 text-slate-600">Share your contact details to open the resource links here. We may also contact you about design course guidance.</p>
+            </>}
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-2 lg:gap-12" aria-labelledby="uceed-heading">
+        <div>
+          <p className="text-sm font-extrabold uppercase tracking-wider text-[#e23a14]">Know the route</p>
+          <h2 id="uceed-heading" className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">UCEED is one entrance exam, not every design college's exam.</h2>
+          <p className="mt-4 text-base leading-7 text-slate-700">IIT Bombay's UCEED 2027 paper has a computer-based Part A and a drawing and design-aptitude Part B. Both are compulsory. NID DAT, NIFTEE and other institutes use their own admission routes.</p>
+          <p className="mt-4 text-base leading-7 text-slate-700">Students from any Class 12 stream can meet the exam's stream rule, but B.Des admission subject requirements differ across participating institutes. Check the exact institute before applying.</p>
+          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-blue-800">
+            <a href="https://www.uceed.iitb.ac.in/2027/question-paper.html" target="_blank" rel="noopener noreferrer" className="underline">Official paper pattern</a>
+            <a href="https://www.uceed.iitb.ac.in/2027/eligibility-admission" target="_blank" rel="noopener noreferrer" className="underline">B.Des eligibility by institute</a>
+          </div>
+        </div>
+        <div className="rounded-2xl border border-[#f2d9c9] bg-white p-6 shadow-sm sm:p-8">
+          <h3 className="text-xl font-extrabold">How to use the past papers</h3>
+          <ol className="mt-5 space-y-5 text-base leading-7 text-slate-700">
+            <li><strong className="text-slate-950">Start with 2026:</strong> try it without a timer and mark the question types that feel unfamiliar.</li>
+            <li><strong className="text-slate-950">Time yourself on 2025:</strong> include Part B rather than practising only the computer-based questions.</li>
+            <li><strong className="text-slate-950">Use 2024 to improve:</strong> redo weak areas, then check IIT Bombay's answer keys.</li>
+          </ol>
+          <p className="mt-5 border-t border-slate-200 pt-4 text-sm leading-6 text-slate-600">DekhoCampus is an independent guidance site. This page does not submit a UCEED application or guarantee admission.</p>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-7xl px-4 pb-12 text-sm text-slate-600 sm:px-6"><Link to="/exams/uceed" className="font-semibold text-blue-800 underline">Explore the UCEED exam on DekhoCampus</Link></div>
+    </main>
+    <Footer />
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-red-100 bg-white p-2 shadow-2xl sm:hidden"><button type="button" onClick={() => requestResources("mobile_download")} className="min-h-12 w-full rounded-xl bg-[#f12227] px-4 py-3 text-sm font-bold text-white">Get free guide + UCEED papers</button></div>
+    <LeadGateDialog open={leadOpen} onOpenChange={setLeadOpen} onSuccess={showResources} forceShow contactOnly fixedCourse="B.Des" interestedExamSlug="uceed" source="design_ad_guide" title="Get the free design guide and UCEED papers" subtitle="Save your details to open the guide and official past papers." />
+  </div>;
+}
