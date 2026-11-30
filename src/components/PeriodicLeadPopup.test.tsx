@@ -5,8 +5,8 @@ import { hasCapturedLead, rememberCapturedLead } from "@/lib/leadSession";
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/components/LeadGateDialog", () => ({
-  LeadGateDialog: ({ open, onOpenChange, onSuccess }: { open: boolean; onOpenChange: (open: boolean) => void; onSuccess: () => void }) =>
-    open ? <div role="dialog"><button onClick={() => onOpenChange(false)}>Close</button><button onClick={() => { rememberCapturedLead(); onSuccess(); }}>Save lead</button></div> : null,
+  LeadGateDialog: ({ open, onOpenChange, onSuccess, title }: { open: boolean; onOpenChange: (open: boolean) => void; onSuccess: () => void; title: string }) =>
+    open ? <div role="dialog"><h2>{title}</h2><button onClick={() => onOpenChange(false)}>Close</button><button onClick={() => { rememberCapturedLead(); onSuccess(); }}>Save lead</button></div> : null,
 }));
 
 beforeEach(() => {
@@ -44,5 +44,24 @@ describe("periodic lead popup", () => {
     render(<PeriodicLeadPopup />);
     act(() => vi.advanceTimersByTime(60_000));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("waits while another dialog is already open", () => {
+    const other = document.createElement("div");
+    other.setAttribute("role", "dialog");
+    other.setAttribute("data-state", "open");
+    document.body.append(other);
+    render(<PeriodicLeadPopup />);
+    act(() => vi.advanceTimersByTime(2_000));
+    expect(screen.queryByText("Save lead")).toBeNull();
+    other.remove();
+    act(() => vi.advanceTimersByTime(2_000));
+    expect(screen.getByText("Save lead")).toBeInTheDocument();
+  });
+
+  it("uses the page-specific offer when one is supplied", () => {
+    render(<PeriodicLeadPopup title="Get the design guide" source="design_ad_popup" fixedCourse="B.Des" interestedExamSlug="uceed" contactOnly />);
+    act(() => vi.advanceTimersByTime(2_000));
+    expect(screen.getByRole("heading", { name: "Get the design guide" })).toBeInTheDocument();
   });
 });

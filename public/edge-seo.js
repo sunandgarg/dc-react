@@ -36,6 +36,10 @@ const STATIC_METADATA = new Map([
     title: "JEE Main 2027 Application: Dates, Fees & Official Form",
     description: "Apply through NTA's JEE Main 2027 portal. Find Session 1 deadlines, fees, documents and official question papers from 2022 to 2026.",
   }],
+  ["/ad/design", {
+    title: "B.Des After Class 12: Free Design Stream Guide and UCEED Papers",
+    description: "Explore five design streams, try a project in each, and get a free DekhoCampus guide with links to official UCEED previous papers.",
+  }],
   ["/ad/jee-main-2027-hi", {
     title: "JEE Main 2027 आवेदन: तारीखें और आधिकारिक फॉर्म",
     description: "JEE Main 2027 Session 1 का आवेदन केवल NTA पोर्टल पर करें। अंतिम तारीख, फीस, पुष्टि पृष्ठ और सुधार के नियम समझें।",
@@ -161,7 +165,7 @@ export function edgeSeoFor(input) {
   const pathname = cleanPath(url.pathname);
   const landingPath = pathname === "/ad/jee-main-2027-application" ? "/ad/jee-main-2027" : pathname;
   const examAdPath = /^\/ad\/(?:jee-main|jee-advanced|srmjeee|clat|cuet|viteee)-2027$/.test(landingPath);
-  const privatePath = examAdPath || landingPath === "/ad/jee-main-2027-hi" || PRIVATE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  const privatePath = examAdPath || landingPath === "/ad/jee-main-2027-hi" || landingPath === "/ad/design" || PRIVATE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   const publicPath = isPublicPath(pathname);
   const indexable = !privatePath && publicPath && isIndexableQuery(url, pathname) && (!pathname.startsWith("/pyq-pdfs/") || pathname === "/pyq-pdfs/past-years/year-wise/jee/jee-main");
   const fullPageAlias = pathname.match(/^\/(colleges|courses)\/([^/]+)\/[^/]+$/);

@@ -67,7 +67,8 @@ function GlobalMobileNavigation() {
 function GlobalPeriodicLeadPopup() {
   const { pathname } = useLocation();
   if (/^\/(admin|auth|dashboard|onboarding|target-dashboard|my-targets)(\/|$)/.test(pathname)) return null;
-  return <PeriodicLeadPopup />;
+  if (pathname === "/ad/design") return <PeriodicLeadPopup key="design" title="Get the free design guide and UCEED papers" subtitle="Save your details to open the guide and official past papers." source="design_ad_popup" fixedCourse="B.Des" interestedExamSlug="uceed" contactOnly />;
+  return <PeriodicLeadPopup key="site" />;
 }
 
 function RouteSeoPolicy() {
@@ -169,6 +170,7 @@ const ArticleDetail = lazyRetry(() => import("./pages/ArticleDetail"), "ArticleD
 const JeeMainAdPage = lazyRetry(() => import("./pages/JeeMainAdPage"), "JeeMainAdPage");
 const ExamAdGuide = lazyRetry(() => import("./pages/ExamAdGuide"), "ExamAdGuide");
 const AviationAdPage = lazyRetry(() => import("./pages/AviationAdPage"), "AviationAdPage");
+const DesignAdPage = lazyRetry(() => import("./pages/DesignAdPage"), "DesignAdPage");
 const Auth = lazyRetry(() => import("./pages/Auth"), "Auth");
 const AdminDashboard = lazyRetry(() => import("./pages/AdminDashboard"), "AdminDashboard");
 const AdminAds = lazyRetry(() => import("./pages/AdminAds"), "AdminAds");
@@ -394,6 +396,7 @@ const App = () => (
               <Route path="/ad/cuet-2027" element={<ExamAdGuide key="cuet-2027" slug="cuet-2027" />} />
               <Route path="/ad/viteee-2027" element={<ExamAdGuide key="viteee-2027" slug="viteee-2027" />} />
               <Route path="/ad/aviation-after-12" element={<AviationAdPage />} />
+              <Route path="/ad/design" element={<DesignAdPage />} />
               <Route path="/ad/:slug" element={<JeeMainAdPage />} />
               <Route path="/exam-calendar-2026" element={<ExamCalendar />} />
               <Route path="/exam-calendar" element={<ExamCalendar />} />
