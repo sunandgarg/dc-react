@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "./db.mjs";
 import { CONTENT_WRITER_RESOURCES, contentWriterPermissions } from "./editor-access.mjs";
 
-export const ASSIGNABLE_USER_ROLES = new Set(["admin", "manager", "content_head", "content", "content_writer", "editor", "contributor"]);
+export const ASSIGNABLE_USER_ROLES = new Set(["admin", "manager", "content_head", "content", "content_writer", "article_writer", "editor", "contributor"]);
 
 const PRIVATE_USER_REFERENCES = [
   ["custom_domains", "user_id"],
@@ -153,6 +153,15 @@ export async function setAdminUserRole(database, actorUserId, input) {
     }
 
     if (enabled) {
+      if (role === "article_writer") {
+        if (userId === actorUserId) throw httpError(409, "CURRENT_ADMIN_PROTECTED", "You cannot replace your own administrator role");
+        const admins = await distinctAdminIds(tx);
+        if (admins.has(userId) && admins.size <= 1) throw httpError(409, "LAST_ADMIN_PROTECTED", "The last administrator cannot be reassigned");
+        await tx.user_roles.deleteMany({ where: { user_id: userId } });
+        await tx.user_permissions.deleteMany({ where: { user_id: userId } });
+        await tx.user_roles.create({ data: { id: randomUUID(), user_id: userId, role } });
+        return { success: true, user_id: userId, role, enabled };
+      }
       const existing = await tx.user_roles.findFirst({ where: { user_id: userId, role } });
       if (!existing) await tx.user_roles.create({ data: { id: randomUUID(), user_id: userId, role } });
       if (role === "content_writer") {

@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import { prisma } from "./db.mjs";
-import { acceptPendingTeamInvite, ensureContentHeadAccess } from "./editor-access.mjs";
+import { acceptPendingTeamInvite } from "./editor-access.mjs";
 
 const ACCESS_TTL_SECONDS = Number(process.env.AUTH_ACCESS_TTL_SECONDS || 3600);
 const REFRESH_TTL_SECONDS = Number(process.env.AUTH_REFRESH_TTL_SECONDS || 60 * 60 * 24 * 180);
@@ -389,7 +389,6 @@ export async function verifyPhoneOtp(request) {
     );
   }
   await acceptPendingTeamInvite(user);
-  await ensureContentHeadAccess(user.id, phone);
   return { session: await issueSession(user), user: authUser(user) };
 }
 

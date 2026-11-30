@@ -15,6 +15,7 @@ const ROLE_LABEL: Record<string, string> = {
   content_head: "Content Head",
   content: "Content Editor",
   content_writer: "Content Writer",
+  article_writer: "Article Writer (own articles only)",
   editor: "Editor",
   contributor: "Contributor",
   lead_push: "Lead Push Only",

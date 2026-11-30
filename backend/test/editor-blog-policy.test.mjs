@@ -95,7 +95,7 @@ test("Content Head sessions and article edits preserve browser independence", as
 test("Content Head can reopen private article drafts while public reads remain published-only", async () => {
   const apiSource = await readFile(new URL("../src/index.mjs", import.meta.url), "utf8");
   const editorSource = await readFile(new URL("../../src/pages/AdminArticles.tsx", import.meta.url), "utf8");
-  assert.match(apiSource, /identity && table === "articles"[\s\S]*?role` IN \('content_head','manager','content','content_writer'\)[\s\S]*?return \{ request, actorUserId: identity\.id \}/);
+  assert.match(apiSource, /identity && table === "articles"[\s\S]*?role` IN \('content_head','manager','content','content_writer','article_writer'\)[\s\S]*?return \{ request, actorUserId: identity\.id \}/);
   assert.match(apiSource, /table === "articles" \? enforcePublicArticlePolicy\(request\) : request/);
   assert.match(editorSource, /is_active: false, status: "Draft"/);
   assert.doesNotMatch(editorSource, /Save draft to add FAQs/);

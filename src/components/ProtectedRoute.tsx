@@ -30,6 +30,7 @@ export function ProtectedRoute({ children, requireAdmin = false, module }: Prote
   const isLeadPushUser = roles.includes("lead_push");
   const isContentHead = roles.includes("content_head");
   const isContentWriter = roles.includes("content_writer");
+  const isArticleWriter = roles.includes("article_writer");
   const onLeadPushArea =
     location.pathname.startsWith("/admin/lead-push") || location.pathname.startsWith("/admin/leads");
   const allowed =
@@ -37,6 +38,8 @@ export function ProtectedRoute({ children, requireAdmin = false, module }: Prote
     (isLeadPushUser && onLeadPushArea) ||
     (isContentHead
       ? CONTENT_HEAD_PATHS.has(location.pathname) && Boolean(module && canAccess(module))
+      : isArticleWriter
+        ? location.pathname === "/admin/articles" && Boolean(module && canAccess(module))
       : isContentWriter
         ? ["/admin/writer-profile", "/admin/writer-links"].includes(location.pathname)
           || (["/admin/articles", "/admin/colleges", "/admin/courses", "/admin/exams"].includes(location.pathname) && Boolean(module && canAccess(module)))

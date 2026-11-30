@@ -2,7 +2,6 @@
 
 import { randomUUID } from "node:crypto";
 import { prisma, quote, schemaMetadata } from "../src/db.mjs";
-import { CONTENT_HEAD_PHONE, CONTENT_HEAD_RESOURCES, provisionExistingContentHead } from "../src/editor-access.mjs";
 import { handleRest } from "../src/rest.mjs";
 
 const TABLES = ["colleges", "courses", "exams", "articles"];
@@ -70,20 +69,6 @@ async function cleanup() {
 }
 
 try {
-  const contentHead = await provisionExistingContentHead();
-  const roleRows = await prisma.user_roles.findMany({ where: { user_id: contentHead.id } });
-  if (roleRows.length !== 1 || roleRows[0].role !== "content_head") {
-    throw new Error("Content Head role is not exclusive or correctly assigned");
-  }
-  const permissions = await prisma.user_permissions.findMany({ where: { user_id: contentHead.id } });
-  if (permissions.length !== CONTENT_HEAD_RESOURCES.size) throw new Error("Content Head permission count is incorrect");
-  for (const table of TABLES) {
-    const permission = permissions.find((row) => row.resource === table);
-    if (!permission?.can_view || !permission?.can_create || !permission?.can_edit || !permission?.can_publish || permission?.can_delete) {
-      throw new Error(`${table} Content Head permission is incorrect`);
-    }
-  }
-
   await cleanup();
   for (const table of TABLES) {
     const payload = await payloadFor(table);
@@ -110,7 +95,7 @@ try {
     `${PREFIX}-%`,
   );
   if (Number(reviewCount[0]?.count || 0) !== 0) throw new Error("Direct Content Head writes incorrectly entered the review bucket");
-  console.log(JSON.stringify({ success: true, phone: CONTENT_HEAD_PHONE, resources: TABLES, direct_publish: true, delete_allowed: false }));
+  console.log(JSON.stringify({ success: true, resources: TABLES, direct_publish: true, delete_allowed: false }));
 } finally {
   await cleanup();
   await prisma.$disconnect();

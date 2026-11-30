@@ -3,7 +3,6 @@ import { PrismaClient } from "@prisma/client";
 import "../src/database-url.mjs";
 import { ensureContentReviewTable } from "../src/content-review.mjs";
 import { ensureArticleTranslationQueue } from "../src/article-translation-queue.mjs";
-import { provisionExistingContentHead } from "../src/editor-access.mjs";
 import { prisma as appPrisma } from "../src/db.mjs";
 
 if (!process.env.DATABASE_URL) {
@@ -37,7 +36,6 @@ run(process.execPath, ["scripts/apply-mysql-parity.mjs"]);
 try {
   await ensureContentReviewTable();
   await ensureArticleTranslationQueue(appPrisma);
-  await provisionExistingContentHead();
 } finally {
   await appPrisma.$disconnect();
 }

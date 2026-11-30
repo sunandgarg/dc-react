@@ -146,6 +146,10 @@ export async function provisionExistingContentHead() {
         },
       });
     }
+    const currentRoles = await tx.user_roles.findMany({ where: { user_id: user.id } });
+    if (currentRoles.some(({ role }) => role !== "content_head")) {
+      throw new Error("This account has a different assigned role; Content Head provisioning is disabled");
+    }
     const profile = await tx.profiles.findFirst({ where: { user_id: user.id } });
     if (profile) {
       await tx.profiles.update({

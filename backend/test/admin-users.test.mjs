@@ -37,6 +37,24 @@ test("role grants are idempotent and never create duplicate rows", async () => {
   assert.equal(creates, 0);
 });
 
+test("articles-only grant atomically replaces old roles and permissions", async () => {
+  const changes = [];
+  const tx = {
+    $queryRawUnsafe: async (sql) => sql.includes("app_auth_users")
+      ? [{ id: "manav", phone: "+918810323087" }]
+      : sql.includes("profiles") ? [{ user_id: "manav" }] : [],
+    user_roles: {
+      deleteMany: async (args) => changes.push(["roles", args.where.user_id]),
+      create: async (args) => changes.push(["create", args.data.role]),
+    },
+    user_permissions: { deleteMany: async (args) => changes.push(["permissions", args.where.user_id]) },
+  };
+  await setAdminUserRole({ $transaction: async (fn) => fn(tx) }, "admin", {
+    user_id: "manav", role: "article_writer", enabled: true,
+  });
+  assert.deepEqual(changes, [["roles", "manav"], ["permissions", "manav"], ["create", "article_writer"]]);
+});
+
 test("writer publishing switch changes only publishing and never edit or delete", async () => {
   let invitePermissions;
   let applied;

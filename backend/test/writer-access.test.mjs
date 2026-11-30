@@ -101,7 +101,7 @@ test("writer can load articles and save college contacts but cannot update anoth
   prisma.app_auth_users.findUnique = async () => ({ id: userId, user_metadata: {}, created_at: new Date(), updated_at: new Date() });
   prisma.$queryRawUnsafe = async (sql, ...params) => {
     sqlSeen.push({ sql, params });
-    if (sql.includes("FROM `user_roles`")) return sql.includes("`role` = 'admin'") ? [] : [{ role: "content_writer" }];
+    if (sql.includes("FROM `user_roles`")) return sql.includes("`role` = 'admin'") || sql.includes("`role` = 'article_writer'") ? [] : [{ role: "content_writer" }];
     if (sql.includes("FROM `user_permissions`")) return [{ can_publish: 0 }];
     if (sql.includes("COUNT(*)")) return [{ total: 0 }];
     return [];
@@ -128,5 +128,43 @@ test("writer can load articles and save college contacts but cannot update anoth
     prisma.app_auth_users.findUnique = previousUser;
     prisma.$queryRawUnsafe = previousQuery;
     prisma.$executeRawUnsafe = previousExecute;
+  }
+});
+
+test("article writer sees only account-owned articles and cannot write another module or article", async () => {
+  const previousSecret = process.env.AUTH_JWT_SECRET;
+  const previousUser = prisma.app_auth_users.findUnique;
+  const previousQuery = prisma.$queryRawUnsafe;
+  const secret = "synthetic-article-writer-test-secret";
+  process.env.AUTH_JWT_SECRET = secret;
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const now = Math.floor(Date.now() / 1000);
+  const payload = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub: userId, iat: now, exp: now + 3600 })}`;
+  const token = `${payload}.${createHmac("sha256", secret).update(payload).digest("base64url")}`;
+  const seen = [];
+  prisma.app_auth_users.findUnique = async () => ({ id: userId, user_metadata: {}, created_at: new Date(), updated_at: new Date() });
+  prisma.$queryRawUnsafe = async (sql, ...params) => {
+    seen.push({ sql, params });
+    if (sql.includes("FROM `user_roles`")) return sql.includes("article_writer") ? [{ role: "article_writer" }] : [];
+    if (sql.includes("COUNT(*)")) return [{ total: 0 }];
+    return [];
+  };
+  const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
+  try {
+    const read = await handleRequest(new Request("http://localhost/v1/rest/articles?select=id,title&created_by=eq.someone-else&limit=10", { headers }));
+    assert.equal(read.status, 200, await read.text());
+    assert.ok(seen.some(({ sql, params }) => sql.includes("created_by") && params.includes(userId)));
+    assert.ok(!seen.some(({ params }) => params.includes("someone-else")));
+    const otherModule = await handleRequest(new Request("http://localhost/v1/rest/courses", { method: "POST", headers, body: JSON.stringify({ name: "Test" }) }));
+    assert.equal(otherModule.status, 403);
+    const otherArticle = await handleRequest(new Request("http://localhost/v1/rest/articles?id=eq.11111111-2222-4333-8444-666666666666", {
+      method: "PATCH", headers, body: JSON.stringify({ title: "Changed", author: "Any byline" }),
+    }));
+    assert.equal(otherArticle.status, 403);
+  } finally {
+    prisma.app_auth_users.findUnique = previousUser;
+    prisma.$queryRawUnsafe = previousQuery;
+    if (previousSecret === undefined) delete process.env.AUTH_JWT_SECRET;
+    else process.env.AUTH_JWT_SECRET = previousSecret;
   }
 });

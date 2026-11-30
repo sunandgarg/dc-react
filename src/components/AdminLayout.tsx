@@ -166,17 +166,19 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
   const isLeadPushOnly = !isAdmin && roles.includes("lead_push") && roles.length === 1;
   const isContentHead = !isAdmin && roles.includes("content_head");
   const isContentWriter = !isAdmin && roles.includes("content_writer");
+  const isArticleWriter = !isAdmin && roles.includes("article_writer");
   const isRestrictedModuleUser = !isAdmin && !isLeadPushOnly;
   const visible = useCallback((it: NavItem) => {
     if (isLeadPushOnly) {
       return it.href === "/admin/leads" || it.href.startsWith("/admin/lead-push") || it.href === "/admin";
     }
     if (isContentHead) return CONTENT_HEAD_PATHS.has(it.href) && Boolean(it.module && canAccess(it.module));
+    if (isArticleWriter) return it.href === "/admin/articles";
     if (isContentWriter) return ["/admin/articles", "/admin/colleges", "/admin/courses", "/admin/exams", "/admin/writer-profile", "/admin/writer-links"].includes(it.href);
     if (["/admin/writer-profile", "/admin/writer-links"].includes(it.href)) return false;
     if (isRestrictedModuleUser) return Boolean(it.module && canAccess(it.module));
     return !it.module || isAdmin || canAccess(it.module);
-  }, [isAdmin, isLeadPushOnly, isContentHead, isContentWriter, isRestrictedModuleUser, canAccess]);
+  }, [isAdmin, isLeadPushOnly, isContentHead, isArticleWriter, isContentWriter, isRestrictedModuleUser, canAccess]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [recordQuery, setRecordQuery] = useState("");
   const qc = useQueryClient();

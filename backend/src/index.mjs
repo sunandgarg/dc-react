@@ -310,10 +310,16 @@ async function authorizeRest(table, request) {
     if (identity && await isAdmin(identity.id)) return { request, actorUserId: identity.id };
     if (identity && table === "articles") {
       const editorialRoles = await prisma.$queryRawUnsafe(
-        "SELECT `role` FROM `user_roles` WHERE `user_id` = ? AND `role` IN ('content_head','manager','content','content_writer')",
+        "SELECT `role` FROM `user_roles` WHERE `user_id` = ? AND `role` IN ('content_head','manager','content','content_writer','article_writer')",
         identity.id,
       );
-      if (editorialRoles.some((row) => row.role !== "content_writer")) return { request, actorUserId: identity.id };
+      if (editorialRoles.some((row) => !["content_writer", "article_writer"].includes(row.role))) return { request, actorUserId: identity.id };
+      if (editorialRoles.some((row) => row.role === "article_writer")) {
+        const url = new URL(request.url);
+        url.searchParams.set("site_scope", "eq.dekhocampus");
+        url.searchParams.set("created_by", `eq.${identity.id}`);
+        return { request: new Request(url, request), actorUserId: identity.id };
+      }
       if (editorialRoles.some((row) => row.role === "content_writer")) {
         const url = new URL(request.url);
         url.searchParams.set("site_scope", "eq.dekhocampus");
@@ -376,6 +382,47 @@ async function authorizeRest(table, request) {
     return { request: new Request(url, request), actorUserId: null };
   }
 
+  const articleWriter = await prisma.$queryRawUnsafe(
+    "SELECT 1 FROM `user_roles` WHERE `user_id` = ? AND `role` = 'article_writer' LIMIT 1", identity.id,
+  );
+  if (articleWriter.length) {
+    if (table !== "articles" || !["POST", "PATCH"].includes(request.method)) {
+      throw new HttpError(403, "ARTICLE_WRITER_ACCESS_DENIED", "This account can write only its own articles");
+    }
+    if (String(request.headers.get("prefer") || "").includes("resolution=merge-duplicates")) {
+      throw new HttpError(403, "ARTICLE_WRITER_UPSERT_DENIED", "Create or edit one article at a time");
+    }
+    const input = await request.clone().json().catch(() => null);
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      throw new HttpError(400, "INVALID_ARTICLE_WRITER_INPUT", "Submit one article at a time");
+    }
+    if (input.site_scope && input.site_scope !== "dekhocampus") {
+      throw new HttpError(403, "ARTICLE_WRITER_SITE_SCOPE", "This account is limited to DekhoCampus articles");
+    }
+    let reviewPublished = false;
+    const url = new URL(request.url);
+    if (request.method === "PATCH") {
+      const id = url.searchParams.get("id")?.match(/^eq\.([a-f0-9-]{36})$/i)?.[1];
+      const owned = id && await prisma.$queryRawUnsafe(
+        "SELECT `status` FROM `articles` WHERE `id` = ? AND `created_by` = ? AND `site_scope` = 'dekhocampus' LIMIT 1",
+        id, identity.id,
+      );
+      if (!owned?.length) throw new HttpError(403, "ARTICLE_WRITER_NOT_OWNER", "You can edit only articles created by your account");
+      reviewPublished = owned[0].status !== "Draft";
+      url.searchParams.set("id", `eq.${id}`);
+      url.searchParams.set("created_by", `eq.${identity.id}`);
+      url.searchParams.set("site_scope", "eq.dekhocampus");
+    }
+    const headers = new Headers(request.headers);
+    headers.set("content-type", "application/json");
+    const body = { ...input, created_by: identity.id, site_scope: "dekhocampus" };
+    if (request.method === "POST") delete body.id;
+    const scopedRequest = new Request(url, { method: request.method, headers, body: JSON.stringify(body) });
+    return {
+      request: scopedRequest, actorUserId: reviewPublished ? identity.id : null,
+      stageReview: reviewPublished, forceDraft: !reviewPublished,
+    };
+  }
   if (!ownerColumn) {
     const action = request.method === "POST"
       ? (String(request.headers.get("prefer") || "").includes("resolution=merge-duplicates") ? "edit" : "create")

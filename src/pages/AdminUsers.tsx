@@ -19,7 +19,7 @@ import { DEFAULT_SITE_SCOPE } from "@/lib/siteScope";
 import { normalizeIndianMobile } from "@/lib/phone";
 
 import { CSVTools } from "@/components/CSVTools";
-const ASSIGNABLE_ROLES: AppRole[] = ["admin", "manager", "content_head", "content", "content_writer", "editor", "contributor"];
+const ASSIGNABLE_ROLES: AppRole[] = ["admin", "manager", "content_head", "content", "content_writer", "article_writer", "editor", "contributor"];
 
 export default function AdminUsers() {
   const [search, setSearch] = useState("");
@@ -110,7 +110,7 @@ export default function AdminUsers() {
     try {
       const { error } = await backendClient.auth.startImpersonation(openingUser.user_id);
       if (error) throw error;
-      const nextPath = openingUser.roles.includes("content_writer") || openingUser.roles.includes("content_head")
+      const nextPath = openingUser.roles.includes("content_writer") || openingUser.roles.includes("article_writer") || openingUser.roles.includes("content_head")
         ? "/admin/articles" : openingUser.roles.includes("admin") ? "/admin" : "/dashboard";
       window.location.assign(nextPath);
     } catch (error: any) {
