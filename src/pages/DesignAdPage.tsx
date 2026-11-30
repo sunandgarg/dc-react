@@ -47,7 +47,7 @@ export default function DesignAdPage() {
   const showResources = () => {
     setUnlocked(true);
     setLeadOpen(false);
-    document.getElementById("design-resources")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("uceed-papers")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const requestResources = (cta: string) => {
@@ -71,7 +71,28 @@ export default function DesignAdPage() {
             </div>
             <p className="mt-4 text-sm leading-6 text-slate-600">Free DekhoCampus guide. UCEED papers and final keys sourced from IIT Bombay.</p>
           </div>
-          <figure className="overflow-hidden rounded-[1.75rem] border border-[#ead9ce] bg-white shadow-xl shadow-[#b8693e]/10">
+          <section id="uceed-papers" className="scroll-mt-16 rounded-2xl border border-[#ead9ce] bg-white p-4 shadow-sm sm:p-6 lg:col-span-2 lg:row-start-2" aria-labelledby="uceed-papers-heading">
+            <div className="mx-auto max-w-7xl">
+              <p className="text-sm font-extrabold uppercase tracking-wider text-[#e23a14]">Previous years</p>
+              <h2 id="uceed-papers-heading" className="mt-2 text-2xl font-black tracking-tight sm:text-4xl">UCEED papers and answer keys, 2015 to 2026</h2>
+              <p className="mt-3 max-w-3xl text-base leading-7 text-slate-600">Choose a year for IIT Bombay's paper and final key in one PDF. Yearly downloads need your details once; the complete ZIP needs mobile OTP.</p>
+              <button type="button" onClick={() => { trackEvent("cta_click", { page: "design", cta: "all_uceed_papers_zip" }); setBundleOpen(true); }} className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#1237c4] px-6 py-3 text-center text-base font-bold text-white hover:bg-[#0d2b9f] sm:w-auto">Download all 12 years + answer keys (ZIP)</button>
+              <div aria-label="Choose a UCEED year" className="mt-7 flex snap-x gap-2 overflow-x-auto pb-3 sm:flex-wrap">
+                {papers.map(({ year }) => <button key={year} type="button" aria-pressed={selectedYear === year} onClick={() => setSelectedYear(year)} className={`min-h-12 min-w-20 snap-start rounded-xl border px-4 py-2 text-base font-extrabold transition ${selectedYear === year ? "border-[#1237c4] bg-[#1237c4] text-white" : "border-blue-200 bg-white text-blue-900 hover:border-blue-500"}`}>{year}</button>)}
+              </div>
+              <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+                <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-2xl font-black">UCEED {selectedYear}</h3><span className="rounded-full bg-orange-50 px-3 py-1 text-sm font-bold text-orange-800">Paper + final key</span></div>
+                {unlocked ? <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                  <a href={selectedPaper.brandedUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#1237c4] px-5 py-3 text-center font-bold text-white hover:bg-[#0d2b9f]">Download {selectedYear} paper + key PDF</a>
+                  <div className="flex flex-wrap items-center justify-center gap-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-900"><a href={selectedPaper.url} target="_blank" rel="noopener noreferrer" className="underline">Original paper</a><a href={selectedPaper.keyUrl} target="_blank" rel="noopener noreferrer" className="underline">Original final key</a></div>
+                </div> : <button type="button" onClick={() => requestResources(`paper_${selectedYear}`)} className="mt-5 min-h-12 rounded-xl bg-[#f12227] px-6 py-3 font-bold text-white hover:bg-[#d7191f]">Get {selectedYear} paper and key</button>}
+                <p className="mt-4 text-sm leading-6 text-slate-600">The original paper and key are IIT Bombay's. DekhoCampus adds a cover and study footer without changing the questions. Answer keys cover the objective part; drawing and design responses require subjective evaluation.</p>
+                <a href={downloads} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm font-semibold text-blue-800 underline">View the complete official downloads page</a>
+              </div>
+            </div>
+          </section>
+
+          <figure className="overflow-hidden rounded-[1.75rem] lg:col-start-2 lg:row-start-1 border border-[#ead9ce] bg-white shadow-xl shadow-[#b8693e]/10">
             <button type="button" onClick={() => requestResources("creative_download")} aria-label="Get the free guide and UCEED papers shown in the design poster" className="block w-full focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-blue-700">
               <img src="/assets/design-streams-ad-creative.webp" alt="Bachelor of Design stream guide showing fashion, interiors, game, communication and interaction design, with free UCEED previous papers" width="1254" height="1254" loading="eager" className="block h-auto w-full" />
             </button>
@@ -116,27 +137,6 @@ export default function DesignAdPage() {
               </ul>
               <p className="mt-5 text-sm leading-6 text-slate-600">Share your contact details to open the resource links here. We may also contact you about design course guidance.</p>
             </>}
-          </div>
-        </div>
-      </section>
-
-      <section id="uceed-papers" className="scroll-mt-16 px-4 py-12 sm:px-6 sm:py-16" aria-labelledby="uceed-papers-heading">
-        <div className="mx-auto max-w-7xl">
-          <p className="text-sm font-extrabold uppercase tracking-wider text-[#e23a14]">Previous years</p>
-          <h2 id="uceed-papers-heading" className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">UCEED papers and answer keys, 2015 to 2026</h2>
-          <p className="mt-3 max-w-3xl text-base leading-7 text-slate-600">Choose a year to download a DekhoCampus study PDF with IIT Bombay's original paper and final key. Individual years need your details once, with no OTP. The complete ZIP requires mobile verification.</p>
-          <button type="button" onClick={() => { trackEvent("cta_click", { page: "design", cta: "all_uceed_papers_zip" }); setBundleOpen(true); }} className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#1237c4] px-6 py-3 text-center text-base font-bold text-white hover:bg-[#0d2b9f] sm:w-auto">Download all 12 years + answer keys (ZIP)</button>
-          <div aria-label="Choose a UCEED year" className="mt-7 flex snap-x gap-2 overflow-x-auto pb-3 sm:flex-wrap">
-            {papers.map(({ year }) => <button key={year} type="button" aria-pressed={selectedYear === year} onClick={() => setSelectedYear(year)} className={`min-h-12 min-w-20 snap-start rounded-xl border px-4 py-2 text-base font-extrabold transition ${selectedYear === year ? "border-[#1237c4] bg-[#1237c4] text-white" : "border-blue-200 bg-white text-blue-900 hover:border-blue-500"}`}>{year}</button>)}
-          </div>
-          <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-            <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-2xl font-black">UCEED {selectedYear}</h3><span className="rounded-full bg-orange-50 px-3 py-1 text-sm font-bold text-orange-800">Paper + final key</span></div>
-            {unlocked ? <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <a href={selectedPaper.brandedUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#1237c4] px-5 py-3 text-center font-bold text-white hover:bg-[#0d2b9f]">Download {selectedYear} paper + key PDF</a>
-              <div className="flex flex-wrap items-center justify-center gap-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-900"><a href={selectedPaper.url} target="_blank" rel="noopener noreferrer" className="underline">Original paper</a><a href={selectedPaper.keyUrl} target="_blank" rel="noopener noreferrer" className="underline">Original final key</a></div>
-            </div> : <button type="button" onClick={() => requestResources(`paper_${selectedYear}`)} className="mt-5 min-h-12 rounded-xl bg-[#f12227] px-6 py-3 font-bold text-white hover:bg-[#d7191f]">Get {selectedYear} paper and key</button>}
-            <p className="mt-4 text-sm leading-6 text-slate-600">The original paper and key are IIT Bombay's. DekhoCampus adds a cover and study footer without changing the questions. Answer keys cover the objective part; drawing and design responses require subjective evaluation.</p>
-            <a href={downloads} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm font-semibold text-blue-800 underline">View the complete official downloads page</a>
           </div>
         </div>
       </section>
