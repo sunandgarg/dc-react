@@ -50,6 +50,7 @@ jobs:
           set +a
           cd /opt/dc-react/app/backend
           node --input-type=module <<'JS'
+          import './src/database-url.mjs';
           import mysql from 'mysql2/promise';
           import { mkdir, writeFile } from 'node:fs/promises';
 
