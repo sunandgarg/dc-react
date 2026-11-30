@@ -383,9 +383,9 @@ async function authorizeRest(table, request) {
   }
 
   const articleWriter = await prisma.$queryRawUnsafe(
-    "SELECT 1 FROM `user_roles` WHERE `user_id` = ? AND `role` = 'article_writer' LIMIT 1", identity.id,
+    "SELECT `role` FROM `user_roles` WHERE `user_id` = ? AND `role` = 'article_writer' LIMIT 1", identity.id,
   );
-  if (articleWriter.length) {
+  if (articleWriter.some(({ role }) => role === "article_writer")) {
     if (table !== "articles" || !["POST", "PATCH"].includes(request.method)) {
       throw new HttpError(403, "ARTICLE_WRITER_ACCESS_DENIED", "This account can write only its own articles");
     }
