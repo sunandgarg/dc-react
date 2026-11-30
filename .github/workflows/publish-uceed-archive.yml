@@ -1,0 +1,61 @@
+name: Publish branded UCEED archive
+
+on:
+  workflow_dispatch:
+    inputs:
+      rights_confirmed:
+        description: Confirm permission to republish and brand IIT Bombay's UCEED papers and answer keys
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-uceed-archive
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: ${{ inputs.rights_confirmed }}
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Build and verify PDFs and ZIP
+        run: |
+          python -m pip install 'pymupdf==1.26.0'
+          python scripts/build-uceed-paper-archive.py /tmp/dekhocampus-uceed-archive
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+
+      - name: Publish and verify every download
+        run: |
+          set -euo pipefail
+          BUCKET=$(aws cloudformation describe-stacks --stack-name dc-react-lightsail-production --query 'Stacks[0].Outputs' --output json | jq -r '.[] | select(.OutputKey=="MediaBucketName") | .OutputValue')
+          test -n "$BUCKET"
+          shopt -s nullglob
+          pdfs=(/tmp/dekhocampus-uceed-archive/*.pdf)
+          test "${#pdfs[@]}" -eq 12
+          files=("${pdfs[@]}" /tmp/dekhocampus-uceed-archive/DekhoCampus_UCEED_2015_2026_All_Papers_and_Keys.zip)
+          for file in "${files[@]}"; do
+            name=$(basename "$file")
+            key="study-material/uceed/2015-2026/$name"
+            case "$name" in *.pdf) type=application/pdf;; *.zip) type=application/zip;; esac
+            aws s3 cp "$file" "s3://$BUCKET/$key" --sse AES256 --content-type "$type" --only-show-errors
+            expected=$(stat -c '%s' "$file")
+            actual=$(aws s3api head-object --bucket "$BUCKET" --key "$key" --query ContentLength --output text)
+            test "$actual" = "$expected"
+            echo "Published $name ($actual bytes)"
+          done

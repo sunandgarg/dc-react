@@ -14,6 +14,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export const JEE_PAPERS_ZIP_PATH = "jee-main/2017-2026/DekhoCampus_JEE_Main_2017_2026_All_171_Papers.zip";
 export const LEGACY_JEE_PAPERS_ZIP_PATH = "jee-main/2022-2026/DekhoCampus_JEE_Main_2022_2026_All_106_Papers.zip";
+export const UCEED_PAPERS_ZIP_PATH = "uceed/2015-2026/DekhoCampus_UCEED_2015_2026_All_Papers_and_Keys.zip";
 
 const DEFAULT_MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const USER_DOCUMENT_BUCKET = "user-documents";
@@ -311,7 +312,7 @@ async function s3Storage(request, route, config) {
     });
     if (result.ContentLength !== undefined) headers.set("content-length", String(result.ContentLength));
     if (result.ContentRange) headers.set("content-range", result.ContentRange);
-    if (route.bucket === "study-material" && /^jee-main\/(?:2017-2021|2022-2026)\/[^/]+\.pdf$/i.test(route.objectPath)) headers.set("content-disposition", "attachment");
+    if (route.bucket === "study-material" && /^(?:jee-main\/(?:2017-2021|2022-2026)|uceed\/2015-2026)\/[^/]+\.pdf$/i.test(route.objectPath)) headers.set("content-disposition", "attachment");
     return new Response(request.method === "HEAD" ? null : result.Body?.transformToWebStream(), { status: result.ContentRange ? 206 : 200, headers });
   }
   return jsonResponse(405, { message: "Storage method is not supported" });

@@ -21,7 +21,7 @@ interface LeadGateDialogProps {
   subtitle?: string;
   source?: string;
   onSuccess?: (leadId?: string, downloadUrl?: string) => void;
-  otpDownload?: "jee-main-171-papers";
+  otpDownload?: "jee-main-171-papers" | "uceed-2015-2026";
   /** Require a form for profile-only visitors; a submitted session lead is reused. */
   forceShow?: boolean;
   contactOnly?: boolean;
@@ -109,7 +109,7 @@ export function LeadGateDialog({
       setCheckingDownload(true);
       (async () => {
         try {
-          const result = await invokeNodeFunction<{ download_url: string }>("jee-paper-bundle", { body: { phone: lead.phone, otp_verification_token: proof } });
+          const result = await invokeNodeFunction<{ download_url: string }>(otpDownload === "uceed-2015-2026" ? "uceed-paper-bundle" : "jee-paper-bundle", { body: { phone: lead.phone, otp_verification_token: proof } });
           if (result.error || !result.data?.download_url) throw result.error || new Error("Download unavailable");
           if (!lastOpenRef.current || continuation !== continuationRef.current) return;
           successRef.current = true;
