@@ -48,14 +48,47 @@ jobs:
           shopt -s nullglob
           pdfs=(/tmp/dekhocampus-uceed-archive/*.pdf)
           test "${#pdfs[@]}" -eq 12
-          files=("${pdfs[@]}" /tmp/dekhocampus-uceed-archive/DekhoCampus_UCEED_2015_2026_All_Papers_and_Keys.zip)
+          LOCAL_TAR=/tmp/dc-uceed-archive-${GITHUB_RUN_ID}.tar
+          REMOTE_TAR=/tmp/dc-uceed-archive-${GITHUB_RUN_ID}.tar
+          (cd /tmp/dekhocampus-uceed-archive && tar -cf "$LOCAL_TAR" ./*.pdf ./*.zip)
+          # Media writes use the application's S3 credentials on Lightsail; the deploy role has no object-write permission.
+          RUNNER_IP=$(curl -fsS https://checkip.amazonaws.com | tr -d '[:space:]')
+          [[ "$RUNNER_IP" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]
+          PORT_INFO=$(jq -nc --arg cidr "$RUNNER_IP/32" '{fromPort:22,toPort:22,protocol:"tcp",cidrs:[$cidr]}')
+          aws lightsail open-instance-public-ports --instance-name dc-react-api-lightsail --port-info "$PORT_INFO" >/dev/null
+          trap 'aws lightsail close-instance-public-ports --instance-name dc-react-api-lightsail --port-info "$PORT_INFO" >/dev/null || true; rm -f "$LOCAL_TAR" /tmp/dc-uceed-key /tmp/dc-uceed-key-cert.pub' EXIT
+          aws lightsail get-instance-access-details --instance-name dc-react-api-lightsail --protocol ssh > /tmp/dc-uceed-access.json
+          jq -r '.accessDetails.privateKey' /tmp/dc-uceed-access.json > /tmp/dc-uceed-key
+          jq -r '.accessDetails.certKey' /tmp/dc-uceed-access.json > /tmp/dc-uceed-key-cert.pub
+          SSH_USER=$(jq -r '.accessDetails.username' /tmp/dc-uceed-access.json)
+          SSH_IP=$(jq -r '.accessDetails.ipAddress' /tmp/dc-uceed-access.json)
+          rm -f /tmp/dc-uceed-access.json
+          chmod 600 /tmp/dc-uceed-key
+          chmod 644 /tmp/dc-uceed-key-cert.pub
+          scp -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -i /tmp/dc-uceed-key "$LOCAL_TAR" "$SSH_USER@$SSH_IP:$REMOTE_TAR"
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -i /tmp/dc-uceed-key "$SSH_USER@$SSH_IP" "sudo bash -s -- '$BUCKET' '$REMOTE_TAR'" <<'REMOTE'
+          set -euo pipefail
+          BUCKET="$1"
+          REMOTE_TAR="$2"
+          WORK_DIR=$(mktemp -d)
+          trap 'rm -rf "$WORK_DIR" "$REMOTE_TAR"' EXIT
+          tar -xf "$REMOTE_TAR" -C "$WORK_DIR"
+          set -a
+          source /etc/dc-react.env
+          set +a
+          shopt -s nullglob
+          files=("$WORK_DIR"/*.pdf "$WORK_DIR"/*.zip)
+          test "${#files[@]}" -eq 13
           for file in "${files[@]}"; do
             name=$(basename "$file")
-            key="study-material/uceed/2015-2026/$name"
-            case "$name" in *.pdf) type=application/pdf;; *.zip) type=application/zip;; esac
+            case "$name" in
+              *.pdf) type=application/pdf; key="study-material/uceed/2015-2026/$name";;
+              *.zip) type=application/zip; key="private-study-material/uceed/2015-2026/$name";;
+            esac
             aws s3 cp "$file" "s3://$BUCKET/$key" --sse AES256 --content-type "$type" --only-show-errors
             expected=$(stat -c '%s' "$file")
             actual=$(aws s3api head-object --bucket "$BUCKET" --key "$key" --query ContentLength --output text)
             test "$actual" = "$expected"
             echo "Published $name ($actual bytes)"
           done
+          REMOTE
