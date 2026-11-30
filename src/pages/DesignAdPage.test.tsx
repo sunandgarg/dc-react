@@ -20,6 +20,15 @@ beforeEach(() => {
 });
 
 describe("design ad page", () => {
+  it("puts the paper downloads before the poster and stream guide", () => {
+    render(<MemoryRouter><DesignAdPage /></MemoryRouter>);
+    const papers = screen.getByRole("heading", { name: "UCEED papers and answer keys, 2015 to 2026" });
+    const poster = screen.getByRole("img", { name: /Bachelor of Design stream guide/ });
+    const streams = screen.getByRole("heading", { name: "Five streams. Five weekend projects." });
+    expect(papers.compareDocumentPosition(poster) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(poster.compareDocumentPosition(streams) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("opens the lead form before revealing the real guide and official papers", () => {
     render(<MemoryRouter><DesignAdPage /></MemoryRouter>);
     expect(screen.getByRole("img", { name: /Bachelor of Design stream guide/ })).toHaveAttribute("src", "/assets/design-streams-ad-creative.webp");
