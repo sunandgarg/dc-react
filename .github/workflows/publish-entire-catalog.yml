@@ -58,7 +58,9 @@ jobs:
           const db = await mysql.createConnection(process.env.DATABASE_URL);
           const tables = ['colleges', 'courses', 'exams'];
           const state = async (table) => {
-            const statusProblem = table === 'exams' ? '0' : "status <> 'Published'";
+            const statusProblem = table === 'exams'
+              ? "LOWER(TRIM(status)) IN ('draft', 'published') AND BINARY status <> 'Published'"
+              : "BINARY status <> 'Published'";
             const [[row]] = await db.query(`SELECT COUNT(*) total, SUM(is_active <> 1) inactive, SUM(${statusProblem}) unpublished, SUM(TRIM(slug) = '') missing_slug, SUM(TRIM(name) = '') missing_name FROM ${table}`);
             const [statuses] = await db.query(`SELECT status, COUNT(*) count FROM ${table} GROUP BY status ORDER BY count DESC LIMIT 12`);
             const [duplicateSlugs] = await db.query(`SELECT slug, COUNT(*) count FROM ${table} GROUP BY slug HAVING COUNT(*) > 1 ORDER BY count DESC LIMIT 10`);
@@ -73,7 +75,9 @@ jobs:
             } else {
               const snapshot = {};
               for (const table of tables) {
-                const predicate = table === 'exams' ? 'is_active <> 1' : "is_active <> 1 OR status <> 'Published'";
+                const predicate = table === 'exams'
+                  ? "is_active <> 1 OR (LOWER(TRIM(status)) IN ('draft', 'published') AND BINARY status <> 'Published')"
+                  : "is_active <> 1 OR BINARY status <> 'Published'";
                 const [rows] = await db.query(`SELECT id, status, is_active FROM ${table} WHERE ${predicate}`);
                 snapshot[table] = rows;
               }
@@ -83,8 +87,8 @@ jobs:
               console.log(JSON.stringify({ phase: 'backup', path: backupPath, rows: Object.fromEntries(tables.map(table => [table, snapshot[table].length])) }));
               for (const table of tables) {
                 const sql = table === 'exams'
-                  ? 'UPDATE exams SET is_active=1, updated_at=NOW(3) WHERE is_active <> 1'
-                  : `UPDATE ${table} SET status='Published', is_active=1, updated_at=NOW(3) WHERE status <> 'Published' OR is_active <> 1`;
+                  ? "UPDATE exams SET status=CASE WHEN LOWER(TRIM(status)) IN ('draft', 'published') THEN 'Published' ELSE status END, is_active=1, updated_at=NOW(3) WHERE is_active <> 1 OR (LOWER(TRIM(status)) IN ('draft', 'published') AND BINARY status <> 'Published')"
+                  : `UPDATE ${table} SET status='Published', is_active=1, updated_at=NOW(3) WHERE BINARY status <> 'Published' OR is_active <> 1`;
                 const [result] = await db.query(sql);
                 console.log(JSON.stringify({ phase: 'updated', table, affected: result.affectedRows }));
               }
