@@ -634,7 +634,7 @@ export default function ArticleDetail() {
                 </button>
               </div>
 
-              <h1 className="w-full text-[22px] sm:text-[32px] lg:text-[38px] font-extrabold text-foreground leading-[1.1] break-words">
+              <h1 className="w-full text-[21px] sm:text-[32px] lg:text-[38px] font-extrabold text-foreground leading-[1.15] break-words">
                 {article.title}
               </h1>
               {showFiib && <div className="mt-4 lg:hidden"><FiibAdmissionAd /></div>}
@@ -645,7 +645,7 @@ export default function ArticleDetail() {
               </nav>}
 
               {article.excerpt && (
-                <p className="mt-4 max-w-4xl text-[16px] sm:text-[19px] leading-[1.8] text-slate-600">
+                <p className="mt-4 max-w-4xl text-[15px] sm:text-[19px] leading-[1.7] text-slate-600">
                   {article.excerpt}
                 </p>
               )}
@@ -799,16 +799,14 @@ export default function ArticleDetail() {
         <ArrowUp className="w-5 h-5" />
       </button>
 
-      {/* Floating action dock - Gen Z social bar (mobile/tablet) */}
-      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 lg:hidden">
-        <div className="flex flex-col items-center gap-2">
-          {/* TOC mini button - sits ABOVE the dock */}
+      <div className="fixed bottom-2 right-2 z-40 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 lg:hidden">
+        <div className="flex items-center gap-1.5">
           {toc.length > 0 && (
             <Sheet open={tocSheetOpen} onOpenChange={setTocSheetOpen}>
               <SheetTrigger asChild>
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1.5 bg-card/95 backdrop-blur-md border border-border shadow-lg rounded-full px-3 h-8 text-[11px] font-bold text-foreground hover:border-primary/40 active:scale-95 transition"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap bg-card/95 backdrop-blur-md border border-border shadow-lg rounded-full px-3 h-11 text-[11px] font-bold text-foreground hover:border-primary/40 active:scale-95 transition"
                   aria-label="Open table of contents"
                 >
                   <List className="w-3.5 h-3.5 text-primary" />
@@ -839,11 +837,11 @@ export default function ArticleDetail() {
             </Sheet>
           )}
 
-          <div className="flex items-center gap-1 bg-card/95 backdrop-blur-md border border-border shadow-2xl rounded-full pl-2 pr-1 py-1">
+          <div className="flex shrink-0 items-center gap-0.5 bg-card/95 backdrop-blur-md border border-border shadow-2xl rounded-full pl-1.5 pr-1 py-0.5">
             <button
               type="button"
               onClick={handleSave}
-              className={`inline-flex items-center gap-1.5 px-3.5 h-9 rounded-full text-[12px] font-bold transition active:scale-95 ${saved ? "bg-primary text-primary-foreground" : "bg-foreground text-background"}`}
+              className={`inline-flex items-center gap-1 px-3 h-11 rounded-full text-[11px] font-bold transition active:scale-95 ${saved ? "bg-primary text-primary-foreground" : "bg-foreground text-background"}`}
             >
               <Bookmark className={`w-3.5 h-3.5 ${saved ? "fill-current" : ""}`} />
               {saved ? "Saved" : "Save"}
@@ -851,7 +849,7 @@ export default function ArticleDetail() {
             <div className="w-px h-5 bg-border" />
             <Popover>
               <PopoverTrigger asChild>
-                <button type="button" className="w-9 h-9 flex items-center justify-center rounded-full text-foreground/70 hover:text-primary transition" aria-label="Share">
+                <button type="button" className="w-11 h-11 flex items-center justify-center rounded-full text-foreground/70 hover:text-primary transition" aria-label="Share">
                   <Share2 className="w-4 h-4" />
                 </button>
               </PopoverTrigger>
@@ -884,9 +882,6 @@ export default function ArticleDetail() {
                 )}
               </PopoverContent>
             </Popover>
-            <button type="button" onClick={copyLink} className="w-9 h-9 flex items-center justify-center rounded-full text-foreground/70 hover:text-primary transition" aria-label="Copy link">
-              <Link2 className="w-4 h-4" />
-            </button>
           </div>
         </div>
       </div>

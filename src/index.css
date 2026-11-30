@@ -1063,18 +1063,18 @@
     .article-prose--news p,
     .article-prose--news li,
     .article-prose--news blockquote {
-      font-size: 1rem;
-      line-height: 1.7;
+      font-size: 0.95rem;
+      line-height: 1.65;
     }
 
     .article-prose--news h2 {
-      margin-top: 2rem;
-      font-size: 1.35rem;
+      margin-top: 1.75rem;
+      font-size: 1.25rem;
     }
 
     .article-prose--news h3 {
-      margin-top: 1.7rem;
-      font-size: 1.12rem;
+      margin-top: 1.5rem;
+      font-size: 1.08rem;
     }
   }
 
