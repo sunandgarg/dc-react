@@ -2,6 +2,7 @@ import { isStrictIndianMobile, normalizeIndianMobile } from "@/lib/phone";
 
 const SESSION_COOKIE = "dc_lead_session_v1";
 const OTP_KEY = "dc_lead_otp_v1";
+export const LEAD_CAPTURED_KEY = "dc_lead_captured_v1";
 export const LEAD_SESSION_EVENT = "dc:lead-saved";
 
 export interface LeadSession {
@@ -30,6 +31,18 @@ export function hasSubmittedLead(): boolean {
   return Boolean(lead.leadId && lead.name?.trim() && isStrictIndianMobile(lead.phone || "") && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email || ""));
 }
 
+export function hasCapturedLead(): boolean {
+  if (hasSubmittedLead()) {
+    try { localStorage.setItem(LEAD_CAPTURED_KEY, "1"); } catch { /* Session cookie still suppresses this visit. */ }
+    return true;
+  }
+  try { return localStorage.getItem(LEAD_CAPTURED_KEY) === "1"; } catch { return false; }
+}
+
+export function rememberCapturedLead() {
+  try { localStorage.setItem(LEAD_CAPTURED_KEY, "1"); } catch { /* Storage may be unavailable. */ }
+}
+
 export function saveSessionPrefill(data: LeadSession) {
   try {
     const previous = getLeadSession();
@@ -43,6 +56,7 @@ export function saveSessionPrefill(data: LeadSession) {
 
 export function rememberSubmittedLead(data: LeadSession, leadId: string) {
   saveSessionPrefill({ ...data, leadId });
+  rememberCapturedLead();
   window.dispatchEvent(new Event(LEAD_SESSION_EVENT));
 }
 

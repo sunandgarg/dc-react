@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveLeadPhase } from "./twoStepLead";
-import { getLeadSession, getSessionOtpProof, hasSubmittedLead, saveSessionOtpProof, saveSessionPrefill } from "./leadSession";
+import { getLeadSession, getSessionOtpProof, hasCapturedLead, hasSubmittedLead, saveSessionOtpProof, saveSessionPrefill } from "./leadSession";
 import { getPrefillCookie } from "@/components/CookieConsent";
 import { trackLeadConversion } from "./analytics";
 
@@ -43,6 +43,7 @@ describe("durable lead acknowledgement", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true, lead_id: "saved", phase: "complete" }) }));
     await saveLeadPhase({ ...identity, phase: "complete", current_situation: "B.Tech / B.E.", state: "Delhi", city: "Delhi" });
     expect(hasSubmittedLead()).toBe(true);
+    expect(hasCapturedLead()).toBe(true);
     expect(getPrefillCookie()).toMatchObject({ ...identity, course: "B.Tech / B.E.", state: "Delhi", city: "Delhi" });
     expect(localStorage.getItem("dc_cookie_consent_v1")).toBe("rejected");
     expect(localStorage.getItem("dc_cookie_prefs_v1")).toBeNull();
@@ -53,6 +54,7 @@ describe("durable lead acknowledgement", () => {
     await saveLeadPhase({ ...identity, phase: "identity" });
     expect(getLeadSession()).toMatchObject(identity);
     expect(hasSubmittedLead()).toBe(false);
+    expect(hasCapturedLead()).toBe(true);
     expect(trackLeadConversion).not.toHaveBeenCalled();
   });
   it("does not remember a failed submission", async () => {
@@ -60,6 +62,7 @@ describe("durable lead acknowledgement", () => {
     await expect(saveLeadPhase({ ...identity, phase: "complete" })).rejects.toThrow("Unavailable");
     expect(getLeadSession()).toEqual({});
     expect(hasSubmittedLead()).toBe(false);
+    expect(hasCapturedLead()).toBe(false);
     expect(trackLeadConversion).not.toHaveBeenCalled();
   });
   it("does not carry a submitted lead ID to a different phone", () => {
