@@ -24,7 +24,7 @@ describe("design ad page", () => {
     render(<MemoryRouter><DesignAdPage /></MemoryRouter>);
     const papers = screen.getByRole("heading", { name: "UCEED papers and answer keys, 2015 to 2026" });
     const poster = screen.getByRole("img", { name: /Bachelor of Design stream guide/ });
-    const streams = screen.getByRole("heading", { name: "Five streams. Five weekend projects." });
+    const streams = screen.getByRole("heading", { name: "Five streams. Five 15-minute projects." });
     expect(papers.compareDocumentPosition(poster) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(poster.compareDocumentPosition(streams) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

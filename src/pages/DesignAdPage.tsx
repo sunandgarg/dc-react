@@ -16,11 +16,11 @@ const papers = Array.from({ length: 12 }, (_, index) => 2026 - index).map((year)
 const downloads = "https://www.uceed.iitb.ac.in/2026/downloads.html";
 
 const streams = [
-  { name: "Fashion", question: "Do you notice what people wear and why?", project: "Sketch three outfits for one person, one place and one season." },
-  { name: "Interiors", question: "Do you keep rethinking how a room could work?", project: "Measure a study corner and draw a better layout for it." },
-  { name: "Game", question: "Do you enjoy inventing rules and worlds?", project: "Make a paper game level and watch a friend try it." },
-  { name: "Communication", question: "Do you care whether a message is understood?", project: "Design an event poster that works on a wall and a phone." },
-  { name: "Interaction", question: "Do confusing apps make you want to fix them?", project: "Sketch a clearer form and test it with one student." },
+  { name: "Fashion", question: "Do you notice what people wear and why?", project: "Design a jacket pocket that keeps a phone secure when its wearer bends." },
+  { name: "Interiors", question: "Do you keep rethinking how a room could work?", project: "Plan a six-seat visitor lounge with charging and a clear route to the door." },
+  { name: "Game", question: "Do you enjoy inventing rules and worlds?", project: "Build a paper game level with a quick finish and an optional reward." },
+  { name: "Communication", question: "Do you care whether a message is understood?", project: "Make two open mic posters and test what a passer-by remembers." },
+  { name: "Interaction", question: "Do confusing apps make you want to fix them?", project: "Sketch three event-app screens, then test how someone saves and finds an event." },
 ];
 
 export default function DesignAdPage() {
@@ -103,7 +103,7 @@ export default function DesignAdPage() {
       <section id="design-streams" className="scroll-mt-20 px-4 py-12 sm:px-6 sm:py-16" aria-labelledby="streams-heading">
         <div className="mx-auto max-w-7xl">
           <p className="text-sm font-extrabold uppercase tracking-wider text-[#e23a14]">Start by making something</p>
-          <h2 id="streams-heading" className="mt-2 max-w-3xl text-3xl font-black tracking-tight sm:text-4xl">Five streams. Five weekend projects.</h2>
+          <h2 id="streams-heading" className="mt-2 max-w-3xl text-3xl font-black tracking-tight sm:text-4xl">Five streams. Five 15-minute projects.</h2>
           <p className="mt-3 max-w-3xl text-base leading-7 text-slate-600">Course names can feel abstract. These small tasks show what you might actually do in each field.</p>
           <div className="mt-7 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
             {streams.map((stream) => <article key={stream.name} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -121,7 +121,7 @@ export default function DesignAdPage() {
           <div>
             <p className="text-sm font-extrabold uppercase tracking-wider text-orange-300">Free resources</p>
             <h2 id="resources-heading" className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Your guide and 12 years of UCEED papers</h2>
-            <p className="mt-4 text-base leading-7 text-slate-200">Our three-page guide helps you compare five design paths. Download question papers and final answer keys from 2015 to 2026, year by year.</p>
+            <p className="mt-4 text-base leading-7 text-slate-200">Our nine-page workbook helps you try five design paths and compare institutes. Download UCEED question papers and final answer keys from 2015 to 2026, year by year.</p>
             {!unlocked && <button type="button" onClick={() => requestResources("resources_download")} className="mt-6 min-h-12 rounded-xl bg-[#ff4d30] px-6 py-3 text-base font-bold text-white hover:bg-[#e83f25] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400">Get both free resources</button>}
           </div>
           <div className="rounded-2xl bg-white p-5 text-slate-950 shadow-xl sm:p-7">
