@@ -23,12 +23,12 @@ test("ZIP verification issues a five-minute signed S3 download without querying 
     t.after(() => { if (previous === undefined) delete process.env[key]; else process.env[key] = previous; });
   }
   const proof = authSecurityInternals.issueLeadOtpProof("+919876543210");
-  for (const [name, path] of [["jee-paper-bundle", JEE_PAPERS_ZIP_PATH], ["uceed-paper-bundle", UCEED_PAPERS_ZIP_PATH]]) {
+  for (const [name, bucket, path] of [["jee-paper-bundle", "study-material", JEE_PAPERS_ZIP_PATH], ["uceed-paper-bundle", "private-study-material", UCEED_PAPERS_ZIP_PATH]]) {
     const response = await handleRequest(request({ phone: "9876543210", otp_verification_token: proof }, name));
     assert.equal(response.status, 200);
     assert.match(response.headers.get("cache-control"), /no-store/);
     const url = new URL((await response.json()).download_url);
-    assert.ok(url.pathname.endsWith(path));
+    assert.ok(url.pathname.endsWith(`${bucket}/${path}`));
     assert.equal(url.searchParams.get("X-Amz-Expires"), "300");
     assert.ok(url.searchParams.get("X-Amz-Signature"));
   }
@@ -38,6 +38,7 @@ test("both public ZIP URLs reject downloads without OTP", async () => {
   for (const path of [JEE_PAPERS_ZIP_PATH, LEGACY_JEE_PAPERS_ZIP_PATH, UCEED_PAPERS_ZIP_PATH, "class-12/cbse/physics/all-papers.zip"]) {
     await assert.rejects(handleStorage(new Request(`https://api.example/storage/v1/object/public/study-material/${path}`)), e => e.status === 403 && e.code === "OTP_REQUIRED");
   }
+  await assert.rejects(handleStorage(new Request(`https://api.example/storage/v1/object/public/private-study-material/${UCEED_PAPERS_ZIP_PATH}`)), e => e.status === 403 && e.code === "STORAGE_BUCKET_PRIVATE");
 });
 
 test("study bundle proof lasts a year and is bound to the verified phone", () => {

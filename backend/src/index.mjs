@@ -880,8 +880,9 @@ export async function handleRequest(request) {
         const input = await readRateLimitedPublicJson(request, "save-lead", 4096);
         const phone = String(input.phone || "").replace(/\D/g, "").slice(-10);
         if (!/^[6-9]\d{9}$/.test(phone) || !verifyLeadOtpProof(input.otp_verification_token, `+91${phone}`)) throw new HttpError(403, "OTP_REQUIRED", "Verify your mobile number with OTP to download the ZIP");
-        const path = functionMatch[1] === "uceed-paper-bundle" ? UCEED_PAPERS_ZIP_PATH : JEE_PAPERS_ZIP_PATH;
-        const downloadUrl = await signStorageDownload("study-material", path, { expiresIn: 300, downloadName: path.split("/").at(-1) });
+        const isUceed = functionMatch[1] === "uceed-paper-bundle";
+        const path = isUceed ? UCEED_PAPERS_ZIP_PATH : JEE_PAPERS_ZIP_PATH;
+        const downloadUrl = await signStorageDownload(isUceed ? "private-study-material" : "study-material", path, { expiresIn: 300, downloadName: path.split("/").at(-1) });
         return json(200, { download_url: downloadUrl }, requestId, request, { "cache-control": "private, no-store" });
       }
       if (functionMatch[1] === "save-lead") return json(200, await saveLead(request), requestId, request);
