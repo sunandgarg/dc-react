@@ -3,7 +3,7 @@ import { LeadGateDialog } from "@/components/LeadGateDialog";
 import { trackEvent } from "@/lib/analytics";
 import { hasCapturedLead, LEAD_CAPTURED_KEY, LEAD_SESSION_EVENT } from "@/lib/leadSession";
 
-const FIRST_DELAY_MS = 3_500;
+const FIRST_DELAY_MS = 2_000;
 const FIRST_RETRY_MS = 20_000;
 const REPEAT_RETRY_MS = 30_000;
 const SOURCE = "periodic_popup";

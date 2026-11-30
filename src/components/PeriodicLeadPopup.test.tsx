@@ -17,9 +17,9 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("periodic lead popup", () => {
-  it("opens after 3.5 seconds, then 20 seconds, then every 30 seconds after closing", () => {
+  it("opens after 2 seconds, then 20 seconds, then every 30 seconds after closing", () => {
     render(<PeriodicLeadPopup />);
-    act(() => vi.advanceTimersByTime(3_499));
+    act(() => vi.advanceTimersByTime(1_999));
     expect(screen.queryByRole("dialog")).toBeNull();
     act(() => vi.advanceTimersByTime(1));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -35,7 +35,7 @@ describe("periodic lead popup", () => {
 
   it("stays hidden on return visits after a saved lead", () => {
     const first = render(<PeriodicLeadPopup />);
-    act(() => vi.advanceTimersByTime(3_500));
+    act(() => vi.advanceTimersByTime(2_000));
     fireEvent.click(screen.getByText("Save lead"));
     expect(hasCapturedLead()).toBe(true);
     first.unmount();
