@@ -9,8 +9,8 @@ vi.mock("@/components/Footer", () => ({ Footer: () => null }));
 vi.mock("@/hooks/useSEO", () => ({ useSEO: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/components/LeadGateDialog", () => ({
-  LeadGateDialog: ({ open, onSuccess }: { open: boolean; onSuccess: () => void }) =>
-    open ? <div role="dialog"><button onClick={onSuccess}>Complete lead</button></div> : null,
+  LeadGateDialog: ({ open, onSuccess, otpDownload }: { open: boolean; onSuccess: () => void; otpDownload?: string }) =>
+    open ? <div role="dialog" data-otp-download={otpDownload || ""}><button onClick={onSuccess}>Complete lead</button></div> : null,
 }));
 
 beforeEach(() => {
@@ -23,13 +23,14 @@ describe("design ad page", () => {
   it("opens the lead form before revealing the real guide and official papers", () => {
     render(<MemoryRouter><DesignAdPage /></MemoryRouter>);
     expect(screen.getByRole("img", { name: /Bachelor of Design stream guide/ })).toHaveAttribute("src", "/assets/design-streams-ad-creative.webp");
-    expect(screen.queryByRole("link", { name: "Open 2026 question paper PDF" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Download 2026 paper + key PDF" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Get guide + UCEED papers" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Complete lead"));
     expect(screen.getByRole("link", { name: /Download the design stream guide/ })).toHaveAttribute("href", "/assets/design-stream-guide.pdf");
-    expect(screen.getByRole("link", { name: "Open 2026 question paper PDF" })).toHaveAttribute("href", "https://www.uceed.iitb.ac.in/2026/assets/downloads/qps/UCEED_2026_Question_Paper.pdf");
-    expect(screen.getByRole("link", { name: "Open 2026 final answer key PDF" })).toHaveAttribute("href", "https://www.uceed.iitb.ac.in/2026/assets/downloads/qps/UCEED2026_Answer_Key.pdf");
+    expect(screen.getByRole("link", { name: "Download 2026 paper + key PDF" })).toHaveAttribute("href", "https://aws-origin.dekhocampus.com/storage/v1/object/public/study-material/uceed/2015-2026/DekhoCampus_UCEED_2026_Paper_and_Answer_Key.pdf");
+    expect(screen.getByRole("link", { name: "Original paper" })).toHaveAttribute("href", "https://www.uceed.iitb.ac.in/2026/assets/downloads/qps/UCEED_2026_Question_Paper.pdf");
+    expect(screen.getByRole("link", { name: "Original final key" })).toHaveAttribute("href", "https://www.uceed.iitb.ac.in/2026/assets/downloads/qps/UCEED2026_Answer_Key.pdf");
   });
 
   it("keeps resources open for a returning lead", () => {
@@ -55,7 +56,17 @@ describe("design ad page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Get 2020 paper and key" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Complete lead"));
-    expect(screen.getByRole("link", { name: "Open 2020 question paper PDF" })).toHaveAttribute("href", "https://www.uceed.iitb.ac.in/2026/assets/downloads/qps/UCEED2020_Question_Paper.pdf");
-    expect(screen.getByRole("link", { name: "Open 2020 final answer key PDF" })).toHaveAttribute("href", "https://www.uceed.iitb.ac.in/2026/assets/downloads/qps/UCEED2020_Answer_Key.pdf");
+    expect(screen.getByRole("link", { name: "Download 2020 paper + key PDF" })).toHaveAttribute("href", "https://aws-origin.dekhocampus.com/storage/v1/object/public/study-material/uceed/2015-2026/DekhoCampus_UCEED_2020_Paper_and_Answer_Key.pdf");
+    expect(screen.getByRole("link", { name: "Original paper" })).toHaveAttribute("href", "https://www.uceed.iitb.ac.in/2026/assets/downloads/qps/UCEED2020_Question_Paper.pdf");
+    expect(screen.getByRole("link", { name: "Original final key" })).toHaveAttribute("href", "https://www.uceed.iitb.ac.in/2026/assets/downloads/qps/UCEED2020_Answer_Key.pdf");
+  });
+
+  it("requires OTP only for the complete 12-year ZIP", () => {
+    render(<MemoryRouter><DesignAdPage /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "Get 2026 paper and key" }));
+    expect(screen.getByRole("dialog")).toHaveAttribute("data-otp-download", "");
+    fireEvent.click(screen.getByText("Complete lead"));
+    fireEvent.click(screen.getByRole("button", { name: "Download all 12 years + answer keys (ZIP)" }));
+    expect(screen.getByRole("dialog")).toHaveAttribute("data-otp-download", "uceed-2015-2026");
   });
 });

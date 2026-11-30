@@ -24,6 +24,7 @@ beforeEach(() => {
   vi.stubGlobal("AbortSignal", { timeout: () => new AbortController().signal });
   vi.stubGlobal("fetch", vi.fn(async (url: RequestInfo | URL) => {
     if (String(url).endsWith("/jee-paper-bundle")) return reply({ download_url: "https://downloads.example/signed.zip" });
+    if (String(url).endsWith("/uceed-paper-bundle")) return reply({ download_url: "https://downloads.example/uceed.zip" });
     if (String(url).endsWith("/send-otp")) return reply({ success: true, verified: true, verification_token: proof() });
     return reply({ success: true, lead_id: "saved", phase: "complete" });
   }));
@@ -83,6 +84,30 @@ describe("save once and verify only for the ZIP", () => {
     const requests = vi.mocked(fetch).mock.calls.map(([, options]) => JSON.parse(String(options?.body)));
     expect(requests.at(-2)).toMatchObject({ phase: "complete", current_situation: "JEE", state: "Delhi NCR", city: "New Delhi" });
     expect(String(vi.mocked(fetch).mock.calls.at(-1)?.[0])).toMatch(/jee-paper-bundle$/);
+  });
+
+  it("uses UCEED's OTP bundle endpoint after a saved lead", async () => {
+    rememberSubmittedLead(identity, "saved");
+    saveSessionOtpProof(proof());
+    render(<LeadGateDialog open onOpenChange={close} onSuccess={success} forceShow contactOnly otpDownload="uceed-2015-2026" />);
+    await waitFor(() => expect(success).toHaveBeenCalledWith("saved", "https://downloads.example/uceed.zip"));
+    expect(String(vi.mocked(fetch).mock.calls[0][0])).toMatch(/uceed-paper-bundle$/);
+  });
+
+  it("saves a fresh UCEED lead after OTP before requesting the complete ZIP", async () => {
+    render(<LeadCaptureForm contactOnly fixedCourse="B.Des" source="design_uceed_bundle" otpDownload="uceed-2015-2026" onSuccess={success} />);
+    fireEvent.change(screen.getByPlaceholderText("Your name *"), { target: { value: identity.name } });
+    fireEvent.change(screen.getByPlaceholderText("Email address *"), { target: { value: identity.email } });
+    fireEvent.change(screen.getByPlaceholderText("Mobile number *"), { target: { value: identity.phone } });
+    fireEvent.click(screen.getByRole("button", { name: "Get OTP" }));
+    await waitFor(() => expect(screen.getByPlaceholderText("Enter 6-digit OTP sent via SMS")).toBeInTheDocument());
+    fireEvent.change(screen.getByPlaceholderText("Enter 6-digit OTP sent via SMS"), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Verified" })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Save & continue" }));
+    await waitFor(() => expect(success).toHaveBeenCalledWith("saved", "https://downloads.example/uceed.zip"));
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url)).at(-2)).toMatch(/save-lead$/);
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url)).at(-1)).toMatch(/uceed-paper-bundle$/);
   });
 
   it("keeps the JEE lead card visible after saving and on revisit", async () => {

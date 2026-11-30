@@ -33,7 +33,7 @@ interface LeadCaptureFormProps {
   interestedCourseSlug?: string;
   interestedExamSlug?: string;
   onSuccess?: (leadId?: string, downloadUrl?: string) => void;
-  otpDownload?: "jee-main-171-papers";
+  otpDownload?: "jee-main-171-papers" | "uceed-2015-2026";
   contactOnly?: boolean;
   requireLocation?: boolean;
   fixedCourse?: string;
@@ -209,7 +209,7 @@ export function LeadCaptureForm({
       });
       let downloadUrl: string | undefined;
       if (otpDownload) {
-        const result = await invokeNodeFunction<{ download_url: string }>("jee-paper-bundle", { body: { phone: formData.phone, otp_verification_token: otp.verificationToken } });
+        const result = await invokeNodeFunction<{ download_url: string }>(otpDownload === "uceed-2015-2026" ? "uceed-paper-bundle" : "jee-paper-bundle", { body: { phone: formData.phone, otp_verification_token: otp.verificationToken } });
         if (result.error || !result.data?.download_url) {
           otp.resetVerification();
           setStep(1);
@@ -334,7 +334,7 @@ export function LeadCaptureForm({
             {formData.phone.length > 0 && !isValidIndianMobile(formData.phone) && <p className={`text-xs ${dark ? "text-white" : "text-destructive"}`}>{PHONE_HINT}</p>}
             {(!contactOnly || otpDownload) && otp.verifyBlock && <div className={dark ? "rounded-xl bg-white p-2 text-slate-900" : ""}>{otp.verifyBlock}</div>}
           </div>
-          {otpDownload && <p className="text-xs font-medium text-primary">OTP verification is required to download all 171 papers.</p>}
+          {otpDownload && <p className="text-xs font-medium text-primary">OTP verification is required to download the complete ZIP.</p>}
           <LeadConsentCheckbox unbranded={unbrandedConsent} checked={authorized} onCheckedChange={setAuthorized} compact={compact} dark={dark} />
         </>
       ) : (
