@@ -7,11 +7,12 @@ import { useSEO } from "@/hooks/useSEO";
 import { hasCapturedLead, LEAD_SESSION_EVENT } from "@/lib/leadSession";
 import { trackEvent } from "@/lib/analytics";
 
-const papers = [2026, 2025, 2024].map((year) => ({
+const papers = Array.from({ length: 12 }, (_, index) => 2026 - index).map((year) => ({
   year,
-  url: `https://www.uceed.iitb.ac.in/2027/assets/downloads/qps/UCEED_${year}_Question_Paper.pdf`,
+  url: `https://www.uceed.iitb.ac.in/2026/assets/downloads/qps/UCEED${year >= 2023 ? "_" : ""}${year}_Question_Paper.pdf`,
+  keyUrl: `https://www.uceed.iitb.ac.in/2026/assets/downloads/qps/UCEED${year}_Answer_Key.pdf`,
 }));
-const downloads = "https://www.uceed.iitb.ac.in/2027/downloads.html";
+const downloads = "https://www.uceed.iitb.ac.in/2026/downloads.html";
 
 const streams = [
   { name: "Fashion", question: "Do you notice what people wear and why?", project: "Sketch three outfits for one person, one place and one season." },
@@ -24,6 +25,8 @@ const streams = [
 export default function DesignAdPage() {
   const [leadOpen, setLeadOpen] = useState(false);
   const [unlocked, setUnlocked] = useState(() => hasCapturedLead());
+  const [selectedYear, setSelectedYear] = useState(2026);
+  const selectedPaper = papers.find((paper) => paper.year === selectedYear) ?? papers[0];
 
   useEffect(() => {
     const onLeadSaved = () => setUnlocked(true);
@@ -94,24 +97,43 @@ export default function DesignAdPage() {
         <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12">
           <div>
             <p className="text-sm font-extrabold uppercase tracking-wider text-orange-300">Free resources</p>
-            <h2 id="resources-heading" className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Your guide and the real UCEED papers</h2>
-            <p className="mt-4 text-base leading-7 text-slate-200">Our three-page guide helps you compare five design paths. The question papers are published by IIT Bombay, with answer keys and older years on its official downloads page.</p>
+            <h2 id="resources-heading" className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Your guide and 12 years of UCEED papers</h2>
+            <p className="mt-4 text-base leading-7 text-slate-200">Our three-page guide helps you compare five design paths. Browse IIT Bombay's official question papers and answer keys from 2015 to 2026, year by year.</p>
             {!unlocked && <button type="button" onClick={() => requestResources("resources_download")} className="mt-6 min-h-12 rounded-xl bg-[#ff4d30] px-6 py-3 text-base font-bold text-white hover:bg-[#e83f25] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400">Get both free resources</button>}
           </div>
           <div className="rounded-2xl bg-white p-5 text-slate-950 shadow-xl sm:p-7">
             {unlocked ? <>
               <h3 className="text-xl font-extrabold">Your resources are ready</h3>
               <a href="/assets/design-stream-guide.pdf" download className="mt-5 flex min-h-12 items-center justify-between gap-3 rounded-xl bg-[#1237c4] px-5 py-3 text-base font-bold text-white hover:bg-[#0d2b9f]">Download the design stream guide <span aria-hidden="true">PDF</span></a>
-              <div className="mt-5 grid gap-3 sm:grid-cols-3">{papers.map((paper) => <a key={paper.year} href={paper.url} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-center text-sm font-bold text-blue-900 hover:border-blue-500">UCEED {paper.year} paper</a>)}</div>
-              <a href={downloads} target="_blank" rel="noopener noreferrer" className="mt-5 inline-block text-sm font-semibold text-blue-800 underline">All official papers and answer keys at IIT Bombay</a>
+              <a href="#uceed-papers" className="mt-5 inline-flex min-h-12 items-center rounded-xl border border-blue-200 bg-blue-50 px-5 py-3 text-base font-bold text-blue-900 hover:border-blue-500">Browse all 12 years of papers and keys</a>
             </> : <>
               <h3 className="text-xl font-extrabold">What you get</h3>
               <ul className="mt-4 space-y-3 text-base leading-6 text-slate-700">
                 <li><strong>Design stream guide:</strong> five paths, five starter projects and a shortlist worksheet.</li>
-                <li><strong>UCEED papers:</strong> direct official links for 2026, 2025 and 2024, plus all older papers and answer keys.</li>
+                <li><strong>UCEED papers:</strong> official question papers and answer keys for every year from 2015 to 2026.</li>
               </ul>
               <p className="mt-5 text-sm leading-6 text-slate-600">Share your contact details to open the resource links here. We may also contact you about design course guidance.</p>
             </>}
+          </div>
+        </div>
+      </section>
+
+      <section id="uceed-papers" className="scroll-mt-16 px-4 py-12 sm:px-6 sm:py-16" aria-labelledby="uceed-papers-heading">
+        <div className="mx-auto max-w-7xl">
+          <p className="text-sm font-extrabold uppercase tracking-wider text-[#e23a14]">Previous years</p>
+          <h2 id="uceed-papers-heading" className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">UCEED papers and answer keys, 2015 to 2026</h2>
+          <p className="mt-3 max-w-3xl text-base leading-7 text-slate-600">Choose a year, then open the paper and its final answer key. Individual years need your details once; there is no OTP step.</p>
+          <div aria-label="Choose a UCEED year" className="mt-7 flex snap-x gap-2 overflow-x-auto pb-3 sm:flex-wrap">
+            {papers.map(({ year }) => <button key={year} type="button" aria-pressed={selectedYear === year} onClick={() => setSelectedYear(year)} className={`min-h-12 min-w-20 snap-start rounded-xl border px-4 py-2 text-base font-extrabold transition ${selectedYear === year ? "border-[#1237c4] bg-[#1237c4] text-white" : "border-blue-200 bg-white text-blue-900 hover:border-blue-500"}`}>{year}</button>)}
+          </div>
+          <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-2xl font-black">UCEED {selectedYear}</h3><span className="rounded-full bg-orange-50 px-3 py-1 text-sm font-bold text-orange-800">Official IIT Bombay files</span></div>
+            {unlocked ? <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <a href={selectedPaper.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#1237c4] px-5 py-3 text-center font-bold text-white hover:bg-[#0d2b9f]">Open {selectedYear} question paper PDF</a>
+              <a href={selectedPaper.keyUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-blue-300 bg-blue-50 px-5 py-3 text-center font-bold text-blue-900 hover:border-blue-600">Open {selectedYear} final answer key PDF</a>
+            </div> : <button type="button" onClick={() => requestResources(`paper_${selectedYear}`)} className="mt-5 min-h-12 rounded-xl bg-[#f12227] px-6 py-3 font-bold text-white hover:bg-[#d7191f]">Get {selectedYear} paper and key</button>}
+            <p className="mt-4 text-sm leading-6 text-slate-600">IIT Bombay publishes these files. Answer keys are for the objective part; drawing and design responses require subjective evaluation.</p>
+            <a href={downloads} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm font-semibold text-blue-800 underline">View the complete official downloads page</a>
           </div>
         </div>
       </section>
