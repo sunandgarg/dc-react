@@ -1,132 +1,70 @@
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LeadGateDialog } from "@/components/LeadGateDialog";
 import { trackEvent } from "@/lib/analytics";
-import { getLastLeadTs, LEAD_SILENT_WINDOW_MS, markLeadSubmitted } from "@/lib/leadCapture";
-import { GOOGLE_PROMO_RESOLVED_EVENT, hasGooglePromoResolved, scheduleAfterGate } from "@/lib/promptSequence";
-import { hasSubmittedLead, LEAD_SESSION_EVENT } from "@/lib/leadSession";
+import { hasCapturedLead, LEAD_CAPTURED_KEY, LEAD_SESSION_EVENT } from "@/lib/leadSession";
 
-/**
- * Persistent student-help lead popup.
- *  - First shows 15s after page load (longer if recently dismissed).
- *  - If the user submits ANY lead (here or anywhere else on the site),
- *    we stay quiet for the browser session; the legacy timestamp retains its cooldown.
- *  - If dismissed, re-appears after 30s, 45s, 60s ... (increments of 15s).
- *  - Dismiss/submission state syncs across browser tabs via the `storage` event.
- */
-const BASE_DELAY_MS = 15_000;
-const PERSIST_DISMISS_COUNT = "dc_lead_dismiss_count_v1";
-const LAST_LEAD_TS_KEY = "dc_last_lead_ts_v1";
-
-const COPY = {
-  title: "🎓 Need help choosing the right college?",
-  subtitle:
-    "Share a few details and get a personalised college, course and scholarship shortlist.",
-  source: "periodic_popup",
-};
-
-function cooldownRemaining(): number {
-  const ts = getLastLeadTs();
-  if (!ts) return 0;
-  return Math.max(0, LEAD_SILENT_WINDOW_MS - (Date.now() - ts));
-}
+const FIRST_DELAY_MS = 3_500;
+const FIRST_RETRY_MS = 20_000;
+const REPEAT_RETRY_MS = 30_000;
+const SOURCE = "periodic_popup";
 
 export function PeriodicLeadPopup() {
   const [open, setOpen] = useState(false);
-  const dismissCountRef = useRef(0);
-  const timerRef = useRef<number | null>(null);
-
-  const clearTimer = () => {
-    if (timerRef.current) {
-      window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-  };
+  const dismissCount = useRef(0);
+  const timer = useRef<number | null>(null);
 
   const schedule = (delay: number) => {
-    clearTimer();
-    timerRef.current = window.setTimeout(() => {
-      if (hasSubmittedLead()) return;
-      const remaining = cooldownRemaining();
-      if (remaining > 0) {
-        // Still in 30-min cooldown after a recent submission - defer.
-        schedule(remaining + 250);
-        return;
-      }
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      timer.current = null;
+      if (hasCapturedLead()) return;
       setOpen(true);
-      trackEvent("lp_popup_scheduled_show", { source: COPY.source, dismiss_count: dismissCountRef.current });
-    }, delay) as unknown as number;
+      trackEvent("lp_popup_scheduled_show", { source: SOURCE, dismiss_count: dismissCount.current });
+    }, delay);
   };
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (hasSubmittedLead()) return;
-    const stored = parseInt(localStorage.getItem(PERSIST_DISMISS_COUNT) || "0", 10);
-    dismissCountRef.current = Number.isFinite(stored) ? stored : 0;
-    const baseDelay = BASE_DELAY_MS * (dismissCountRef.current + 1);
-    const remaining = cooldownRemaining();
-    const stopGate = scheduleAfterGate({
-      ready: hasGooglePromoResolved,
-      event: GOOGLE_PROMO_RESOLVED_EVENT,
-      delay: Math.max(baseDelay, remaining + 250),
-      callback: () => schedule(0),
-    });
-
-    // Cross-tab sync
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === LAST_LEAD_TS_KEY && e.newValue) {
-        clearTimer();
-        setOpen(false);
-        schedule(LEAD_SILENT_WINDOW_MS + 250);
-      }
-      if (e.key === PERSIST_DISMISS_COUNT && e.newValue) {
-        const n = parseInt(e.newValue, 10);
-        if (Number.isFinite(n)) {
-          dismissCountRef.current = n;
-          schedule(BASE_DELAY_MS * (n + 1));
-        }
-      }
+    if (hasCapturedLead()) return;
+    schedule(FIRST_DELAY_MS);
+    const stop = () => {
+      if (timer.current !== null) window.clearTimeout(timer.current);
+      timer.current = null;
+      setOpen(false);
     };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === LEAD_CAPTURED_KEY && event.newValue === "1") stop();
+    };
+    window.addEventListener(LEAD_SESSION_EVENT, stop);
     window.addEventListener("storage", onStorage);
-    const onLeadSaved = () => { clearTimer(); setOpen(false); };
-    window.addEventListener(LEAD_SESSION_EVENT, onLeadSaved);
     return () => {
+      window.removeEventListener(LEAD_SESSION_EVENT, stop);
       window.removeEventListener("storage", onStorage);
-      window.removeEventListener(LEAD_SESSION_EVENT, onLeadSaved);
-      stopGate();
-      clearTimer();
+      if (timer.current !== null) window.clearTimeout(timer.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleOpenChange = (val: boolean) => {
-    setOpen(val);
-    if (!val) {
-      // If popup just closed because of a submit, cooldown will handle it.
-      if (cooldownRemaining() > 0) return;
-      dismissCountRef.current += 1;
-      localStorage.setItem(PERSIST_DISMISS_COUNT, String(dismissCountRef.current));
-      trackEvent("lp_popup_dismiss_periodic", { source: COPY.source, dismiss_count: dismissCountRef.current });
-      schedule(BASE_DELAY_MS * (dismissCountRef.current + 1));
-    }
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (next || hasCapturedLead()) return;
+    dismissCount.current += 1;
+    trackEvent("lp_popup_dismiss_periodic", { source: SOURCE, dismiss_count: dismissCount.current });
+    schedule(dismissCount.current === 1 ? FIRST_RETRY_MS : REPEAT_RETRY_MS);
   };
 
   const handleSuccess = () => {
-    markLeadSubmitted();
-    trackEvent("lp_popup_submit_periodic", { source: COPY.source, dismiss_count: dismissCountRef.current });
-    clearTimer();
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
     setOpen(false);
-    // Resume scheduling AFTER the 30-min silent window
-    schedule(LEAD_SILENT_WINDOW_MS + 250);
+    trackEvent("lp_popup_submit_periodic", { source: SOURCE, dismiss_count: dismissCount.current });
   };
 
-  return (
-    <LeadGateDialog
-      open={open}
-      onOpenChange={handleOpenChange}
-      onSuccess={handleSuccess}
-      title={COPY.title}
-      subtitle={COPY.subtitle}
-      source={COPY.source}
-    />
-  );
+  return <LeadGateDialog
+    open={open}
+    onOpenChange={handleOpenChange}
+    onSuccess={handleSuccess}
+    title="Need help choosing a college?"
+    subtitle="Tell us what you want to study. We’ll help you compare your options."
+    source={SOURCE}
+    forceShow
+  />;
 }

@@ -14,6 +14,7 @@ import { AdminActionGuard } from "@/components/AdminActionGuard";
 import { UserTrackingProvider } from "@/hooks/useUserTracking";
 import { CookieConsent } from "@/components/CookieConsent";
 import { ArticleLeadLinks } from "@/components/ArticleLeadLinks";
+import { PeriodicLeadPopup } from "@/components/PeriodicLeadPopup";
 
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { ScrollLockGuard } from "@/components/ScrollLockGuard";
@@ -61,6 +62,12 @@ function GlobalMobileNavigation() {
   const { pathname } = useLocation();
   if (pathname === "/apply" || pathname.startsWith("/admin") || pathname.startsWith("/lp") || pathname.startsWith("/ad/") || pathname.startsWith("/landing/")) return null;
   return <HomeMobileBottomNav />;
+}
+
+function GlobalPeriodicLeadPopup() {
+  const { pathname } = useLocation();
+  if (/^\/(admin|auth|dashboard|onboarding|target-dashboard|my-targets)(\/|$)/.test(pathname)) return null;
+  return <PeriodicLeadPopup />;
 }
 
 function RouteSeoPolicy() {
@@ -545,6 +552,7 @@ const App = () => (
            </ChunkErrorBoundary>
            <GlobalMobileNavigation />
            <CookieConsent />
+           <GlobalPeriodicLeadPopup />
            <DeferredGlobalUi />
          </BrowserRouter>
         </TooltipProvider>
