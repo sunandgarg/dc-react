@@ -188,7 +188,7 @@ async function authorizeStorage(request, route) {
   const isUpload = ["POST", "PUT"].includes(request.method) && route.modifier === null;
   const contentType = String(request.headers.get("content-type") || "").split(";", 1)[0].trim().toLowerCase();
   const writerRole = await prisma.$queryRawUnsafe(
-    "SELECT 1 FROM `user_roles` WHERE `user_id` = ? AND `role` = 'content_writer' LIMIT 1",
+    "SELECT 1 FROM `user_roles` WHERE `user_id` = ? AND `role` IN ('content_writer','article_writer') LIMIT 1",
     identity.id,
   );
   if (writerRole.length && route.bucket === ADMIN_UPLOAD_BUCKET) {

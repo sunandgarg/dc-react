@@ -34,7 +34,7 @@ export async function articleTranslationQueueStatus(db, body, access) {
     "SELECT id, status, is_active, created_by FROM articles WHERE id = ? AND site_scope = 'dekhocampus' AND language_code = 'en' AND english_article_id IS NULL LIMIT 1",
     body.article_id,
   );
-  if (!original || (access.restrictToOwnDrafts && !isPublished(original) && original.created_by !== access.actorUserId)) {
+  if (!original || (access.restrictToOwnArticles && original.created_by !== access.actorUserId) || (access.restrictToOwnDrafts && !isPublished(original) && original.created_by !== access.actorUserId)) {
     throw Object.assign(new Error("English article was not found."), { status: 404, code: "ARTICLE_NOT_FOUND" });
   }
   const slots = await db.$queryRawUnsafe(

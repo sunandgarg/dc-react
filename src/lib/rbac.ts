@@ -61,7 +61,8 @@ export const CAPABILITIES: Matrix = {
     articles: CREATE_ONLY, colleges: CREATE_ONLY, courses: CREATE_ONLY, exams: CREATE_ONLY,
   },
   article_writer: {
-    articles: NO_DELETE,
+    articles: REVIEW_AND_PUBLISH,
+    faqs: ALL,
   },
   editor: {
     articles: NO_DELETE, colleges: CREATE_ONLY, courses: VIEW, exams: VIEW,

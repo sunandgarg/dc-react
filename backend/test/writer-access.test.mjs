@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { canContentWriterAccess } from "../src/editor-access.mjs";
-import { handleRequest } from "../src/index.mjs";
+import { authorizeRest, handleRequest } from "../src/index.mjs";
 import { prisma } from "../src/db.mjs";
 import { createWriterShortLink } from "../src/writer-links.mjs";
 import { ensureWriterAuthorProfile, handleWriterProfile, stampWriterByline } from "../src/writer-profile.mjs";
@@ -146,6 +146,7 @@ test("article writer sees only account-owned articles and cannot write another m
   prisma.$queryRawUnsafe = async (sql, ...params) => {
     seen.push({ sql, params });
     if (sql.includes("FROM `user_roles`")) return sql.includes("article_writer") ? [{ role: "article_writer" }] : [];
+    if (sql.includes("FROM `articles`") && params[0] === "11111111-2222-4333-8444-777777777777") return [{ status: "Published" }];
     if (sql.includes("COUNT(*)")) return [{ total: 0 }];
     return [];
   };
@@ -155,6 +156,19 @@ test("article writer sees only account-owned articles and cannot write another m
     assert.equal(read.status, 200, await read.text());
     assert.ok(seen.some(({ sql, params }) => sql.includes("created_by") && params.includes(userId)));
     assert.ok(!seen.some(({ params }) => params.includes("someone-else")));
+    const create = await authorizeRest("articles", new Request("http://localhost/v1/rest/articles", {
+      method: "POST", headers, body: JSON.stringify({ title: "Owned article", status: "Published", created_by: "someone-else", author: "Any byline" }),
+    }));
+    assert.equal((await create.request.json()).created_by, userId);
+    assert.equal(create.forceDraft, undefined);
+    assert.equal(create.stageReview, undefined);
+    assert.equal(create.allowArticleFaqDelete, true);
+    const ownEdit = await authorizeRest("articles", new Request("http://localhost/v1/rest/articles?id=eq.11111111-2222-4333-8444-777777777777", {
+      method: "PATCH", headers, body: JSON.stringify({ title: "Edited", status: "Published", created_by: "someone-else", author: "Another byline" }),
+    }));
+    assert.equal((await ownEdit.request.json()).created_by, userId);
+    assert.equal(ownEdit.stageReview, undefined);
+    assert.equal(new URL(ownEdit.request.url).searchParams.get("created_by"), `eq.${userId}`);
     const otherModule = await handleRequest(new Request("http://localhost/v1/rest/courses", { method: "POST", headers, body: JSON.stringify({ name: "Test" }) }));
     assert.equal(otherModule.status, 403);
     const otherArticle = await handleRequest(new Request("http://localhost/v1/rest/articles?id=eq.11111111-2222-4333-8444-666666666666", {

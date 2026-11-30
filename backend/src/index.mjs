@@ -304,7 +304,7 @@ async function isAdmin(userId) {
   return rows.length > 0;
 }
 
-async function authorizeRest(table, request) {
+export async function authorizeRest(table, request) {
   if (["GET", "HEAD"].includes(request.method) && publicReadTables.has(table)) {
     const identity = bearerToken(request) ? await resolveIdentity(request) : null;
     if (identity && await isAdmin(identity.id)) return { request, actorUserId: identity.id };
@@ -399,7 +399,6 @@ async function authorizeRest(table, request) {
     if (input.site_scope && input.site_scope !== "dekhocampus") {
       throw new HttpError(403, "ARTICLE_WRITER_SITE_SCOPE", "This account is limited to DekhoCampus articles");
     }
-    let reviewPublished = false;
     const url = new URL(request.url);
     if (request.method === "PATCH") {
       const id = url.searchParams.get("id")?.match(/^eq\.([a-f0-9-]{36})$/i)?.[1];
@@ -408,7 +407,6 @@ async function authorizeRest(table, request) {
         id, identity.id,
       );
       if (!owned?.length) throw new HttpError(403, "ARTICLE_WRITER_NOT_OWNER", "You can edit only articles created by your account");
-      reviewPublished = owned[0].status !== "Draft";
       url.searchParams.set("id", `eq.${id}`);
       url.searchParams.set("created_by", `eq.${identity.id}`);
       url.searchParams.set("site_scope", "eq.dekhocampus");
@@ -419,8 +417,9 @@ async function authorizeRest(table, request) {
     if (request.method === "POST") delete body.id;
     const scopedRequest = new Request(url, { method: request.method, headers, body: JSON.stringify(body) });
     return {
-      request: scopedRequest, actorUserId: reviewPublished ? identity.id : null,
-      stageReview: reviewPublished, forceDraft: !reviewPublished,
+      request: scopedRequest, actorUserId: null,
+      allowManualArticleTopicDuplicate: true,
+      allowArticleFaqDelete: true,
     };
   }
   if (!ownerColumn) {
@@ -986,17 +985,17 @@ export async function handleRequest(request) {
       }
       if (functionMatch[1] === "admin-article-cover") {
         const authorization = request.headers.get("authorization");
-        await authorizeRest("articles", new Request(request.url, { method: "POST", headers: authorization ? { authorization } : {} }));
+        await authorizeRest("articles", new Request(request.url, { method: "POST", headers: { ...(authorization ? { authorization } : {}), "content-type": "application/json" }, body: "{}" }));
         return json(200, await handleArticleCover(request), requestId, request, { "cache-control": "private, no-store" });
       }
       if (functionMatch[1] === "article-translation-queue") {
         if (request.method !== "POST") throw new HttpError(405, "METHOD_NOT_ALLOWED", "Use POST to read the translation queue.");
         const identity = await resolveIdentity(request);
         if (!identity) throw new HttpError(401, "AUTH_REQUIRED", "A valid user session is required");
-        const roles = await prisma.$queryRawUnsafe("SELECT role FROM user_roles WHERE user_id = ? AND role IN ('admin','manager','content_head','content','content_writer')", identity.id);
+        const roles = await prisma.$queryRawUnsafe("SELECT role FROM user_roles WHERE user_id = ? AND role IN ('admin','manager','content_head','content','content_writer','article_writer')", identity.id);
         const permissions = roles.length ? [] : await prisma.$queryRawUnsafe("SELECT 1 FROM user_permissions WHERE user_id = ? AND (resource = 'articles' OR module = 'articles') AND (can_view = 1 OR can_create = 1) LIMIT 1", identity.id);
         if (!roles.length && !permissions.length) throw new HttpError(403, "PERMISSION_DENIED", "Article editor access is required");
-        const access = { actorUserId: identity.id, restrictToOwnDrafts: !roles.some(({ role }) => ["admin", "manager", "content_head"].includes(role)) };
+        const access = { actorUserId: identity.id, restrictToOwnDrafts: !roles.some(({ role }) => ["admin", "manager", "content_head"].includes(role)), restrictToOwnArticles: roles.some(({ role }) => role === "article_writer") };
         const body = await request.json().catch(() => null);
         return json(200, await articleTranslationQueueStatus(prisma, body, access), requestId, request, { "cache-control": "private, no-store" });
       }

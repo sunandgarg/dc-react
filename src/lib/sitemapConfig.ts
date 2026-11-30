@@ -50,12 +50,8 @@ export const STATIC_SITEMAP_ROUTES: SitemapRoute[] = [
   { path: "/legal/cookie-policy", changefreq: "monthly", priority: "0.35" },
 ];
 
-// Restore the previously requested college section coverage; these still canonicalize to the base page.
-export const COLLEGE_DETAIL_TABS = [
-  "overview", "highlights", "courses", "admissions", "placements", "cutoff", "rankings",
-  "infrastructure", "gallery", "faculty", "recruiters", "scholarships", "hostel", "compare",
-  "faq", "news",
-] as const;
+// College sections canonicalize to the base college page.
+export const COLLEGE_DETAIL_TABS = [] as const;
 export const COURSE_DETAIL_TABS = [] as const;
 
 export function canonicalSitemapSectionPath(pathname: string) {

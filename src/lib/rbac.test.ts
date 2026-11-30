@@ -39,6 +39,14 @@ describe("RBAC capability matrix", () => {
     }
   });
 
+  it("article writer has Content Head article controls without other admin modules", () => {
+    const roles: AppRole[] = ["article_writer"];
+    for (const action of ["view", "create", "edit", "publish"] as const) expect(can(roles, "articles", action)).toBe(true);
+    expect(can(roles, "faqs", "delete")).toBe(true);
+    for (const module of ["colleges", "courses", "exams", "users", "leads", "media"] as const) expect(canAccessModule(roles, module)).toBe(false);
+    expect(can(roles, "articles", "delete")).toBe(false);
+  });
+
   it("content editor can manage all editorial modules but cannot publish", () => {
     const roles: AppRole[] = ["content"];
     expect(can(roles, "colleges", "edit")).toBe(true);

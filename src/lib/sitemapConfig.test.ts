@@ -53,11 +53,8 @@ describe("sitemap configuration", () => {
     expect(paths.some((path) => path.startsWith("/admin") || path.startsWith("/dashboard") || path === "/auth")).toBe(false);
   });
 
-  it("restores the requested college sections without adding course aliases", () => {
-    expect(COLLEGE_DETAIL_TABS).toHaveLength(16);
-    expect(COLLEGE_DETAIL_TABS).toContain("courses");
-    expect(COLLEGE_DETAIL_TABS).toContain("news");
-    expect(new Set(COLLEGE_DETAIL_TABS).size).toBe(COLLEGE_DETAIL_TABS.length);
+  it("does not submit college or course section aliases as separate canonical pages", () => {
+    expect(COLLEGE_DETAIL_TABS).toEqual([]);
     expect(COURSE_DETAIL_TABS).toEqual([]);
     expect(new Set(EXAM_DETAIL_TABS).size).toBe(EXAM_DETAIL_TABS.length);
     expect(EXAM_DETAIL_TABS).toContain("overview");
