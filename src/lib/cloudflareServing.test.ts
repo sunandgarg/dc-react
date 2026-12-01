@@ -13,6 +13,11 @@ const rowsResponse = (rows: unknown) => new Response(JSON.stringify(rows), { hea
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe("Cloudflare serving failure classification", () => {
+  it("redirects the corrected Amity article slug before looking up the old page", async () => {
+    const response = await serve("/news/amity-noida-btech-ai-data-science-2027-eligibility-curriculu");
+    expect(response.status).toBe(301);
+    expect(response.headers.get("location")).toBe("https://dekhocampus.com/news/amity-noida-btech-ai-data-science-2027-eligibility");
+  });
   it("routes only indexable document families through the Worker", () => {
     expect(routeConfig.include).toEqual(["/api/blog-agent-cron", "/sitemap.xml", "/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-files/*", "/news-sitemap.xml", "/news/*", "/colleges/*", "/courses/*", "/exams/*"]);
     expect(readFileSync("public/_redirects", "utf8")).not.toContain("/* /index.html 200");

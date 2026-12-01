@@ -364,6 +364,9 @@ async function serveAsset(request, env) {
 export default {
   async fetch(request, env, context) {
     const url = new URL(request.url);
+    if (url.pathname === "/news/amity-noida-btech-ai-data-science-2027-eligibility-curriculu") {
+      return Response.redirect(new URL("/news/amity-noida-btech-ai-data-science-2027-eligibility", url), 301);
+    }
     if (url.hostname === "www.dekhocampus.com") {
       url.hostname = "dekhocampus.com";
       return Response.redirect(url.toString(), 308);
