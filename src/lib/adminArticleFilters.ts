@@ -1,6 +1,7 @@
 export interface ArticleAuthorOption { id: string; name: string }
 export interface AdminArticleFilters {
   createdSince?: string;
+  createdUntil?: string;
   author?: ArticleAuthorOption;
   excludedAuthors?: ArticleAuthorOption[];
   status?: string;

@@ -109,6 +109,8 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
     retry: false,
   });
   const [dateFilter, setDateFilter] = useState("");
+  const [customFrom, setCustomFrom] = useState("");
+  const [customTo, setCustomTo] = useState("");
   const [authorFilter, setAuthorFilter] = useState("");
   const [excludedAuthorIds, setExcludedAuthorIds] = useState<string[]>([]);
   const [statusFilter, setStatusFilter] = useState("");
@@ -122,8 +124,9 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
     },
     staleTime: 60_000,
   });
-  const createdSince = useMemo(() => articleCreatedSince(dateFilter), [dateFilter]);
-  const articleFilters = useMemo(() => ({ createdSince, author: filterAuthors.find((author) => author.id === authorFilter), excludedAuthors: filterAuthors.filter((author) => excludedAuthorIds.includes(author.id)), status: statusFilter, category: categoryFilter }), [createdSince, filterAuthors, authorFilter, excludedAuthorIds, statusFilter, categoryFilter]);
+  const createdSince = dateFilter === "custom" ? (customFrom ? publicationBounds(customFrom, customFrom)?.from : undefined) : articleCreatedSince(dateFilter);
+  const createdUntil = dateFilter === "custom" && customTo ? publicationBounds(customTo, customTo)?.until : undefined;
+  const articleFilters = useMemo(() => ({ createdSince, createdUntil, author: filterAuthors.find((author) => author.id === authorFilter), excludedAuthors: filterAuthors.filter((author) => excludedAuthorIds.includes(author.id)), status: statusFilter, category: categoryFilter }), [createdSince, createdUntil, filterAuthors, authorFilter, excludedAuthorIds, statusFilter, categoryFilter]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(() => storedArticlePageSize(siteScope));
   const [customPageSize, setCustomPageSize] = useState(() => String(storedArticlePageSize(siteScope)));
@@ -188,7 +191,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
   const totalPages = Math.max(1, Math.ceil(totalArticles / pageSize));
   const standardPageSizes = ARTICLE_PAGE_SIZE_PRESETS;
 
-  useEffect(() => { setPage(1); setSelectedIds(new Set()); }, [normalizedSearch, pageSize, siteScope, dateFilter, authorFilter, excludedAuthorIds, statusFilter, categoryFilter]);
+  useEffect(() => { setPage(1); setSelectedIds(new Set()); }, [normalizedSearch, pageSize, siteScope, dateFilter, customFrom, customTo, authorFilter, excludedAuthorIds, statusFilter, categoryFilter]);
   useEffect(() => { if (articlePage && page > totalPages) setPage(totalPages); }, [articlePage, page, totalPages]);
   useEffect(() => {
     window.localStorage.setItem(`admin.articles.page-size.${siteScope}`, String(pageSize));
@@ -426,9 +429,13 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <label className="text-xs font-medium">Created in
             <select aria-label="Article date filter" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} className="mt-1 h-10 w-full rounded-lg border bg-background px-2 text-sm">
-              <option value="">All dates</option><option value="1">Last 1 day</option><option value="2">Last 2 days</option><option value="7">Last 7 days</option>
+              <option value="">All dates</option><option value="1">Last day</option><option value="2">Last 2 days</option><option value="7">Last 7 days</option><option value="custom">Custom dates</option>
             </select>
           </label>
+          {dateFilter === "custom" && <>
+            <label className="text-xs font-medium">From date<Input aria-label="Article from date" type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} className="mt-1 h-10" /></label>
+            <label className="text-xs font-medium">To date<Input aria-label="Article to date" type="date" min={customFrom || undefined} value={customTo} onChange={(e) => setCustomTo(e.target.value)} className="mt-1 h-10" /></label>
+          </>}
           <label className="text-xs font-medium">Author
             <select aria-label="Article author filter" value={authorFilter} onChange={(e) => { setAuthorFilter(e.target.value); setExcludedAuthorIds((ids) => ids.filter((id) => id !== e.target.value)); }} className="mt-1 h-10 w-full rounded-lg border bg-background px-2 text-sm">
               <option value="">All authors</option>{filterAuthors.map((author) => <option key={author.id} value={author.id}>{author.name}</option>)}
@@ -454,9 +461,9 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
               <option value="">All categories</option>{CATEGORIES.map((category) => <option key={category.slug} value={category.name}>{category.name}</option>)}
             </select>
           </label>
-          <Button variant="outline" className="self-end" onClick={() => { setDateFilter(""); setAuthorFilter(""); setExcludedAuthorIds([]); setStatusFilter(""); setCategoryFilter(""); setSearch(""); setDeferredSearch(""); }}>Clear filters</Button>
+          <Button variant="outline" className="self-end" onClick={() => { setDateFilter(""); setCustomFrom(""); setCustomTo(""); setAuthorFilter(""); setExcludedAuthorIds([]); setStatusFilter(""); setCategoryFilter(""); setSearch(""); setDeferredSearch(""); }}>Clear filters</Button>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">Date ranges use article creation time: the past 24 hours, 48 hours or 7 days. Filters apply across all pages.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Dates use article creation time and apply across all pages. You can use either custom date or both.</p>
         {authorsError && <p role="alert" className="mt-2 text-xs text-destructive">Author options could not be loaded. Refresh to try again.</p>}
       </div>
 
