@@ -560,11 +560,11 @@ export default function AdminLeads({ siteScope = DEFAULT_SITE_SCOPE }: AdminLead
 
           <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3 min-w-0">
             <FilterField label="Lead date">
-              <Select value={rangeFilter} onValueChange={(value) => { setRangeFilter(value); if (value === "custom") setFiltersOpen(true); }}>
+              <Select value={rangeFilter} onValueChange={setRangeFilter}>
                 <SelectTrigger className="h-9 rounded-lg border-0 bg-transparent px-0 text-sm focus:ring-0"><SelectValue placeholder="Select Here" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All time</SelectItem>
-                  <SelectItem value="1d">Last 1 day</SelectItem>
+                  <SelectItem value="1d">Last day</SelectItem>
                   <SelectItem value="2d">Last 2 days</SelectItem>
                   <SelectItem value="7d">Last 7 days</SelectItem>
                   <SelectItem value="15d">Last 15 days</SelectItem>
@@ -573,6 +573,10 @@ export default function AdminLeads({ siteScope = DEFAULT_SITE_SCOPE }: AdminLead
                 </SelectContent>
               </Select>
             </FilterField>
+            {rangeFilter === "custom" && <>
+              <FilterField label="From date"><Input type="date" aria-label="Lead from date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} className="h-9 rounded-lg border-0 bg-transparent px-0 text-sm focus-visible:ring-0" /></FilterField>
+              <FilterField label="To date"><Input type="date" aria-label="Lead to date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} className="h-9 rounded-lg border-0 bg-transparent px-0 text-sm focus-visible:ring-0" /></FilterField>
+            </>}
             <FilterField label="Lead Stage">
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger className="h-9 rounded-lg border-0 bg-transparent px-0 text-sm focus:ring-0"><SelectValue placeholder="Select Here" /></SelectTrigger>
@@ -639,16 +643,6 @@ export default function AdminLeads({ siteScope = DEFAULT_SITE_SCOPE }: AdminLead
             <FilterField label="UTM Source"><Input value={utmSourceFilter} onChange={(event) => setUtmSourceFilter(event.target.value)} placeholder="Search source" aria-label="Filter UTM source" className="h-9 rounded-lg border-0 bg-transparent px-0 text-sm focus-visible:ring-0" /></FilterField>
             <FilterField label="UTM Medium"><Input value={utmMediumFilter} onChange={(event) => setUtmMediumFilter(event.target.value)} placeholder="Search medium" aria-label="Filter UTM medium" className="h-9 rounded-lg border-0 bg-transparent px-0 text-sm focus-visible:ring-0" /></FilterField>
             <FilterField label="UTM Campaign"><Input value={utmCampaignFilter} onChange={(event) => setUtmCampaignFilter(event.target.value)} placeholder="Search campaign" aria-label="Filter UTM campaign" className="h-9 rounded-lg border-0 bg-transparent px-0 text-sm focus-visible:ring-0" /></FilterField>
-            {rangeFilter === "custom" && (
-              <>
-                <FilterField label="From">
-                  <Input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} className="h-9 rounded-lg border-0 bg-transparent px-0 text-sm focus-visible:ring-0" />
-                </FilterField>
-                <FilterField label="To">
-                  <Input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} className="h-9 rounded-lg border-0 bg-transparent px-0 text-sm focus-visible:ring-0" />
-                </FilterField>
-              </>
-            )}
             <FilterField label="City">
               <SearchableSelect
                 options={["All cities", ...(cities as string[])]}
