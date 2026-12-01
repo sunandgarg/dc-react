@@ -5,6 +5,8 @@ import { LeadCaptureForm } from "@/components/LeadCaptureForm";
 import { LeadGateDialog } from "@/components/LeadGateDialog";
 import { downloadCourseFeePDF } from "@/lib/courseFeePdf";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AMITY_NOIDA_APPLY_URL, isAmityNoidaCollege } from "@/lib/amityNoida";
+import { trackEvent } from "@/lib/analytics";
 
 interface MobileBottomBarProps {
   type: "college" | "course" | "exam";
@@ -21,6 +23,7 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
   const [showLeadForm, setShowLeadForm] = useState(false);
   const [showTOC, setShowTOC] = useState(false);
   const [collegeLeadAction, setCollegeLeadAction] = useState<"brochure" | "fees" | null>(null);
+  const directAmityApply = type === "college" && isAmityNoidaCollege(slug);
 
   const scrollToSection = (id: string) => {
     setShowTOC(false);
@@ -41,18 +44,19 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
           <div className="relative bg-primary text-primary-foreground px-3 py-2 flex items-center justify-between">
             <div className="flex-1 min-w-0">
               <p className="text-xs font-medium truncate">
-                {type === "college" && `${collegeName} - Apply Now for ${new Date().getFullYear()} Admissions`}
+                {type === "college" && (directAmityApply ? `${collegeName} - explore 2027 admissions` : `${collegeName} - Apply Now for ${new Date().getFullYear()} Admissions`)}
                 {type === "course" && "Find the Best Colleges for This Course"}
                 {type === "exam" && "Get Expert Preparation Strategy - Free!"}
               </p>
             </div>
             <Button
+              asChild={directAmityApply}
               size="sm"
               variant="secondary"
               className="ml-2 text-xs h-7 px-3 rounded-full shrink-0"
-              onClick={() => setShowLeadForm(true)}
+              onClick={directAmityApply ? undefined : () => setShowLeadForm(true)}
             >
-              Apply Now
+              {directAmityApply ? <a href={AMITY_NOIDA_APPLY_URL} onClick={() => trackEvent("cta_click", { page: "college", cta: "Apply Now", college_slug: slug, apply_mode: "link" })}>Apply Now</a> : "Apply Now"}
             </Button>
             <button
               onClick={() => setShowAd(false)}
@@ -65,7 +69,7 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
 
         {/* Action buttons */}
         <div className="bg-background border-t border-border px-3 py-2 flex items-center gap-2">
-          {type === "college" && (
+          {type === "college" && !directAmityApply && (
             <>
               <Button
                 variant="outline"
@@ -153,7 +157,7 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
       </Dialog>
 
       {/* Lead form dialog */}
-      <Dialog open={showLeadForm} onOpenChange={setShowLeadForm}>
+      {!directAmityApply && <Dialog open={showLeadForm} onOpenChange={setShowLeadForm}>
         <DialogContent className="max-w-md mx-auto p-0 overflow-hidden">
           <div className="p-1">
             <LeadCaptureForm
@@ -174,9 +178,9 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
             />
           </div>
         </DialogContent>
-      </Dialog>
+      </Dialog>}
 
-      <LeadGateDialog
+      {!directAmityApply && <LeadGateDialog
         open={collegeLeadAction !== null}
         onOpenChange={(open) => { if (!open) setCollegeLeadAction(null); }}
         title={collegeLeadAction === "brochure" ? `Download Brochure - ${collegeName}` : `Course & Fees - ${collegeName}`}
@@ -196,7 +200,7 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
             void downloadCourseFeePDF({ collegeSlug: slug || "", collegeName: collegeName || "College" });
           }
         }}
-      />
+      />}
 
       {/* Spacer to prevent content being hidden behind fixed bar */}
       <div className="h-24 lg:hidden" />

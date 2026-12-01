@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { LeadCaptureForm } from "@/components/LeadCaptureForm";
 import { useAuth } from "@/hooks/useAuth";
+import { isAmityNoidaCollege } from "@/lib/amityNoida";
 
 interface Contact {
   address: string;
@@ -22,6 +23,7 @@ const STORAGE_PREFIX = "contact_unlocked_";
  * embedded map.
  */
 export function CollegeContactSection({ collegeSlug, collegeName, collegeLogo }: { collegeSlug: string; collegeName?: string; collegeLogo?: string }) {
+  const directContact = isAmityNoidaCollege(collegeSlug);
   const { user } = useAuth();
   const [c, setC] = useState<Contact | null>(null);
   const [open, setOpen] = useState(false);
@@ -73,7 +75,7 @@ export function CollegeContactSection({ collegeSlug, collegeName, collegeLogo }:
         <h2 className="text-xl md:text-[22px] font-extrabold text-foreground tracking-tight flex items-center gap-2">
           <MapPin className="w-5 h-5 text-primary" /> Contact
         </h2>
-        {mapUrl && unlocked && (
+        {mapUrl && (unlocked || directContact) && (
           <a href={mapUrl} target="_blank" rel="noreferrer" data-track="contact_open_maps">
             <Button size="sm" variant="outline" className="rounded-full h-9 gap-1.5">
               <Navigation className="w-3.5 h-3.5" /> Google Maps
@@ -84,7 +86,7 @@ export function CollegeContactSection({ collegeSlug, collegeName, collegeLogo }:
 
       <div
         className={`grid gap-3 sm:grid-cols-2 transition-all ${
-          unlocked ? "" : "blur-md select-none pointer-events-none"
+          unlocked || directContact ? "" : "blur-md select-none pointer-events-none"
         }`}
       >
         {c.address && <Item icon={MapPin}>{c.address}</Item>}
@@ -105,7 +107,7 @@ export function CollegeContactSection({ collegeSlug, collegeName, collegeLogo }:
         )}
       </div>
 
-      {!unlocked && (
+      {!unlocked && !directContact && (
         <div className="absolute inset-0 flex items-center justify-center bg-background/60 backdrop-blur-sm rounded-2xl">
           <div className="text-center bg-card border border-border rounded-2xl p-5 shadow-xl max-w-sm mx-4">
             <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-2.5">
@@ -122,7 +124,7 @@ export function CollegeContactSection({ collegeSlug, collegeName, collegeLogo }:
         </div>
       )}
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      {!directContact && <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="w-[calc(100vw-1.5rem)] sm:w-full max-w-md mx-auto p-0 gap-0 rounded-2xl overflow-hidden">
           <DialogHeader className="px-5 pt-5">
             <DialogTitle className="text-base">
@@ -142,7 +144,7 @@ export function CollegeContactSection({ collegeSlug, collegeName, collegeLogo }:
             />
           </div>
         </DialogContent>
-      </Dialog>
+      </Dialog>}
     </section>
   );
 }

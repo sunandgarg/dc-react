@@ -2,6 +2,7 @@ import { StudentAvatars } from "@/components/StudentAvatars";
 import { useEffect, useState } from "react";
 import { ArrowRight, Download, Star, Play } from "lucide-react";
 import { ApplyButton } from "@/components/ApplyButton";
+import { isAmityNoidaCollege } from "@/lib/amityNoida";
 import { YouTubeVideoButton } from "@/components/YouTubeVideoButton";
 import { IITAlumniBadge } from "@/components/IITAlumniBadge";
 import { displayRating } from "@/lib/ratings";
@@ -89,15 +90,15 @@ export function CollegeDecisionRail({ college }: Props) {
             label="Apply for Admission"
           />
 
-          <ApplyButton
+          {!isAmityNoidaCollege(college.slug) && <ApplyButton
             collegeSlug={college.slug}
             collegeName={college.name}
             variant="outline"
             className="w-full !h-auto !border-2 !border-[#e85d3a] !text-[#e85d3a] hover:!bg-orange-50 font-bold !py-4 !rounded-2xl"
             label="Talk to Counselor"
-          />
+          />}
 
-          {college.brochure_url && college.brochure_url !== "#" ? (
+          {!isAmityNoidaCollege(college.slug) && (college.brochure_url && college.brochure_url !== "#" ? (
             <ApplyButton
               collegeSlug={college.slug}
               collegeName={college.name}
@@ -117,7 +118,7 @@ export function CollegeDecisionRail({ college }: Props) {
               icon={<Download className="w-4 h-4 mr-2" />}
               label="Download Brochure"
             />
-          )}
+          ))}
         </div>
 
         {/* Social proof */}

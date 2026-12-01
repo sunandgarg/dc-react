@@ -6,6 +6,7 @@ import { backendClient } from "@/integrations/backend/client";
 import { getPrefillCookie } from "@/components/CookieConsent";
 import { isPdfUrl } from "@/lib/documentViewer";
 import { trackEvent } from "@/lib/analytics";
+import { AMITY_NOIDA_APPLY_URL, isAmityNoidaCollege } from "@/lib/amityNoida";
 
 interface ApplyButtonProps {
   collegeSlug: string;
@@ -36,9 +37,8 @@ function sourceFor(label: string) {
 }
 
 /**
- * One high-intent CTA contract for the whole site. Apply and brochure links
- * never bypass lead capture; known visitors are saved silently by the shared
- * gate, while new visitors receive the standard two-step form.
+ * One high-intent CTA contract for the whole site. Amity Noida Apply links go
+ * directly to the official portal; other actions use the shared lead gate.
  */
 export function ApplyButton({
   collegeSlug,
@@ -58,6 +58,20 @@ export function ApplyButton({
   const [open, setOpen] = useState(false);
   const destination = normalizedUrl(applyUrl);
   const source = sourceFor(label);
+  const directAmityApply = isAmityNoidaCollege(collegeSlug) && source === "apply_button";
+
+  if (directAmityApply) {
+    return (
+      <Button asChild variant={variant} size={size} className={className}>
+        <a
+          href={AMITY_NOIDA_APPLY_URL}
+          onClick={() => trackEvent("cta_click", { page: courseSlug ? "course" : "college", cta: label, college_slug: collegeSlug, course_slug: courseSlug || null, apply_mode: "link" })}
+        >
+          {icon ?? <GraduationCap className="mr-2 h-4 w-4" />} {label}
+        </a>
+      </Button>
+    );
+  }
 
   const handleSuccess = async () => {
     // Preserve the legacy applications workspace without making it the lead

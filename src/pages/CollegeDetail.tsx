@@ -32,6 +32,7 @@ import { WhatsNewSection } from "@/components/WhatsNewSection";
 import { UsefulLinks } from "@/components/UsefulLinks";
 import { YouTubeVideoButton } from "@/components/YouTubeVideoButton";
 import { ApplyButton } from "@/components/ApplyButton";
+import { isAmityNoidaCollege } from "@/lib/amityNoida";
 import { FacultySection } from "@/components/detail/FacultySection";
 import { GalleryCarousel } from "@/components/detail/GalleryCarousel";
 import { currentYear, admissionSessionYear, currentAdmissionTitle } from "@/lib/currentYear";
@@ -226,6 +227,8 @@ export default function CollegeDetail() {
     );
   }
 
+  const isAmityNoida = isAmityNoidaCollege(college.slug);
+
   const availableSections = (() => {
     const has = {
       highlights: college.highlights?.length > 0,
@@ -268,7 +271,7 @@ export default function CollegeDetail() {
         </div>
 
 
-        <Dialog open={counsellingOpen} onOpenChange={setCounsellingOpen}>
+        {!isAmityNoida && <Dialog open={counsellingOpen} onOpenChange={setCounsellingOpen}>
           <DialogContent className="max-w-md p-0 overflow-hidden">
             <DialogHeader className="px-5 pt-5">
               <DialogTitle>Get free counselling for {college.name}</DialogTitle>
@@ -286,7 +289,7 @@ export default function CollegeDetail() {
               />
             </div>
           </DialogContent>
-        </Dialog>
+        </Dialog>}
 
         <ScrollSpy sections={availableSections} baseUrl={`/colleges/${slug}`} updateUrlOnScroll className="mb-6 -mx-3 px-3 md:mx-0 md:px-0 rounded-none md:rounded-xl" />
 
@@ -597,7 +600,7 @@ export default function CollegeDetail() {
               </div>
             </RichSection>
 
-            <LeadCaptureForm variant="inline" title="📞 Get admission guidance for this college" source={`college_inline_${college.slug}`} interestedCollegeSlug={college.slug} brandLogoUrl={college.logo} brandName={college.name} />
+            {!isAmityNoida && <LeadCaptureForm variant="inline" title="📞 Get admission guidance for this college" source={`college_inline_${college.slug}`} interestedCollegeSlug={college.slug} brandLogoUrl={college.logo} brandName={college.name} />}
 
             {/* Admissions */}
             <RichSection
@@ -769,7 +772,7 @@ export default function CollegeDetail() {
 
             <FacultySection collegeSlug={college.slug} />
             <PlacementCompaniesSection collegeSlug={college.slug} />
-            <LeadCaptureForm variant="inline" title="Need help with admission?" source={`college_mid_${college.slug}`} interestedCollegeSlug={college.slug} brandLogoUrl={college.logo} brandName={college.name} />
+            {!isAmityNoida && <LeadCaptureForm variant="inline" title="Need help with admission?" source={`college_mid_${college.slug}`} interestedCollegeSlug={college.slug} brandLogoUrl={college.logo} brandName={college.name} />}
 
             {/* Scholarships - admin content only */}
             {college.scholarship_details && college.scholarship_details.trim() && (
@@ -918,7 +921,7 @@ export default function CollegeDetail() {
           <EntityDetailSidebar
             pageKey="college-detail"
             title={college.name}
-            leadForm={<LeadCaptureForm variant="sidebar" title={`Get guidance for ${college.name}`} subtitle="Free admissions guidance" source={`college_detail_sidebar_${college.slug}`} interestedCollegeSlug={college.slug} brandLogoUrl={college.logo} brandName={college.name} />}
+            leadForm={isAmityNoida ? undefined : <LeadCaptureForm variant="sidebar" title={`Get guidance for ${college.name}`} subtitle="Free admissions guidance" source={`college_detail_sidebar_${college.slug}`} interestedCollegeSlug={college.slug} brandLogoUrl={college.logo} brandName={college.name} />}
           >
               <CollegeDecisionRail college={college} />
 
@@ -952,9 +955,9 @@ export default function CollegeDetail() {
           </EntityDetailSidebar>
         </div>
 
-        <div className="mt-10">
+        {!isAmityNoida && <div className="mt-10">
           <LeadCaptureForm variant="banner" title={`🎓 Want to get into ${college.name}? Get expert guidance!`} subtitle="Our counselors have helped thousands of students with admissions" source={`college_detail_bottom_${college.slug}`} interestedCollegeSlug={college.slug} brandLogoUrl={college.logo} brandName={college.name} />
-        </div>
+        </div>}
       </main>
 
       <AlsoCheckSection />

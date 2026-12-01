@@ -7,6 +7,7 @@ import { YouTubeVideoButton } from "@/components/YouTubeVideoButton";
 import { CompareToggleButton } from "@/components/CompareToggleButton";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { trackEvent } from "@/lib/analytics";
+import { isAmityNoidaCollege } from "@/lib/amityNoida";
 
 interface Props {
   college: any;
@@ -20,6 +21,7 @@ interface Props {
  */
 export function CollegeHeroCard({ college }: Props) {
   const hasImage = !!college.image;
+  const isAmityNoida = isAmityNoidaCollege(college.slug);
   const tags: string[] = (college.tags || [])
     .filter((tag: string) => {
       const normalized = String(tag || "").toLowerCase();
@@ -100,7 +102,7 @@ export function CollegeHeroCard({ college }: Props) {
             className="h-10 rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground hover:bg-primary/90"
             label="Apply Now"
           />
-          {college.brochure_url && college.brochure_url !== "#" ? (
+          {!isAmityNoida && (college.brochure_url && college.brochure_url !== "#" ? (
             <ApplyButton
               collegeSlug={college.slug}
               collegeName={college.name}
@@ -118,7 +120,7 @@ export function CollegeHeroCard({ college }: Props) {
               className={`${secondaryActionClass} px-4`}
               label="Brochure"
             />
-          )}
+          ))}
           {college.website && college.website !== "#" && (
             <a
               href={college.website}
