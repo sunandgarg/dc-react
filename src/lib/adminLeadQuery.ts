@@ -18,6 +18,7 @@ export type AdminLeadFilters = {
   category: string;
   device: string;
   status: string;
+  otp: string;
   range: string;
   customFrom: string;
   customTo: string;
@@ -114,6 +115,7 @@ export function applyAdminLeadFilters<T extends LeadFilterQuery>(
   exactFilters.forEach(([column, value]) => {
     if (value && value !== "all") next = next.eq(column, value);
   });
+  if (filters.otp === "verified" || filters.otp === "unverified") next = next.eq("otp_verified", filters.otp === "verified");
   for (const [column, value] of [
     ["utm_source", filters.utmSource],
     ["utm_medium", filters.utmMedium],

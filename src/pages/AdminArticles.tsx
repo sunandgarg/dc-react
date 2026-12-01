@@ -1,4 +1,4 @@
-import { useCatalogEditor } from "@/hooks/useAdminCatalog";
+import { fetchCatalogRecord, useCatalogEditor } from "@/hooks/useAdminCatalog";
 import { PermGate } from "@/components/PermGate";
 import { BlogStudioDialog } from "@/components/admin/BlogStudioDialog";
 import { BlogAutoAgentPanel } from "@/components/admin/BlogAutoAgentPanel";
@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Plus, Pencil, Trash2, Search, Newspaper, Info, FileText, Settings, ExternalLink, HelpCircle, CheckSquare2, Square, Loader2, Eye, EyeOff, RotateCcw, Download } from "lucide-react";
+import { Plus, Pencil, Trash2, Search, Newspaper, Info, FileText, Settings, ExternalLink, HelpCircle, CheckSquare2, Square, Loader2, Eye, EyeOff, RotateCcw, Download, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { CSVTools } from "@/components/CSVTools";
 import { useAuth } from "@/hooks/useAuth";
@@ -206,6 +206,24 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
   const canCreate = isAdmin || can("articles", "create");
   const canEdit = isAdmin || can("articles", "edit");
   const { openRecord } = useCatalogEditor("articles", canEdit || isWriter, setEditing, siteScope);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const duplicateArticle = async (id: string) => {
+    if (!canCreate || duplicatingId) return;
+    setDuplicatingId(id);
+    try {
+      const row = await fetchCatalogRecord("articles", id, siteScope);
+      const [faqResult, linksResult] = await Promise.all([
+        backendClient.from("faqs").select("question,answer,display_order,is_active")
+          .eq("page", isSarkari ? "sarkari_articles" : "articles").eq("item_slug", row.slug).order("display_order"),
+        backendClient.from("article_links").select("entity_type,entity_slug").eq("article_id", id),
+      ]);
+      if (faqResult.error || linksResult.error) throw faqResult.error || linksResult.error;
+      const { id: _id, created_at: _created, updated_at: _updated, created_by: _creator, featured_rank: _rank, language_versions: _versions, ...copy } = row;
+      setEditing({ ...copy, slug: `${row.slug}-copy-${Date.now().toString(36)}`, status: "Draft", is_active: false, views: 0, english_article_id: null,
+        faqs: normalizeArticleFaqDrafts(faqResult.data || []) || [], entity_links: (linksResult.data || []) as EntityLinkDraft[] });
+    } catch (error) { toast.error(`Could not duplicate article: ${error instanceof Error ? error.message : String(error)}`); }
+    finally { setDuplicatingId(null); }
+  };
   const [showTools, setShowTools] = useState(false);
 
   const bulkUpdate = async (updates: Record<string, unknown>, label: string, ids = Array.from(selectedIds)) => {
@@ -544,6 +562,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
               </div>
               <div className="flex gap-1">
                 <a href={isSarkari ? `https://sarkari.dekhocampus.com/news/${a.slug}` : `/news/${a.slug}`} target="_blank" rel="noopener noreferrer" title="Open public page" className="inline-flex items-center justify-center w-8 h-8 rounded-md hover:bg-muted text-muted-foreground hover:text-primary"><ExternalLink className="w-3.5 h-3.5" /></a>
+                {canCreate && <Button variant="ghost" size="icon" aria-label={`Duplicate ${a.title}`} title="Duplicate" disabled={!!duplicatingId} onClick={() => void duplicateArticle(a.id)} className="w-8 h-8">{duplicatingId === a.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Copy className="w-3.5 h-3.5" />}</Button>}
                 {(canEdit || (isWriter && a.created_by === user?.id && a.status === "Draft")) && <Button variant="ghost" size="icon" aria-label={`Edit ${a.title}`} onClick={() => openRecord(a.id)} className="w-8 h-8"><Pencil className="w-3.5 h-3.5" /></Button>}
                 <PermGate module="articles" action="delete"><Button variant="ghost" size="icon" onClick={() => { if (confirm("Delete?")) deleteArticle.mutate(a.id); }} className="w-8 h-8 text-destructive"><Trash2 className="w-3.5 h-3.5" /></Button></PermGate>
               </div>

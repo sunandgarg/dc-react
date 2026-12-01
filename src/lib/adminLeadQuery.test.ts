@@ -10,7 +10,7 @@ import {
 
 const defaults: AdminLeadFilters = {
   search: "", source: "all", utmSource: "", utmMedium: "", utmCampaign: "", city: "all", state: "all", college: "all",
-  course: "all", mode: "all", category: "all", device: "all", status: "all",
+  course: "all", mode: "all", category: "all", device: "all", status: "all", otp: "all",
   range: "all", customFrom: "", customTo: "",
 };
 
@@ -53,6 +53,15 @@ describe("admin lead server query", () => {
     expect(leadCreatedAtRange({ range: "7d", customFrom: "", customTo: "" }, new Date("2026-09-11T00:00:00.000Z"))).toEqual({
       from: "2026-09-04T00:00:00.000Z",
     });
+  });
+
+  it("combines OTP status with a date range", () => {
+    const query = applyAdminLeadFilters(new QueryRecorder(), "dekhocampus", {
+      ...defaults, otp: "verified", range: "custom", customFrom: "2026-12-01", customTo: "2026-12-01",
+    });
+    expect(query.calls).toContainEqual(["eq", "otp_verified", true]);
+    expect(query.calls.some(([method, column]) => method === "gte" && column === "created_at")).toBe(true);
+    expect(query.calls.some(([method, column]) => method === "lte" && column === "created_at")).toBe(true);
   });
 
   it("filters UTM fields on the server without losing tenant scope", () => {
