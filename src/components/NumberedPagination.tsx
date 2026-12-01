@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
-import type { MouseEvent } from "react";
+import { useRef, type MouseEvent } from "react";
 import { cn } from "@/lib/utils";
 import { normalizePage, paginationItems } from "@/lib/pagination";
 
@@ -9,6 +9,7 @@ interface NumberedPaginationProps {
   onPageChange: (page: number) => void;
   hrefForPage?: (page: number) => string;
   disabled?: boolean;
+  showPageJump?: boolean;
   className?: string;
 }
 
@@ -18,11 +19,13 @@ export function NumberedPagination({
   onPageChange,
   hrefForPage,
   disabled = false,
+  showPageJump = false,
   className,
 }: NumberedPaginationProps) {
   const total = Math.max(1, Math.floor(totalPages));
   const current = normalizePage(page, total);
   const items = paginationItems(current, total);
+  const jumpInput = useRef<HTMLInputElement>(null);
 
   const activate = (event: MouseEvent<HTMLAnchorElement>, target: number) => {
     if (disabled || target === current) {
@@ -38,7 +41,7 @@ export function NumberedPagination({
   const href = (target: number) => hrefForPage?.(target) || "#";
 
   return (
-    <nav aria-label="Article pages" className={cn("flex w-full items-center justify-center", className)}>
+    <nav aria-label="Article pages" className={cn("flex w-full flex-wrap items-center justify-center gap-2", className)}>
       <ul className="flex min-w-max max-w-full items-center gap-1 overflow-x-auto px-1 py-1 scrollbar-hide">
         <li>
           <a
@@ -96,6 +99,15 @@ export function NumberedPagination({
           </a>
         </li>
       </ul>
+      {showPageJump && <form onSubmit={(event) => {
+        event.preventDefault();
+        const target = Number(jumpInput.current?.value);
+        if (!disabled && Number.isInteger(target) && target >= 1 && target <= total) onPageChange(target);
+      }} className="flex items-center gap-1.5">
+        <label htmlFor="article-page-jump" className="text-sm text-muted-foreground">Page</label>
+        <input key={current} ref={jumpInput} id="article-page-jump" aria-label="Go to page number" type="number" min={1} max={total} defaultValue={current} disabled={disabled} required className="h-9 w-20 rounded-lg border border-border bg-background px-2 text-sm" />
+        <button type="submit" disabled={disabled} className="h-9 rounded-lg border border-border px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50">Go</button>
+      </form>}
     </nav>
   );
 }
