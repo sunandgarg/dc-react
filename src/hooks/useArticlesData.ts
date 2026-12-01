@@ -186,6 +186,7 @@ export function useDbArticle(slug: string | undefined, siteScope: SiteScope = DE
   return useQuery({
     queryKey: ["db-article", siteScope, slug],
     initialData: () => siteScope === DEFAULT_SITE_SCOPE ? initialPageData<DbArticle>("articles", slug) : undefined,
+    initialDataUpdatedAt: 0,
     queryFn: async () => {
       const { data, error } = await backendClient
         .from("articles")
