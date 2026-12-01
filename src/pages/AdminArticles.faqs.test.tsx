@@ -61,6 +61,22 @@ beforeEach(() => {
 afterEach(() => { cleanup(); clientList.splice(0).forEach((client) => client.clear()); });
 
 describe("article FAQ workflow", () => {
+  it("opens a complete duplicate as a new editable draft", async () => {
+    mocks.role = "admin";
+    mocks.articles = [{ ...draft, id: "original", status: "Published", is_active: true, created_by: "another-writer" }];
+    mocks.faqData = [{ question: "Original FAQ?", answer: "Original answer.", display_order: 0, is_active: true }];
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Duplicate Admission guide" }));
+    await waitFor(() => expect(screen.getByRole("dialog")).toBeInTheDocument());
+    expect(screen.getByRole("textbox", { name: /title/i })).toHaveValue("Admission guide");
+    expect(screen.getByRole("textbox", { name: /content/i })).toHaveValue(draft.content);
+    expandFaqs();
+    expect(screen.getByRole("textbox", { name: "FAQ 1 question" })).toHaveValue("Original FAQ?");
+    fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
+    await waitFor(() => expect(mocks.writes[0]).toMatchObject({ title: draft.title, content: draft.content, status: "Draft", is_active: false }));
+    expect(mocks.writes[0]).not.toHaveProperty("id");
+    expect(mocks.writes[0]).not.toHaveProperty("created_by");
+  });
   it("lets a writer save an incomplete private draft before submitting it", async () => {
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Add Article" }));

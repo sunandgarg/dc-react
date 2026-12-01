@@ -94,6 +94,7 @@ export default function AdminLeads({ siteScope = DEFAULT_SITE_SCOPE }: AdminLead
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [deviceFilter, setDeviceFilter] = useState<string>("all"); // all | mobile | tablet | desktop
   const [rangeFilter, setRangeFilter] = useState<string>("all"); // all|1d|2d|7d|15d|30d|custom
+  const [otpFilter, setOtpFilter] = useState<string>("all");
   const [customFrom, setCustomFrom] = useState<string>("");
   const [customTo, setCustomTo] = useState<string>("");
   const [sortBy, setSortBy] = useState<string>("created_at");
@@ -220,6 +221,7 @@ export default function AdminLeads({ siteScope = DEFAULT_SITE_SCOPE }: AdminLead
     setDeviceFilter("all");
     setStatusFilter("all");
     setRangeFilter("all");
+    setOtpFilter("all");
     setCustomFrom("");
     setCustomTo("");
     setDupOnly(false);
@@ -252,10 +254,11 @@ export default function AdminLeads({ siteScope = DEFAULT_SITE_SCOPE }: AdminLead
     category: categoryFilter,
     device: deviceFilter,
     status: statusFilter,
+    otp: otpFilter,
     range: rangeFilter,
     customFrom,
     customTo,
-  }), [deferredSearch, sourceFilter, utmSourceFilter, utmMediumFilter, utmCampaignFilter, cityFilter, stateFilter, collegeFilter, courseFilter, modeFilter, categoryFilter, deviceFilter, statusFilter, rangeFilter, customFrom, customTo]);
+  }), [deferredSearch, sourceFilter, utmSourceFilter, utmMediumFilter, utmCampaignFilter, cityFilter, stateFilter, collegeFilter, courseFilter, modeFilter, categoryFilter, deviceFilter, statusFilter, otpFilter, rangeFilter, customFrom, customTo]);
   const effectivePageSize = normalizeAdminLeadPageSize(pageSize);
   const serverSort = normalizeAdminLeadSort(sortBy);
 
@@ -341,7 +344,7 @@ export default function AdminLeads({ siteScope = DEFAULT_SITE_SCOPE }: AdminLead
   };
 
   // Reset to page 1 whenever filters change
-  useEffect(() => { setPage(1); setSelectedIds(new Set()); }, [search, sourceFilter, utmSourceFilter, utmMediumFilter, utmCampaignFilter, cityFilter, stateFilter, collegeFilter, courseFilter, modeFilter, categoryFilter, deviceFilter, statusFilter, rangeFilter, customFrom, customTo, dupOnly, sortBy, sortDir, pageSize]);
+  useEffect(() => { setPage(1); setSelectedIds(new Set()); }, [search, sourceFilter, utmSourceFilter, utmMediumFilter, utmCampaignFilter, cityFilter, stateFilter, collegeFilter, courseFilter, modeFilter, categoryFilter, deviceFilter, statusFilter, otpFilter, rangeFilter, customFrom, customTo, dupOnly, sortBy, sortDir, pageSize]);
 
   useEffect(() => { setSelectedIds(new Set()); setExpanded(new Set()); }, [page]);
   useEffect(() => {
@@ -477,6 +480,7 @@ export default function AdminLeads({ siteScope = DEFAULT_SITE_SCOPE }: AdminLead
     deviceFilter !== "all",
     modeFilter !== "all",
     statusFilter !== "all",
+    otpFilter !== "all",
     dupOnly,
   ].filter(Boolean).length;
 
@@ -526,11 +530,11 @@ export default function AdminLeads({ siteScope = DEFAULT_SITE_SCOPE }: AdminLead
           />
           <LeadFilterPresets
             siteScope={siteScope}
-            current={{ search, sourceFilter, utmSourceFilter, utmMediumFilter, utmCampaignFilter, cityFilter, stateFilter, collegeFilter, courseFilter, modeFilter, categoryFilter, deviceFilter, statusFilter, rangeFilter, customFrom, customTo, dupOnly }}
+            current={{ search, sourceFilter, utmSourceFilter, utmMediumFilter, utmCampaignFilter, cityFilter, stateFilter, collegeFilter, courseFilter, modeFilter, categoryFilter, deviceFilter, statusFilter, otpFilter, rangeFilter, customFrom, customTo, dupOnly }}
             onApply={(f: any) => {
               setSearch(f.search ?? ""); setSourceFilter(f.sourceFilter ?? "all"); setUtmSourceFilter(f.utmSourceFilter ?? ""); setUtmMediumFilter(f.utmMediumFilter ?? ""); setUtmCampaignFilter(f.utmCampaignFilter ?? ""); setCityFilter(f.cityFilter ?? "all"); setStateFilter(f.stateFilter ?? "all");
               setCollegeFilter(f.collegeFilter ?? "all"); setCourseFilter(f.courseFilter ?? "all"); setModeFilter(f.modeFilter ?? "all"); setCategoryFilter(f.categoryFilter ?? "all");
-              setDeviceFilter(f.deviceFilter ?? "all"); setStatusFilter(f.statusFilter ?? "all"); setRangeFilter(f.rangeFilter ?? "all");
+              setDeviceFilter(f.deviceFilter ?? "all"); setStatusFilter(f.statusFilter ?? "all"); setOtpFilter(f.otpFilter ?? "all"); setRangeFilter(f.rangeFilter ?? "all");
               setCustomFrom(f.customFrom ?? ""); setCustomTo(f.customTo ?? ""); setDupOnly(!!f.dupOnly);
             }}
           />
@@ -555,8 +559,8 @@ export default function AdminLeads({ siteScope = DEFAULT_SITE_SCOPE }: AdminLead
           </div>
 
           <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3 min-w-0">
-            <FilterField label="User Registration Date">
-              <Select value={rangeFilter} onValueChange={setRangeFilter}>
+            <FilterField label="Lead date">
+              <Select value={rangeFilter} onValueChange={(value) => { setRangeFilter(value); if (value === "custom") setFiltersOpen(true); }}>
                 <SelectTrigger className="h-9 rounded-lg border-0 bg-transparent px-0 text-sm focus:ring-0"><SelectValue placeholder="Select Here" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All time</SelectItem>
@@ -575,6 +579,16 @@ export default function AdminLeads({ siteScope = DEFAULT_SITE_SCOPE }: AdminLead
                 <SelectContent>
                   <SelectItem value="all">All stages</SelectItem>
                   {LEAD_STATUSES.map((status) => <SelectItem key={status.value} value={status.value}>{status.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </FilterField>
+            <FilterField label="OTP status">
+              <Select value={otpFilter} onValueChange={setOtpFilter}>
+                <SelectTrigger className="h-9 rounded-lg border-0 bg-transparent px-0 text-sm focus:ring-0"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All OTP statuses</SelectItem>
+                  <SelectItem value="verified">Verified</SelectItem>
+                  <SelectItem value="unverified">Unverified</SelectItem>
                 </SelectContent>
               </Select>
             </FilterField>
