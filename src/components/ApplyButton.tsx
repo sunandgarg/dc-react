@@ -37,7 +37,7 @@ function sourceFor(label: string) {
 }
 
 /**
- * One high-intent CTA contract for the whole site. Amity Noida Apply links go
+ * One high-intent CTA contract for the whole site. Amity Noida actions go
  * directly to the official portal; other actions use the shared lead gate.
  */
 export function ApplyButton({
@@ -58,7 +58,7 @@ export function ApplyButton({
   const [open, setOpen] = useState(false);
   const destination = normalizedUrl(applyUrl);
   const source = sourceFor(label);
-  const directAmityApply = isAmityNoidaCollege(collegeSlug) && source === "apply_button";
+  const directAmityApply = isAmityNoidaCollege(collegeSlug);
 
   if (directAmityApply) {
     return (

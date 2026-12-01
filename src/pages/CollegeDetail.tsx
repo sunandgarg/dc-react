@@ -602,8 +602,8 @@ export default function CollegeDetail() {
                     Showing {Math.min(visibleCourseGroupCount, courseGroupCount)} of {courseGroupCount} degrees
                   </span>
                 )}
-                <Link to="/courses">
-                  <Button variant="ghost" size="sm" className="rounded-xl text-xs">Browse course directory →</Button>
+                <Link to={isAmityNoida ? AMITY_NOIDA_APPLY_URL : "/courses"}>
+                  <Button variant="ghost" size="sm" className="rounded-xl text-xs">{isAmityNoida ? "Explore Amity programmes →" : "Browse course directory →"}</Button>
                 </Link>
               </div>
             </RichSection>
@@ -872,6 +872,7 @@ export default function CollegeDetail() {
               courseSlugs={(college as any).related_courses || []}
               examSlugs={(college as any).related_exams || []}
               collegeName={college.short_name || college.name}
+              directCourseUrl={isAmityNoida ? AMITY_NOIDA_APPLY_URL : undefined}
             />
 
             <LatestNewsSection entityType="college" entitySlug={college.slug} entityName={college.short_name || college.name} sectionId="news" />
@@ -916,6 +917,7 @@ export default function CollegeDetail() {
               category={college.category}
               sections={COLLEGE_SECTIONS}
               topCourses={feeCourseMetadata.map((c: any) => ({ name: c.name, slug: c.slug }))}
+              directCourseUrl={isAmityNoida ? AMITY_NOIDA_APPLY_URL : undefined}
             />
 
             {/* Keep the mobile admission actions after the college information. */}
@@ -939,7 +941,7 @@ export default function CollegeDetail() {
                   <h3 data-h className="text-sm font-bold text-foreground mb-3">📚 Top Courses</h3>
                   <div className="space-y-2">
                     {feeCourseMetadata.slice(0, 5).map((c: any) => (
-                      <Link key={c.slug} to={`/courses/${c.slug}`} className="block text-xs text-primary hover:underline py-1 border-b border-border last:border-0">{c.name}</Link>
+                      <Link key={c.slug} to={isAmityNoida ? AMITY_NOIDA_APPLY_URL : `/courses/${c.slug}`} className="block text-xs text-primary hover:underline py-1 border-b border-border last:border-0">{c.name}</Link>
                     ))}
                   </div>
                 </div>

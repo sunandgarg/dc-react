@@ -86,6 +86,16 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
               </Button>
             </>
           )}
+          {directAmityApply && (
+            <>
+              <Button asChild variant="outline" className="flex-1 h-10 rounded-xl text-sm">
+                <a href={AMITY_NOIDA_APPLY_URL}><FileText className="w-4 h-4 mr-2" /> Brochure</a>
+              </Button>
+              <Button asChild className="flex-1 h-10 rounded-xl text-sm bg-accent text-accent-foreground hover:bg-accent/90">
+                <a href={AMITY_NOIDA_APPLY_URL}><Download className="w-4 h-4 mr-2" /> Course & Fee</a>
+              </Button>
+            </>
+          )}
           {type === "course" && (
             <>
               <Button

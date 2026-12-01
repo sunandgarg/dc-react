@@ -12,6 +12,7 @@ interface UsefulLinksProps {
   sections: ScrollSection[];
   courseGroups?: string[];
   topCourses?: { name: string; slug: string }[];
+  directCourseUrl?: string;
 }
 
 // Course-group keys produce SEO links like "msc-colleges-in-mumbai"
@@ -22,7 +23,7 @@ const COURSE_GROUP_LINKS = [
 
 export function UsefulLinks({
   type, name, shortName, slug, state, city, category,
-  sections, courseGroups, topCourses,
+  sections, courseGroups, topCourses, directCourseUrl,
 }: UsefulLinksProps) {
   const displayName = shortName || name;
   const location = city || state || "India";
@@ -92,7 +93,7 @@ export function UsefulLinks({
               {courseGroupLinks.map((l) => (
                 <Link
                   key={l.label}
-                  to={l.href}
+                  to={directCourseUrl || l.href}
                   className="text-xs text-primary hover:underline bg-primary/5 px-2.5 py-1.5 rounded-lg"
                 >
                   {l.label}
@@ -111,7 +112,7 @@ export function UsefulLinks({
               {topCourseLinks.map((l) => (
                 <Link
                   key={l.href}
-                  to={l.href}
+                  to={directCourseUrl || l.href}
                   className="text-xs text-primary hover:underline bg-primary/5 px-2.5 py-1.5 rounded-lg"
                 >
                   {l.label}
@@ -130,7 +131,7 @@ export function UsefulLinks({
               {locationCourseLinks.map((l) => (
                 <Link
                   key={l.label}
-                  to={l.href}
+                  to={directCourseUrl || l.href}
                   className="text-xs text-primary hover:underline bg-primary/5 px-2.5 py-1.5 rounded-lg"
                 >
                   {l.label}

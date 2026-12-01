@@ -95,6 +95,18 @@ describe("article lead links", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(proceed).not.toHaveBeenCalled();
   });
+  it.each([
+    "/news/amity-noida-bca-admissions-2027",
+    "/news/amity-university-noida-fees-2027",
+    "/colleges/amity-university-noida-14738/courses",
+  ])("opens Amity Noida links directly without a lead form on %s", (path) => {
+    window.history.pushState({}, "", path);
+    render(<><ArticleLeadLinks articleSlug="site" siteWide onContinue={proceed} /><a href="https://noida.amity.edu/admission-open/" onClick={(event) => event.preventDefault()}>Apply</a><a href="https://noida.amity.edu/prospectus.pdf" onClick={(event) => event.preventDefault()}>Brochure PDF</a></>);
+    fireEvent.click(screen.getByRole("link", { name: "Apply" }));
+    fireEvent.click(screen.getByRole("link", { name: "Brochure PDF" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(proceed).not.toHaveBeenCalled();
+  });
   it.each(["/files/paper.PDF?download=1", "https://dekhocampus.com/paper.pdf", "https://media.dekhocampus.com/paper.pdf", "https://example.org/paper.pdf#page=2"])("always gates PDF link %s with the standard form", (url) => {
     render(<><ArticleLeadLinks articleSlug="site" siteWide onContinue={proceed} /><a href={url}>PDF resource</a></>);
     fireEvent.click(screen.getByRole("link", { name: "PDF resource" }));

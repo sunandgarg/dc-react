@@ -98,7 +98,7 @@ export function CollegeDecisionRail({ college }: Props) {
             label="Talk to Counselor"
           />}
 
-          {!isAmityNoidaCollege(college.slug) && (college.brochure_url && college.brochure_url !== "#" ? (
+          {college.brochure_url && college.brochure_url !== "#" ? (
             <ApplyButton
               collegeSlug={college.slug}
               collegeName={college.name}
@@ -118,7 +118,7 @@ export function CollegeDecisionRail({ college }: Props) {
               icon={<Download className="w-4 h-4 mr-2" />}
               label="Download Brochure"
             />
-          ))}
+          )}
         </div>
 
         {/* Social proof */}

@@ -37,6 +37,7 @@ import { addCbseSamplePaperLinks } from "@/lib/cbseSamplePaperLinks";
 import { resolveArticleSourceLogo } from "@/lib/articleSourceLogo";
 import { splitAtEditorialBoundary } from "@/lib/articleEditorialSplit";
 import { useArticleCategories } from "@/hooks/useArticleCategories";
+import { AMITY_NOIDA_ARTICLE_URL, isAmityNoidaArticle } from "@/lib/amityNoida";
 
 // Heavy below-the-fold components - lazy loaded for faster initial paint
 const AlsoCheckSection = lazyRetry(() => import("@/components/AlsoCheckSection").then(m => ({ default: m.AlsoCheckSection })), "AlsoCheckSection");
@@ -159,6 +160,7 @@ export default function ArticleDetail() {
   const { slug: rawSlug } = useParams<{ slug: string }>();
   const decoded = decodeURIComponent(rawSlug || "");
   const cleanSlug = normalizeSlug(decoded);
+  const isAmityNoida = isAmityNoidaArticle(cleanSlug);
   const showFiib = cleanSlug === "december-mat-2026-paper-computer-test-dates-fee" || cleanSlug === "aeee-2027-registration-open-application-form-fees";
   const needsRedirect = !!(rawSlug && cleanSlug && cleanSlug !== rawSlug && cleanSlug !== decoded);
 
@@ -708,7 +710,11 @@ export default function ArticleDetail() {
 
               {/* Mid-content lead capture - lighter spacing */}
               <div className="my-5 sm:my-7">
-                <LeadCaptureForm variant="inline" title="💬 Have questions about this topic?" subtitle="Get personalized advice from our experts - free." source={`article_mid_${article.slug}`} />
+                {isAmityNoida ? (
+                  <a href={AMITY_NOIDA_ARTICLE_URL} className="inline-flex rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground hover:bg-primary/90">Open Amity Noida admissions →</a>
+                ) : (
+                  <LeadCaptureForm variant="inline" title="💬 Have questions about this topic?" subtitle="Get personalized advice from our experts - free." source={`article_mid_${article.slug}`} />
+                )}
               </div>
 
               {/* Tags - compressed with show more/less */}
@@ -768,13 +774,17 @@ export default function ArticleDetail() {
               <SidebarLinkModule title="Important Exams" items={importantExamLinks} moreHref="/exams" moreLabel="Explore all exams" />
 
               <div className="sticky top-[7.5rem]">
-                <LeadCaptureForm
-                  variant="article-sidebar"
-                  title="Get education updates"
-                  subtitle="Admission, counselling and exam alerts by SMS and email."
-                  source={`article_sidebar_${article.slug}`}
-                  interestedCollegeSlug={article.tags.find((tag) => tag.includes("college-"))}
-                />
+                {isAmityNoida ? (
+                  <a href={AMITY_NOIDA_ARTICLE_URL} className="block rounded-xl bg-primary px-5 py-3 text-center font-semibold text-primary-foreground hover:bg-primary/90">Open Amity Noida admissions →</a>
+                ) : (
+                  <LeadCaptureForm
+                    variant="article-sidebar"
+                    title="Get education updates"
+                    subtitle="Admission, counselling and exam alerts by SMS and email."
+                    source={`article_sidebar_${article.slug}`}
+                    interestedCollegeSlug={article.tags.find((tag) => tag.includes("college-"))}
+                  />
+                )}
               </div>
             </aside>
           </div>

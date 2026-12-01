@@ -8,12 +8,13 @@ interface Props {
   courseSlugs?: string[];
   examSlugs?: string[];
   collegeName?: string;
+  directCourseUrl?: string;
 }
 
 type Row = { slug: string; name: string; image?: string; sub?: string };
 
 /** Public strip on College detail showing admin-tagged related courses & exams. */
-export function RelatedCoursesExamsStrip({ courseSlugs = [], examSlugs = [], collegeName }: Props) {
+export function RelatedCoursesExamsStrip({ courseSlugs = [], examSlugs = [], collegeName, directCourseUrl }: Props) {
   const [courses, setCourses] = useState<Row[]>([]);
   const [exams, setExams] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -68,7 +69,7 @@ export function RelatedCoursesExamsStrip({ courseSlugs = [], examSlugs = [], col
           {list.map((r) => (
             <Link
               key={r.slug}
-              to={`${base}/${r.slug}`}
+              to={base === "/courses" && directCourseUrl ? directCourseUrl : `${base}/${r.slug}`}
               className="group flex items-center gap-2.5 bg-card border border-border rounded-xl p-2.5 hover:border-primary/40 hover:shadow-sm transition"
             >
               {r.image ? (
