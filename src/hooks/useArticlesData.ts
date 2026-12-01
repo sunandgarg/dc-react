@@ -165,6 +165,7 @@ export function useAdminArticles(search: string | undefined, page: number, pageS
       }
 
       if (filters.createdSince) query = query.gte("created_at", filters.createdSince);
+      if (filters.createdUntil) query = query.lt("created_at", filters.createdUntil);
       if (filters.author) query = query.or(articleAuthorFilter(filters.author));
       if (filters.excludedAuthors?.length) {
         for (const expression of excludedArticleAuthorsFilter(filters.excludedAuthors)) query = query.or(expression);

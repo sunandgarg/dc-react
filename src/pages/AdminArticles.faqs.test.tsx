@@ -61,6 +61,12 @@ beforeEach(() => {
 afterEach(() => { cleanup(); clientList.splice(0).forEach((client) => client.clear()); });
 
 describe("article FAQ workflow", () => {
+  it("shows custom date fields on the all articles list", () => {
+    mount();
+    fireEvent.change(screen.getByRole("combobox", { name: "Article date filter" }), { target: { value: "custom" } });
+    expect(screen.getByLabelText("Article from date")).toBeInTheDocument();
+    expect(screen.getByLabelText("Article to date")).toBeInTheDocument();
+  });
   it("opens a complete duplicate as a new editable draft", async () => {
     mocks.role = "admin";
     mocks.articles = [{ ...draft, id: "original", status: "Published", is_active: true, created_by: "another-writer" }];
