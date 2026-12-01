@@ -9,7 +9,7 @@ export function isAmityNoidaArticle(slug?: string | null) {
   return /^amity-(?:university-)?noida-/.test(String(slug || ""));
 }
 
-export function isAmityNoidaPage(pathname: string) {
-  const [, section, slug] = pathname.split("/");
+export function isAmityNoidaPage(pathname?: string) {
+  const [, section, slug] = (pathname || "").split("/");
   return (section === "news" && isAmityNoidaArticle(slug)) || (section === "colleges" && isAmityNoidaCollege(slug));
 }

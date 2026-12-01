@@ -25,5 +25,6 @@ describe("Amity Noida apply actions", () => {
     expect(isAmityNoidaPage("/news/amity-noida-bca-admission-2027")).toBe(true);
     expect(isAmityNoidaPage("/news/amity-university-noida-placements-2027")).toBe(true);
     expect(isAmityNoidaPage("/news/amity-university-mohali-admission-2027")).toBe(false);
+    expect(isAmityNoidaPage(undefined)).toBe(false);
   });
 });
