@@ -615,6 +615,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
         totalPages={totalPages}
         disabled={isLoading}
         onPageChange={setPage}
+        showPageJump
         className="mt-3"
       />
 
