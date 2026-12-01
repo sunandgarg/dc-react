@@ -533,7 +533,7 @@ export default function CollegeDetail() {
                                           className="grid grid-cols-[minmax(0,1.15fr)_minmax(5.75rem,0.9fr)_minmax(5rem,0.72fr)_1.25rem] items-start gap-2 py-3 transition-colors hover:bg-primary/[0.03] sm:grid-cols-[minmax(12rem,1fr)_8rem_9rem_2rem] sm:items-center sm:gap-3"
                                         >
                                           <div className="min-w-0">
-                                            {linked && isAmityNoidaCollege(college.slug) ? (
+                                            {isAmityNoidaCollege(college.slug) ? (
                                               <a href={AMITY_NOIDA_APPLY_URL} className="block text-[13px] font-semibold leading-5 text-foreground hover:text-primary hover:underline sm:text-sm">
                                                 {inferCourseSpecialization(entry)}
                                               </a>
@@ -551,7 +551,7 @@ export default function CollegeDetail() {
                                             {formatIndianFee(amount !== null && Number.isFinite(amount) ? amount : null)}
                                             {entry.fee_type && <span className="block text-[10px] font-normal leading-4 text-muted-foreground sm:text-[11px]">{formatFeePeriod(entry.fee_type)}</span>}
                                           </span>
-                                          {linked && isAmityNoidaCollege(college.slug) ? (
+                                          {isAmityNoidaCollege(college.slug) ? (
                                             <a className="self-center justify-self-end rounded p-1 hover:bg-primary/10" href={AMITY_NOIDA_APPLY_URL} aria-label={`Apply for ${entry.course_name || inferCourseSpecialization(entry)} at Amity Noida`}>
                                               <ExternalLink className="h-3.5 w-3.5 text-primary" />
                                             </a>
