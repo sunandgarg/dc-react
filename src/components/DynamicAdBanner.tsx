@@ -29,6 +29,7 @@ export function DynamicAdBanner({
 
   const { title, subtitle, cta_text, link_url, bg_gradient, image_url } = ad;
   const effectiveVariant = (variant || ad.variant || "horizontal") as NonNullable<DynamicAdBannerProps["variant"]>;
+  const isSpotlight = position === "top" || position === "leaderboard";
 
   const bgStyle = image_url
     ? { backgroundImage: `url(${image_url})`, backgroundSize: "cover", backgroundPosition: "center" }
@@ -75,7 +76,7 @@ export function DynamicAdBanner({
         viewport={{ once: true }}
         data-ad-position={position}
         data-ad-variant={effectiveVariant}
-        className={`${position === "top" ? "ad-spotlight " : ""}relative w-full bg-gradient-to-r ${bg_gradient} h-24 md:h-28 rounded-2xl overflow-hidden ${className}`}
+        className={`${isSpotlight ? "ad-spotlight " : ""}relative w-full bg-gradient-to-r ${bg_gradient} h-24 md:h-28 rounded-2xl overflow-hidden ${className}`}
         style={bgStyle}
       >
         {image_url && <div className={`absolute inset-0 ${overlayClass}`} />}
@@ -84,7 +85,7 @@ export function DynamicAdBanner({
             <h4 className="truncate text-base font-bold text-white md:text-xl">{title}</h4>
             {subtitle && <p className="truncate text-xs text-white/80 md:text-sm">{subtitle}</p>}
           </div>
-          <a href={link_url} target="_blank" rel="noopener noreferrer" className="flex shrink-0 items-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-accent-foreground shadow-lg transition-colors hover:bg-accent/90 md:px-5 md:py-2.5 md:text-base">
+          <a href={link_url} target="_blank" rel="noopener noreferrer" className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold shadow-lg transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-5 md:py-2.5 md:text-base ${isSpotlight ? "bg-white text-slate-900" : "bg-accent text-accent-foreground"}`}>
             {cta_text}
             <ExternalLink className="w-4 h-4" />
           </a>
