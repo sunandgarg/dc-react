@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ApplyButton } from "./ApplyButton";
-import { AMITY_NOIDA_APPLY_URL, isAmityNoidaCollege, isAmityNoidaPage } from "@/lib/amityNoida";
+import { AMITY_NOIDA_APPLY_URL, isAmityNoidaArticle, isAmityNoidaCollege, isAmityNoidaPage } from "@/lib/amityNoida";
 
 vi.mock("@/components/LeadGateDialog", () => ({ LeadGateDialog: () => <div data-testid="lead-gate" /> }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
@@ -26,5 +26,6 @@ describe("Amity Noida apply actions", () => {
     expect(isAmityNoidaPage("/news/amity-university-noida-placements-2027")).toBe(true);
     expect(isAmityNoidaPage("/news/amity-university-mohali-admission-2027")).toBe(false);
     expect(isAmityNoidaPage(undefined)).toBe(false);
+    expect(isAmityNoidaArticle("bca-options-2027", "BCA at Amity Noida in 2027")).toBe(true);
   });
 });

@@ -107,6 +107,12 @@ describe("article lead links", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(proceed).not.toHaveBeenCalled();
   });
+  it("does not gate links on an Amity Noida article with a nonstandard slug", () => {
+    window.history.pushState({}, "", "/news/bca-options-2027");
+    render(<><ArticleLeadLinks articleSlug="site" siteWide onContinue={proceed} /><div data-amity-noida-page="true"><a href="https://noida.amity.edu/admission-open/" onClick={(event) => event.preventDefault()}>Apply</a></div></>);
+    fireEvent.click(screen.getByRole("link", { name: "Apply" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
   it.each(["/files/paper.PDF?download=1", "https://dekhocampus.com/paper.pdf", "https://media.dekhocampus.com/paper.pdf", "https://example.org/paper.pdf#page=2"])("always gates PDF link %s with the standard form", (url) => {
     render(<><ArticleLeadLinks articleSlug="site" siteWide onContinue={proceed} /><a href={url}>PDF resource</a></>);
     fireEvent.click(screen.getByRole("link", { name: "PDF resource" }));

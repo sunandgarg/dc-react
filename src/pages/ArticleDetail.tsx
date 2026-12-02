@@ -160,7 +160,6 @@ export default function ArticleDetail() {
   const { slug: rawSlug } = useParams<{ slug: string }>();
   const decoded = decodeURIComponent(rawSlug || "");
   const cleanSlug = normalizeSlug(decoded);
-  const isAmityNoida = isAmityNoidaArticle(cleanSlug);
   const showFiib = cleanSlug === "december-mat-2026-paper-computer-test-dates-fee" || cleanSlug === "aeee-2027-registration-open-application-form-fees";
   const needsRedirect = !!(rawSlug && cleanSlug && cleanSlug !== rawSlug && cleanSlug !== decoded);
 
@@ -206,6 +205,7 @@ export default function ArticleDetail() {
     }
     return staticArticle ? { ...staticArticle, metaTitle: staticArticle.title, metaDescription: staticArticle.excerpt, tags: (staticArticle.tags || []).filter((tag) => tag !== "blog-studio"), content: prepareArticleContent(staticArticle.content), views: 0, author_id: undefined as string | undefined, sourceLogo: "" } : null;
   }, [dbArticle, staticArticle]);
+  const isAmityNoida = isAmityNoidaArticle(cleanSlug, article?.title);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -549,7 +549,7 @@ export default function ArticleDetail() {
 
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background" data-amity-noida-page={isAmityNoida || undefined}>
       {/* Reading progress bar */}
       <div className="fixed top-0 left-0 right-0 h-1 z-[80] bg-transparent">
         <div className="h-full bg-primary transition-[width] duration-150" style={{ width: `${progress}%` }} />
