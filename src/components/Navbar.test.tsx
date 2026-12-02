@@ -5,7 +5,7 @@ import { Navbar } from "./Navbar";
 
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: null, isAdmin: false, canAccess: () => false }) }));
 vi.mock("@/hooks/useUserProfile", () => ({ useUserProfile: () => ({}) }));
-vi.mock("./AnnouncementBar", () => ({ AnnouncementBar: () => null }));
+vi.mock("./AnnouncementBar", () => ({ AnnouncementBar: () => <div data-testid="announcement-bar" /> }));
 vi.mock("./GlobalSearchBar", () => ({ GlobalSearchBar: () => null }));
 vi.mock("./MegaMenu", () => ({ MegaMenu: () => <span>Desktop categories</span>, MobileMegaMenu: ({ onNavigate }: { onNavigate: () => void }) => <button onClick={onNavigate}>Mobile categories</button> }));
 afterEach(() => vi.restoreAllMocks());
@@ -13,6 +13,7 @@ afterEach(() => vi.restoreAllMocks());
 it("keeps the top ad slot off the homepage", () => {
   render(<MemoryRouter initialEntries={["/"]}><Navbar /></MemoryRouter>);
   expect(document.getElementById("global-internal-ad-top-anchor")).toBeNull();
+  expect(screen.queryByTestId("announcement-bar")).not.toBeInTheDocument();
 });
 
 it("keeps the shared header without reserving an ad space on the JEE landing page", () => {
@@ -29,6 +30,7 @@ it("loads mobile categories on opening and enables desktop categories after resi
   const media = { matches: false, addEventListener: (_: string, listener: () => void) => { resize = listener; }, removeEventListener: vi.fn() };
   vi.spyOn(window, "matchMedia").mockReturnValue(media as unknown as MediaQueryList);
   render(<MemoryRouter initialEntries={["/news/example"]}><Navbar /></MemoryRouter>);
+  expect(screen.getByTestId("announcement-bar")).toBeInTheDocument();
   expect(screen.getByRole("img", { name: "DekhoCampus" })).not.toHaveClass("grayscale");
   expect(document.getElementById("site-header")).toHaveClass("sticky");
   expect(document.getElementById("global-internal-ad-top-anchor")).not.toHaveClass("min-h-[62px]");
