@@ -101,7 +101,7 @@ export function GlobalInternalAds({ area }: { area: "top" | "bottom" }) {
       <section aria-label="Sponsored content">
         <DynamicAdBanner position="leaderboard" page={context.page} itemSlug={context.itemSlug} state={selectedState} city={selectedCity} />
         <div className="container space-y-1 py-1.5 empty:hidden">
-          {shouldShowTopGoogleAd(pathname) && (
+          {shouldShowTopGoogleAd(pathname) && !pathname.startsWith("/news") && (
             <GoogleAd
               placement="header"
               position="top"
