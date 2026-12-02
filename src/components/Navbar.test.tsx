@@ -43,3 +43,16 @@ it("loads mobile categories on opening and enables desktop categories after resi
   act(() => { media.matches = true; resize(); });
   expect(await screen.findByText("Desktop categories")).toBeVisible();
 });
+
+it("keeps news ads sticky for the first few screens, then releases them", () => {
+  Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
+  Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
+  render(<MemoryRouter initialEntries={["/news"]}><Navbar /></MemoryRouter>);
+  const anchor = document.getElementById("global-internal-ad-top-anchor");
+  expect(anchor).toHaveClass("max-md:sticky");
+  act(() => {
+    Object.defineProperty(window, "scrollY", { configurable: true, value: 2100 });
+    fireEvent.scroll(window);
+  });
+  expect(anchor).not.toHaveClass("max-md:sticky");
+});
