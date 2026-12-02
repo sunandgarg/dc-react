@@ -14,11 +14,10 @@ vi.mock("@/hooks/useAds", () => ({
   } }),
 }));
 
-it("makes the entire campus photo ad one link", () => {
+it("makes the full Amity banner a direct official admissions link", () => {
   render(<DynamicAdBanner position="leaderboard" />);
-  const ad = screen.getByRole("link", { name: /Amity University Noida/ });
-  expect(ad).toHaveAttribute("href", "/colleges/amity-university-noida");
+  const ad = screen.getByRole("link", { name: /Amity Noida admissions/ });
+  expect(ad).toHaveAttribute("href", "https://noida.amity.edu/admission-open/?utm_source=dekhocampus&utm_medium=website&utm_campaign=top_bar1");
   expect(ad).toHaveAttribute("data-ad-position", "leaderboard");
-  expect(ad).toContainElement(screen.getByText("Explore"));
-  expect((ad as HTMLElement).style.backgroundImage).toContain("/storage/v1/object/public/legacy-public-assets/campus.jpg");
+  expect(ad).toContainElement(screen.getByText("Apply now ↗"));
 });

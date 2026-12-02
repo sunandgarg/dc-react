@@ -31,6 +31,35 @@ export function DynamicAdBanner({
   const { title, subtitle, cta_text, link_url, bg_gradient, image_url } = ad;
   const effectiveVariant = (variant || ad.variant || "horizontal") as NonNullable<DynamicAdBannerProps["variant"]>;
   const isSpotlight = position === "top" || position === "leaderboard";
+  const featuredUniversity = /amity/i.test(title) ? "amity" : /\bLPU\b|lovely professional/i.test(title) ? "lpu" : null;
+  const featuredUrl = featuredUniversity === "amity"
+    ? "https://noida.amity.edu/admission-open/?utm_source=dekhocampus&utm_medium=website&utm_campaign=top_bar1"
+    : "https://admission.lpu.in/?utm_source=dekhocampus&utm_medium=website&utm_campaign=top_bar2";
+
+  if (featuredUniversity && isSpotlight) {
+    const isAmity = featuredUniversity === "amity";
+    return (
+      <motion.a
+        href={featuredUrl}
+        target="_blank"
+        rel="noopener noreferrer sponsored"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        data-ad-position={position}
+        data-ad-variant={effectiveVariant}
+        className={`group relative flex min-h-[82px] w-full items-center overflow-hidden rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 shadow-sm transition-all hover:border-orange-300 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:min-h-[96px] md:px-7 ${className}`}
+      >
+        <span className={`absolute inset-y-0 left-0 w-1.5 ${isAmity ? "bg-rose-700" : "bg-orange-500"}`} />
+        <img src={isAmity ? "/university-logos/directory/amity-university-noida.webp" : "/university-logos/directory/lpu.webp"} alt="" className="mr-3 h-12 w-12 shrink-0 rounded-lg bg-white object-contain p-1 md:mr-5 md:h-16 md:w-16" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[10px] font-bold uppercase tracking-widest text-orange-700">Sponsored · {isAmity ? "Amity Noida" : "LPU"} admissions</span>
+          <span className="block text-sm font-extrabold leading-tight md:text-xl">{isAmity ? "Your next chapter starts at Amity Noida" : "Big plans? Start at LPU."}</span>
+          <span className="mt-0.5 block text-[11px] text-slate-600 md:text-sm">Explore courses and apply on the official admissions site.</span>
+        </span>
+        <span className={`ml-2 shrink-0 rounded-full px-3 py-2 text-[11px] font-bold text-white transition-transform group-hover:scale-105 md:px-5 md:text-sm ${isAmity ? "bg-rose-700" : "bg-orange-600"}`}>Apply now ↗</span>
+      </motion.a>
+    );
+  }
 
   const bgStyle = image_url
     ? { backgroundImage: `url(${resolveDirectoryMediaUrl(image_url)})`, backgroundSize: "cover", backgroundPosition: "center" }
