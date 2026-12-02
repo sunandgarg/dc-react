@@ -48,16 +48,16 @@ export function DynamicAdBanner({
         animate={{ opacity: 1, y: 0 }}
         data-ad-position={position}
         data-ad-variant={effectiveVariant}
-        className={`group relative flex min-h-[82px] w-full items-center overflow-hidden rounded-xl border border-slate-200 px-4 py-3 text-slate-900 shadow-sm transition-all hover:border-orange-300 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:min-h-[96px] md:px-7 ${isAmity ? "bg-rose-50/60" : "bg-orange-50/60"} ${className}`}
+        className={`group relative flex min-h-[62px] w-full items-center overflow-hidden rounded-xl border border-slate-200 px-2 py-1.5 text-slate-900 shadow-sm transition-all hover:border-orange-300 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:min-h-[96px] md:px-7 ${isAmity ? "bg-rose-50/60" : "bg-orange-50/60"} ${className}`}
       >
         <span className={`absolute inset-y-0 left-0 w-1.5 ${isAmity ? "bg-rose-700" : "bg-orange-500"}`} />
-        <img src={isAmity ? "/university-logos/directory/amity-university-noida.webp" : "/university-logos/directory/lpu.webp"} alt="" className="mr-3 h-12 w-12 shrink-0 rounded-lg bg-white object-contain p-1 md:mr-5 md:h-16 md:w-16" />
+        <img src={isAmity ? "/university-logos/directory/amity-university-noida.webp" : "/university-logos/directory/lpu.webp"} alt="" className="mr-2 h-9 w-9 shrink-0 rounded-lg bg-white object-contain p-1 md:mr-5 md:h-16 md:w-16" />
         <span className="min-w-0 flex-1">
-          <span className="block text-[10px] font-bold uppercase tracking-widest text-orange-700">{isAmity ? "Amity Noida" : "LPU"} admissions</span>
-          <span className="block text-sm font-extrabold leading-tight md:text-xl">{isAmity ? "Your next chapter starts at Amity Noida" : "Big plans? Start at LPU."}</span>
-          <span className="mt-0.5 block text-[11px] text-slate-600 md:text-sm">Explore courses and apply on the official admissions site.</span>
+          <span className="block text-[9px] font-bold uppercase tracking-wider text-orange-700 md:text-[10px] md:tracking-widest">{isAmity ? "Amity Noida" : "LPU"} admissions</span>
+          <span className="block text-xs font-extrabold leading-tight md:text-xl">{isAmity ? "Your next chapter starts at Amity Noida" : "Big plans? Start at LPU."}</span>
+          <span className="mt-0.5 hidden text-[11px] text-slate-600 sm:block md:text-sm">Explore courses and apply on the official admissions site.</span>
         </span>
-        <span className={`ml-2 shrink-0 rounded-full px-3 py-2 text-[11px] font-bold text-white transition-transform group-hover:scale-105 md:px-5 md:text-sm ${isAmity ? "bg-rose-700" : "bg-orange-600"}`}>Apply now ↗</span>
+        <span className={`ml-1 shrink-0 rounded-full px-2 py-1.5 text-[10px] font-bold text-white transition-transform group-hover:scale-105 md:px-5 md:py-2 md:text-sm ${isAmity ? "bg-rose-700" : "bg-orange-600"}`}>Apply now ↗</span>
       </motion.a>
     );
   }
