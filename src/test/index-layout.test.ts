@@ -128,7 +128,8 @@ describe("Index page layout (static source assertions)", () => {
     expect(adsenseLoaderSrc).toContain("script[src*='pagead2.googlesyndication.com/pagead/js']");
     expect(adsenseLoaderSrc).not.toContain('document.querySelectorAll("#global-internal-ad-top-anchor');
     expect(adsenseLoaderSrc).toMatch(/observer\.observe\(document\.documentElement/);
-    expect(navbarSrc).toMatch(/!pathname\.startsWith\("\/ad\/"\) && <div id="global-internal-ad-top-anchor"/);
+    expect(navbarSrc).toMatch(/pathname !== "\/" && !pathname\.startsWith\("\/ad\/"\) && <div id="global-internal-ad-top-anchor"/);
+    expect(globalAdsSrc).toMatch(/if \(pathname === "\/"\) return null/);
     expect(globalAdsSrc).toMatch(/shouldShowTopGoogleAd\(pathname\)/);
     expect(readFileSync(resolve(process.cwd(), "src/components/ads/GoogleAd.tsx"), "utf8")).toMatch(/pathname === "\/" \|\| !allowed/);
   });

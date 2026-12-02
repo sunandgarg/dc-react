@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { ExternalLink, X } from "lucide-react";
 import { useState } from "react";
 import { useAds } from "@/hooks/useAds";
+import { resolveDirectoryMediaUrl } from "@/lib/directorySearch";
 
 interface DynamicAdBannerProps {
   variant?: "horizontal" | "vertical" | "square" | "leaderboard";
@@ -32,9 +33,35 @@ export function DynamicAdBanner({
   const isSpotlight = position === "top" || position === "leaderboard";
 
   const bgStyle = image_url
-    ? { backgroundImage: `url(${image_url})`, backgroundSize: "cover", backgroundPosition: "center" }
+    ? { backgroundImage: `url(${resolveDirectoryMediaUrl(image_url)})`, backgroundSize: "cover", backgroundPosition: "center" }
     : {};
   const overlayClass = image_url ? "bg-black/40" : "";
+
+  if (effectiveVariant === "horizontal" && isSpotlight && image_url) {
+    return (
+      <motion.a
+        href={link_url}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        data-ad-position={position}
+        data-ad-variant={effectiveVariant}
+        className={`group relative flex h-[78px] w-full items-center overflow-hidden rounded-xl bg-slate-900 bg-cover bg-center text-white shadow-sm transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:h-[88px] ${className}`}
+        style={bgStyle}
+      >
+        <span className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/65 to-slate-950/20 transition-colors group-hover:from-slate-950/80" />
+        <span className="relative z-10 flex w-full min-w-0 items-center justify-between gap-3 px-4 md:px-6">
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-bold md:text-lg">{title}</span>
+            {subtitle && <span className="block truncate text-[11px] text-white/85 md:text-sm">{subtitle}</span>}
+          </span>
+          <span className="flex shrink-0 items-center gap-1 rounded-md bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-900 md:px-4 md:py-2 md:text-sm">
+            {cta_text}<ExternalLink className="h-3 w-3 md:h-4 md:w-4" />
+          </span>
+        </span>
+        <span className="absolute bottom-1 left-4 text-[9px] uppercase tracking-wider text-white/65 md:left-6">Ad</span>
+      </motion.a>
+    );
+  }
 
   if (effectiveVariant === "leaderboard") {
     return (
@@ -43,7 +70,7 @@ export function DynamicAdBanner({
         animate={{ opacity: 1, y: 0 }}
         data-ad-position={position}
         data-ad-variant={effectiveVariant}
-        className={`ad-spotlight relative w-full bg-gradient-to-r ${bg_gradient} h-14 md:h-16 flex items-center justify-center px-4 overflow-hidden ${className}`}
+        className={`relative w-full bg-gradient-to-r ${bg_gradient} h-14 md:h-16 flex items-center justify-center px-4 overflow-hidden ${className}`}
         style={bgStyle}
       >
         {image_url && <div className={`absolute inset-0 ${overlayClass}`} />}
@@ -76,7 +103,7 @@ export function DynamicAdBanner({
         viewport={{ once: true }}
         data-ad-position={position}
         data-ad-variant={effectiveVariant}
-        className={`${isSpotlight ? "ad-spotlight " : ""}relative w-full bg-gradient-to-r ${bg_gradient} h-24 md:h-28 rounded-2xl overflow-hidden ${className}`}
+        className={`relative w-full bg-gradient-to-r ${bg_gradient} h-24 md:h-28 rounded-2xl overflow-hidden ${className}`}
         style={bgStyle}
       >
         {image_url && <div className={`absolute inset-0 ${overlayClass}`} />}
