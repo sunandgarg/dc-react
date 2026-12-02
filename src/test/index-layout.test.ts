@@ -126,6 +126,7 @@ describe("Index page layout (static source assertions)", () => {
     expect(adsenseLoaderSrc).toMatch(/isAdFreePage \|\| !settings/);
     expect(adsenseLoaderSrc).toMatch(/google-auto-placed/);
     expect(adsenseLoaderSrc).toContain("script[src*='pagead2.googlesyndication.com/pagead/js']");
+    expect(adsenseLoaderSrc).not.toContain('document.querySelectorAll("#global-internal-ad-top-anchor');
     expect(adsenseLoaderSrc).toMatch(/observer\.observe\(document\.documentElement/);
     expect(navbarSrc).toMatch(/!pathname\.startsWith\("\/ad\/"\) && <div id="global-internal-ad-top-anchor"/);
     expect(globalAdsSrc).toMatch(/shouldShowTopGoogleAd\(pathname\)/);

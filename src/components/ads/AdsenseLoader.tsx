@@ -20,7 +20,7 @@ export function AdsenseLoader() {
   useEffect(() => {
     if (!isAdFreePage) return;
     const removeAds = () => {
-      document.querySelectorAll("#global-internal-ad-top-anchor, .google-auto-placed, .adsbygoogle-noablate, ins.adsbygoogle, iframe[src*='googleads.g.doubleclick.net'], iframe[id^='aswift_'], script[src*='pagead2.googlesyndication.com/pagead/js']")
+      document.querySelectorAll(".google-auto-placed, .adsbygoogle-noablate, ins.adsbygoogle, iframe[src*='googleads.g.doubleclick.net'], iframe[id^='aswift_'], script[src*='pagead2.googlesyndication.com/pagead/js']")
         .forEach((element) => element.remove());
       document.getElementById("adsbygoogle-lib")?.remove();
       document.getElementById("adsbygoogle-autoads")?.remove();
