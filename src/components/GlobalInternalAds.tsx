@@ -1,5 +1,4 @@
 import { DynamicAdBanner } from "@/components/DynamicAdBanner";
-import { GoogleAd } from "@/components/ads/GoogleAd";
 import { useLocation } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
@@ -101,18 +100,6 @@ export function GlobalInternalAds({ area }: { area: "top" | "bottom" }) {
       <section aria-label="Sponsored content">
         <DynamicAdBanner position="leaderboard" page={context.page} itemSlug={context.itemSlug} state={selectedState} city={selectedCity} />
         <div className="container space-y-1 py-1.5 empty:hidden">
-          {shouldShowTopGoogleAd(pathname) && !pathname.startsWith("/news") && (
-            <GoogleAd
-              placement="header"
-              position="top"
-              pageKey={context.page || "sitewide"}
-              format="horizontal"
-              fullWidthResponsive={false}
-              reservedHeight={50}
-              eager
-              className="mx-auto h-[50px] w-full max-w-[320px] sm:h-[90px] sm:max-w-[728px]"
-            />
-          )}
           <DynamicAdBanner position="top" page={context.page} itemSlug={context.itemSlug} state={selectedState} city={selectedCity} />
         </div>
       </section>,

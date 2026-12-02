@@ -130,7 +130,7 @@ describe("Index page layout (static source assertions)", () => {
     expect(adsenseLoaderSrc).toMatch(/observer\.observe\(document\.documentElement/);
     expect(navbarSrc).toMatch(/pathname !== "\/" && !pathname\.startsWith\("\/ad\/"\) && <div id="global-internal-ad-top-anchor"/);
     expect(globalAdsSrc).toMatch(/if \(pathname === "\/"\) return null/);
-    expect(globalAdsSrc).toMatch(/shouldShowTopGoogleAd\(pathname\)/);
+    expect(globalAdsSrc).not.toMatch(/<GoogleAd/);
     expect(readFileSync(resolve(process.cwd(), "src/components/ads/GoogleAd.tsx"), "utf8")).toMatch(/pathname === "\/" \|\| !allowed/);
   });
 
@@ -204,16 +204,12 @@ describe("Index page layout (static source assertions)", () => {
     expect(adminAdsSrc).not.toMatch(/absolute inset-x-0 top-0 flex h-1/);
   });
 
-  it("reserves the top Google slot on public pages except the homepage and campaign pages", () => {
+  it("keeps the top internal ad anchor without an empty Google slot", () => {
     expect(navbarSrc).toMatch(/global-internal-ad-top-anchor[\s\S]*GlobalSearchBar/);
-    expect(globalAdsSrc).toMatch(/shouldShowTopGoogleAd\(pathname\)/);
+    expect(globalAdsSrc).not.toMatch(/<GoogleAd/);
     expect(globalAdsSrc).toMatch(/return pathname !== "\/"/);
-    expect(globalAdsSrc).toMatch(/<GoogleAd/);
-    expect(globalAdsSrc).toMatch(/placement="header"/);
+    expect(globalAdsSrc).not.toMatch(/<GoogleAd/);
     expect(globalAdsSrc).toMatch(/position="top"/);
-    expect(globalAdsSrc).toMatch(/format="horizontal"/);
-    expect(globalAdsSrc).toMatch(/fullWidthResponsive=\{false\}/);
-    expect(globalAdsSrc).toMatch(/max-w-\[320px\][\s\S]*sm:max-w-\[728px\]/);
     expect(adsenseLoaderSrc).toMatch(/const isHomepage = pathname === "\/"/);
   });
 
