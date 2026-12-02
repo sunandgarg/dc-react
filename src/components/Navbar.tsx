@@ -57,7 +57,7 @@ export function Navbar({ scrollAway = false }: { scrollAway?: boolean } = {}) {
     .find((value): value is string => typeof value === "string" && Boolean(value.trim()))?.trim() || "User";
   const initial = displayName.charAt(0).toUpperCase();
   const hasContentAdminAccess = isAdmin || ["colleges", "courses", "exams", "articles", "media"].some((module) => canAccess(module as any));
-  const adminHref = isAdmin ? "/admin" : canAccess("colleges") ? "/admin/colleges" : canAccess("media") ? "/admin/media" : "/admin/articles";
+  const adminHref = isAdmin ? "/admin" : canAccess("colleges") ? "/admin/colleges" : canAccess("articles") ? "/admin/articles" : "/admin/media";
 
   const userMenuItems = [
     { label: "Dashboard", icon: Home, href: "/dashboard" },

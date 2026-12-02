@@ -43,7 +43,10 @@ describe("RBAC capability matrix", () => {
     const roles: AppRole[] = ["article_writer"];
     for (const action of ["view", "create", "edit", "publish"] as const) expect(can(roles, "articles", action)).toBe(true);
     expect(can(roles, "faqs", "delete")).toBe(true);
-    for (const module of ["colleges", "courses", "exams", "users", "leads", "media"] as const) expect(canAccessModule(roles, module)).toBe(false);
+    for (const module of ["colleges", "courses", "exams", "users", "leads"] as const) expect(canAccessModule(roles, module)).toBe(false);
+    expect(can(roles, "media", "view")).toBe(true);
+    expect(can(roles, "media", "create")).toBe(true);
+    expect(can(roles, "media", "delete")).toBe(false);
     expect(can(roles, "articles", "delete")).toBe(false);
   });
 
