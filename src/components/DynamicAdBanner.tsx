@@ -41,6 +41,7 @@ export function DynamicAdBanner({
     return (
       <motion.a
         href={featuredUrl}
+        data-no-lead-gate
         target="_blank"
         rel="noopener noreferrer sponsored"
         initial={{ opacity: 0, y: 8 }}
@@ -70,6 +71,7 @@ export function DynamicAdBanner({
     return (
       <motion.a
         href={link_url}
+        data-no-lead-gate
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         data-ad-position={position}
@@ -109,6 +111,7 @@ export function DynamicAdBanner({
           </p>
            <a
             href={link_url}
+            data-no-lead-gate
             target="_blank"
             rel="noopener noreferrer"
             className="flex-shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-900 shadow-lg transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-4 md:text-sm"
@@ -141,7 +144,7 @@ export function DynamicAdBanner({
             <h4 className="truncate text-base font-bold text-white md:text-xl">{title}</h4>
             {subtitle && <p className="truncate text-xs text-white/80 md:text-sm">{subtitle}</p>}
           </div>
-          <a href={link_url} target="_blank" rel="noopener noreferrer" className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold shadow-lg transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-5 md:py-2.5 md:text-base ${isSpotlight ? "bg-white text-slate-900" : "bg-accent text-accent-foreground"}`}>
+          <a href={link_url} data-no-lead-gate target="_blank" rel="noopener noreferrer" className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold shadow-lg transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-5 md:py-2.5 md:text-base ${isSpotlight ? "bg-white text-slate-900" : "bg-accent text-accent-foreground"}`}>
             {cta_text}
             <ExternalLink className="w-4 h-4" />
           </a>
@@ -168,7 +171,7 @@ export function DynamicAdBanner({
           <h4 className="text-xl font-bold text-white mb-2">{title}</h4>
           {subtitle && <p className="text-white/80 text-sm">{subtitle}</p>}
         </div>
-        <a href={link_url} target="_blank" rel="noopener noreferrer" className="relative w-full py-2.5 bg-accent text-accent-foreground font-semibold rounded-xl hover:bg-accent/90 transition-colors mt-4 text-center block">
+        <a href={link_url} data-no-lead-gate target="_blank" rel="noopener noreferrer" className="relative w-full py-2.5 bg-accent text-accent-foreground font-semibold rounded-xl hover:bg-accent/90 transition-colors mt-4 text-center block">
           {cta_text}
         </a>
       </motion.div>
@@ -191,7 +194,7 @@ export function DynamicAdBanner({
       <div className="relative">
         <h4 className="text-xl font-bold text-white mb-2">{title}</h4>
         {subtitle && <p className="text-white/80 text-sm mb-4">{subtitle}</p>}
-        <a href={link_url} target="_blank" rel="noopener noreferrer" className="px-6 py-2 bg-accent text-accent-foreground font-semibold rounded-xl hover:bg-accent/90 transition-colors">
+        <a href={link_url} data-no-lead-gate target="_blank" rel="noopener noreferrer" className="px-6 py-2 bg-accent text-accent-foreground font-semibold rounded-xl hover:bg-accent/90 transition-colors">
           {cta_text}
         </a>
       </div>

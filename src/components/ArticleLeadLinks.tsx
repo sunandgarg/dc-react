@@ -36,6 +36,7 @@ export function ArticleLeadLinks({ children, articleSlug, siteWide = false, onCo
     if (siteWide && isAmityNoidaPage(window.location.pathname)) return;
     if (siteWide && window.location.pathname === "/news/icse-isc-2027-specimen-papers-revision-check") return;
     const anchor = (event.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
+    if (anchor?.hasAttribute("data-no-lead-gate")) return;
     if (siteWide && anchor?.closest('[data-amity-noida-page="true"]')) return;
     // This campaign owns its destination-aware form for both PDFs and other links.
     if (siteWide && anchor?.closest('[data-lead-link-handler="jee-main"]')) return;

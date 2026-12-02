@@ -190,7 +190,7 @@ export function AnnouncementBar() {
       onBlurCapture={() => setPaused(false)}
     >
       {external ? (
-        <a href={activeAd.link_url} target="_blank" rel="noopener noreferrer" {...swipeHandlers} className="block h-11 min-h-11 w-full cursor-grab touch-pan-y select-none active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-400" aria-label={`Open ${activeAd.title}`}>
+        <a href={activeAd.link_url} data-no-lead-gate target="_blank" rel="noopener noreferrer" {...swipeHandlers} className="block h-11 min-h-11 w-full cursor-grab touch-pan-y select-none active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-400" aria-label={`Open ${activeAd.title}`}>
           <div className="container flex h-11 min-h-11 items-center px-3 py-1">
             <div className="min-w-0 flex-1 overflow-hidden text-center" aria-live="polite" aria-roledescription="carousel">
               <AnimatePresence mode="wait" initial={false}>{announcementContent}</AnimatePresence>

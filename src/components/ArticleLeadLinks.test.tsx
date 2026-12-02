@@ -88,6 +88,12 @@ describe("article lead links", () => {
     fireEvent.click(screen.getByRole("link", { name: "Apply inside site" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
+  it("opens sponsored ad links directly without a lead form", () => {
+    render(<><ArticleLeadLinks articleSlug="site" siteWide onContinue={proceed} /><a href="https://admission.lpu.in/" data-no-lead-gate onClick={(event) => event.preventDefault()}>LPU ad</a></>);
+    fireEvent.click(screen.getByRole("link", { name: "LPU ad" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(proceed).not.toHaveBeenCalled();
+  });
   it("opens external links directly on the ICSE specimen-papers article", () => {
     window.history.pushState({}, "", "/news/icse-isc-2027-specimen-papers-revision-check");
     render(<><ArticleLeadLinks articleSlug="site" siteWide onContinue={proceed} /><a href="https://cisce.org/specimen-paper.pdf" onClick={(event) => event.preventDefault()}>Specimen paper</a></>);
