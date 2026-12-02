@@ -10,9 +10,9 @@ vi.mock("./GlobalSearchBar", () => ({ GlobalSearchBar: () => null }));
 vi.mock("./MegaMenu", () => ({ MegaMenu: () => <span>Desktop categories</span>, MobileMegaMenu: ({ onNavigate }: { onNavigate: () => void }) => <button onClick={onNavigate}>Mobile categories</button> }));
 afterEach(() => vi.restoreAllMocks());
 
-it("provides the top ad slot on the homepage", () => {
+it("keeps the top ad slot off the homepage", () => {
   render(<MemoryRouter initialEntries={["/"]}><Navbar /></MemoryRouter>);
-  expect(document.getElementById("global-internal-ad-top-anchor")).toBeInTheDocument();
+  expect(document.getElementById("global-internal-ad-top-anchor")).toBeNull();
 });
 
 it("keeps the shared header without reserving an ad space on the JEE landing page", () => {

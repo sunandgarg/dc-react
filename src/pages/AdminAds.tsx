@@ -30,6 +30,7 @@ import { useStatesAndCities } from "@/hooks/useLocations";
 import { CSVTools } from "@/components/CSVTools";
 import { useDraftState } from "@/hooks/useDraftState";
 import { resetBootstrap } from "@/lib/bootstrap";
+import { resolveDirectoryMediaUrl } from "@/lib/directorySearch";
 import { useSiteIntegration } from "@/hooks/useSiteIntegration";
 import { HeaderPromotionCard } from "@/components/MegaMenu";
 import {
@@ -212,7 +213,7 @@ export default function AdminAds() {
     const location = decodeAdLocation(ad.target_state || ad.target_city);
     setForm({
       title: ad.title, subtitle: ad.subtitle || "", cta_text: ad.cta_text, link_url: ad.link_url,
-      image_url: ad.image_url || "", variant: ad.variant, bg_gradient: ad.bg_gradient,
+      image_url: resolveDirectoryMediaUrl(ad.image_url), variant: ad.variant, bg_gradient: ad.bg_gradient,
       target_type: ad.target_type === "city" ? "state" : ad.target_type, target_page: ad.target_page || "",
       target_item_slug: ad.target_item_slug || "", target_state: displayState(location.state), target_cities: location.cities,
       position: ad.position, priority: ad.priority, is_active: ad.is_active,
@@ -664,7 +665,7 @@ export default function AdminAds() {
               <div className="p-4 flex flex-col lg:flex-row lg:items-center gap-4">
                 {/* Image or color chip */}
                 {ad.image_url ? (
-                  <img src={ad.image_url} alt="" className="w-full lg:w-24 h-14 object-cover rounded-xl shrink-0" />
+                  <img src={resolveDirectoryMediaUrl(ad.image_url)} alt="" className="w-full lg:w-24 h-14 object-cover rounded-xl shrink-0" />
                 ) : (
                   <div className={`w-full lg:w-20 h-14 rounded-xl bg-gradient-to-r ${ad.bg_gradient} flex items-center justify-center shrink-0`}>
                     <span className="text-xs text-white/80 uppercase font-medium">
@@ -746,9 +747,22 @@ function AdPreview({ form }: { form: AdForm }) {
   </div>;
 
   const bgStyle = image_url
-    ? { backgroundImage: `url(${image_url})`, backgroundSize: "cover", backgroundPosition: "center" }
+    ? { backgroundImage: `url(${resolveDirectoryMediaUrl(image_url)})`, backgroundSize: "cover", backgroundPosition: "center" }
     : {};
   const overlayClass = image_url ? "bg-black/40" : "";
+
+  if (image_url && variant === "horizontal" && ["top", "leaderboard"].includes(form.position)) {
+    return <div className="relative flex h-[78px] items-center overflow-hidden rounded-xl bg-cover bg-center text-white md:h-[88px]" style={bgStyle}>
+      <span className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/65 to-slate-950/20" />
+      <span className="relative flex w-full min-w-0 items-center justify-between gap-3 px-4">
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-bold">{t}</span>
+          {subtitle && <span className="block truncate text-[11px] text-white/85">{subtitle}</span>}
+        </span>
+        <span className="shrink-0 rounded-md bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-900">{cta_text || "Learn More"}</span>
+      </span>
+    </div>;
+  }
 
   if (variant === "announcement") {
     const announcementCta = cta_text.trim();
