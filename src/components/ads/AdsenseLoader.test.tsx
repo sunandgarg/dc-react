@@ -21,6 +21,18 @@ it("does not inject AdSense on the JEE landing page even when ads are enabled", 
   expect(document.getElementById("adsbygoogle-autoads")).toBeNull();
 });
 
+it("keeps the internal ad slot while removing Google ads on the homepage", () => {
+  const anchor = document.createElement("div");
+  anchor.id = "global-internal-ad-top-anchor";
+  const googleAd = document.createElement("div");
+  googleAd.className = "google-auto-placed";
+  document.body.append(anchor, googleAd);
+  render(<MemoryRouter initialEntries={["/"]}><AdsenseLoader /></MemoryRouter>);
+  expect(anchor).toBeInTheDocument();
+  expect(googleAd).not.toBeInTheDocument();
+  anchor.remove();
+});
+
 it("removes existing and late-arriving Google spaces after navigating to the JEE page", async () => {
   function VisitJee() {
     const navigate = useNavigate();
