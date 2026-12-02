@@ -173,7 +173,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
       return it.href === "/admin/leads" || it.href.startsWith("/admin/lead-push") || it.href === "/admin";
     }
     if (isContentHead) return CONTENT_HEAD_PATHS.has(it.href) && Boolean(it.module && canAccess(it.module));
-    if (isArticleWriter) return it.href === "/admin/articles";
+    if (isArticleWriter) return ["/admin/articles", "/admin/media"].includes(it.href);
     if (isContentWriter) return ["/admin/articles", "/admin/colleges", "/admin/courses", "/admin/exams", "/admin/writer-profile", "/admin/writer-links"].includes(it.href);
     if (["/admin/writer-profile", "/admin/writer-links"].includes(it.href)) return false;
     if (isRestrictedModuleUser) return Boolean(it.module && canAccess(it.module));
