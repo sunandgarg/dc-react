@@ -47,7 +47,8 @@ export default function AdminMedia() {
             size: Number(file.metadata?.size || 0),
             updatedAt: file.updated_at || file.created_at || null,
           };
-        }));
+        })
+        .sort((a, b) => (Date.parse(b.updatedAt || "") || 0) - (Date.parse(a.updatedAt || "") || 0) || b.name.localeCompare(a.name)));
     } catch (error: unknown) {
       toast.error(error instanceof Error ? error.message : "Could not load the media library");
     } finally {

@@ -10,7 +10,7 @@ import { Module } from "@/lib/rbac";
 const MODULES: Module[] = [
   "articles","colleges","courses","exams","study_material","leads","ads","banners",
   "promoted_programs","featured","applications","referrals","careers","companies",
-  "placements","faculty","facilities","contacts","course_fees","partners","content","legal",
+  "placements","faculty","facilities","contacts","course_fees","partners","content","legal","media",
 ];
 type ActionCol = "can_view" | "can_create" | "can_edit" | "can_publish" | "can_delete";
 const ACTION_COLS: { key: ActionCol; label: string }[] = [

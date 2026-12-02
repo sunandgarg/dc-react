@@ -150,6 +150,15 @@ async function canManageWebsiteMedia(userId) {
   return hasWebsiteMediaPermission(permissions);
 }
 
+function allowsMediaLibraryRequest(request, route, paths) {
+  if (route.bucket !== ADMIN_UPLOAD_BUCKET || request.method !== "POST") return false;
+  if (route.modifier === "list") return paths.length === 1 && paths[0] === "media-library";
+  return route.modifier === null
+    && route.objectPath.startsWith("media-library/")
+    && request.headers.get("x-upsert") !== "true"
+    && userAvatarTypes.has(String(request.headers.get("content-type") || "").split(";", 1)[0].toLowerCase());
+}
+
 function routeDetails(pathname) {
   const parts = decodeURIComponent(pathname).split("/").filter(Boolean);
   const modifier = ["public", "authenticated", "list", "sign"].includes(parts[3]) ? parts[3] : null;
@@ -184,6 +193,13 @@ async function authorizeStorage(request, route) {
   const ownsEveryPath = paths.length > 0 && paths.every((path) => ownsPath(identity, route.bucket, path));
   if (request.method === "DELETE" && !ownsEveryPath) {
     throw Object.assign(new Error("Only an administrator can permanently delete website files"), { status: 403, code: "ADMIN_REQUIRED" });
+  }
+  if (allowsMediaLibraryRequest(request, route, paths)) {
+    const mediaPermission = await prisma.$queryRawUnsafe(
+      "SELECT 1 FROM `user_permissions` WHERE `user_id` = ? AND `resource` = 'media' AND `allow` = 1 AND `can_view` = 1 AND `can_create` = 1 LIMIT 1",
+      identity.id,
+    );
+    if (mediaPermission.length) return;
   }
   const isUpload = ["POST", "PUT"].includes(request.method) && route.modifier === null;
   const contentType = String(request.headers.get("content-type") || "").split(";", 1)[0].trim().toLowerCase();
@@ -272,20 +288,34 @@ async function s3Storage(request, route, config) {
     const body = await request.json().catch(() => ({}));
     const prefix = storageObjectKey(route.bucket, String(body.prefix || "").replace(/\/$/, ""));
     const normalizedPrefix = prefix.endsWith("/") ? prefix : `${prefix}/`;
-    const response = await config.client.send(new ListObjectsV2Command({
-      Bucket: config.bucket,
-      Prefix: normalizedPrefix,
-      Delimiter: "/",
-      MaxKeys: Math.min(1000, Math.max(1, Number(body.limit || 100))),
-    }));
-    const files = (response.Contents || []).filter((object) => object.Key !== normalizedPrefix).map((object) => ({
+    const limit = Math.min(1000, Math.max(1, Number(body.limit || 100)));
+    const newestFirst = ["created_at", "updated_at"].includes(body.sortBy?.column) && body.sortBy?.order === "desc";
+    const objects = [];
+    const prefixes = [];
+    let continuationToken;
+    do {
+      const response = await config.client.send(new ListObjectsV2Command({
+        Bucket: config.bucket,
+        Prefix: normalizedPrefix,
+        Delimiter: "/",
+        MaxKeys: newestFirst ? 1000 : limit,
+        ContinuationToken: continuationToken,
+      }));
+      objects.push(...(response.Contents || []));
+      prefixes.push(...(response.CommonPrefixes || []));
+      continuationToken = newestFirst ? response.NextContinuationToken : undefined;
+    } while (continuationToken);
+    const recentObjects = newestFirst
+      ? objects.sort((a, b) => new Date(b.LastModified || 0).getTime() - new Date(a.LastModified || 0).getTime()).slice(0, limit)
+      : objects;
+    const files = recentObjects.filter((object) => object.Key !== normalizedPrefix).map((object) => ({
       id: object.ETag?.replaceAll('"', "") || object.Key,
       name: object.Key.slice(normalizedPrefix.length),
       created_at: object.LastModified?.toISOString() || null,
       updated_at: object.LastModified?.toISOString() || null,
       metadata: { size: object.Size || 0, eTag: object.ETag || null },
     }));
-    const folders = (response.CommonPrefixes || []).map((item) => ({ name: String(item.Prefix || "").slice(normalizedPrefix.length).replace(/\/$/, ""), id: null, metadata: null }));
+    const folders = prefixes.map((item) => ({ name: String(item.Prefix || "").slice(normalizedPrefix.length).replace(/\/$/, ""), id: null, metadata: null }));
     return jsonResponse(200, [...folders, ...files]);
   }
   if (request.method === "DELETE" && route.modifier === null) {
@@ -349,4 +379,4 @@ export async function handleStorage(request) {
   return s3Storage(request, route, config);
 }
 
-export const storagePolicyInternals = { checkedBody, documentUploadBody, hasWebsiteMediaPermission, hasWebsiteMediaRole, objectReadCommand, ownsPath, routeDetails, PUBLIC_READ_BUCKETS };
+export const storagePolicyInternals = { allowsMediaLibraryRequest, checkedBody, documentUploadBody, hasWebsiteMediaPermission, hasWebsiteMediaRole, objectReadCommand, ownsPath, routeDetails, s3Storage, PUBLIC_READ_BUCKETS };
