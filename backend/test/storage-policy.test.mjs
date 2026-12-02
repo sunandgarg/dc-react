@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { storagePolicyInternals } from "../src/storage.mjs";
 
-const { checkedBody, hasWebsiteMediaPermission, hasWebsiteMediaRole, objectReadCommand, ownsPath, routeDetails, PUBLIC_READ_BUCKETS } = storagePolicyInternals;
+const { allowsMediaLibraryRequest, checkedBody, hasWebsiteMediaPermission, hasWebsiteMediaRole, objectReadCommand, ownsPath, routeDetails, s3Storage, PUBLIC_READ_BUCKETS } = storagePolicyInternals;
 const identity = { id: "12d8b889-5ab9-4f9d-8725-b73444f418d5" };
 
 test("parses public, list, and direct storage routes", () => {
@@ -55,6 +55,34 @@ test("allows trusted editorial roles to manage website media", () => {
   assert.equal(hasWebsiteMediaRole([{ role: "content" }]), true);
   assert.equal(hasWebsiteMediaRole([{ role: "manager" }]), true);
   assert.equal(hasWebsiteMediaRole([{ role: "user" }]), false);
+});
+
+test("media-only access permits new images and library listing, not other folders or replacement", () => {
+  const upload = (path, upsert) => new Request(`http://localhost/storage/v1/object/admin-uploads/${path}`, {
+    method: "POST", headers: { "content-type": "image/webp", ...(upsert ? { "x-upsert": "true" } : {}) },
+  });
+  const route = (path) => ({ bucket: "admin-uploads", modifier: null, objectPath: path });
+  assert.equal(allowsMediaLibraryRequest(upload("media-library/new.webp"), route("media-library/new.webp"), ["media-library/new.webp"]), true);
+  assert.equal(allowsMediaLibraryRequest(upload("other/new.webp"), route("other/new.webp"), ["other/new.webp"]), false);
+  assert.equal(allowsMediaLibraryRequest(upload("media-library/new.webp", true), route("media-library/new.webp"), ["media-library/new.webp"]), false);
+  assert.equal(allowsMediaLibraryRequest(new Request("http://localhost/storage/v1/object/list/admin-uploads", { method: "POST" }), { bucket: "admin-uploads", modifier: "list", objectPath: "" }, ["media-library"]), true);
+  assert.equal(allowsMediaLibraryRequest(new Request("http://localhost/storage/v1/object/list/admin-uploads", { method: "POST" }), { bucket: "admin-uploads", modifier: "list", objectPath: "" }, ["other"]), false);
+});
+
+test("storage listing returns the newest objects even when they are on a later S3 page", async () => {
+  const sent = [];
+  const client = { send: async (command) => {
+    sent.push(command.input);
+    return command.input.ContinuationToken
+      ? { Contents: [{ Key: "admin-uploads/media-library/new.webp", LastModified: new Date("2026-12-02"), Size: 2 }] }
+      : { Contents: [{ Key: "admin-uploads/media-library/old.webp", LastModified: new Date("2026-11-01"), Size: 1 }], NextContinuationToken: "page-2" };
+  } };
+  const request = new Request("http://localhost/storage/v1/object/list/admin-uploads", {
+    method: "POST", body: JSON.stringify({ prefix: "media-library", limit: 1, sortBy: { column: "created_at", order: "desc" } }),
+  });
+  const response = await s3Storage(request, { bucket: "admin-uploads", modifier: "list", objectPath: "" }, { client, bucket: "bucket" });
+  assert.deepEqual((await response.json()).map(({ name }) => name), ["new.webp"]);
+  assert.equal(sent.length, 2);
 });
 
 test("rejects unsafe upload types", async () => {
