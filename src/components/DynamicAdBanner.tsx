@@ -42,19 +42,19 @@ export function DynamicAdBanner({
         animate={{ opacity: 1, y: 0 }}
         data-ad-position={position}
         data-ad-variant={effectiveVariant}
-        className={`relative w-full bg-gradient-to-r ${bg_gradient} h-14 md:h-16 flex items-center justify-center px-4 overflow-hidden ${className}`}
+        className={`ad-spotlight relative w-full bg-gradient-to-r ${bg_gradient} h-14 md:h-16 flex items-center justify-center px-4 overflow-hidden ${className}`}
         style={bgStyle}
       >
         {image_url && <div className={`absolute inset-0 ${overlayClass}`} />}
-        <div className="relative flex items-center gap-4 overflow-hidden">
-          <p className="text-white text-sm md:text-base font-medium truncate animate-marquee">
+        <div className="relative z-10 mx-5 flex min-w-0 items-center gap-2 md:gap-4">
+          <p className="min-w-0 truncate text-white text-xs font-semibold md:text-base">
             {title}
           </p>
            <a
             href={link_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-shrink-0 px-4 py-1.5 bg-accent text-accent-foreground text-sm font-semibold rounded-full hover:bg-accent/90 transition-colors"
+            className="flex-shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-900 shadow-lg transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:px-4 md:text-sm"
           >
             {cta_text}
           </a>
@@ -75,7 +75,7 @@ export function DynamicAdBanner({
         viewport={{ once: true }}
         data-ad-position={position}
         data-ad-variant={effectiveVariant}
-        className={`relative w-full bg-gradient-to-r ${bg_gradient} h-24 md:h-28 rounded-2xl overflow-hidden ${className}`}
+        className={`${position === "top" ? "ad-spotlight " : ""}relative w-full bg-gradient-to-r ${bg_gradient} h-24 md:h-28 rounded-2xl overflow-hidden ${className}`}
         style={bgStyle}
       >
         {image_url && <div className={`absolute inset-0 ${overlayClass}`} />}
