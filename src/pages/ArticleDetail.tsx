@@ -652,7 +652,7 @@ export default function ArticleDetail() {
                 </p>
               )}
 
-              <figure data-article-hero className="mt-6 mb-6 overflow-hidden rounded-[24px] border border-border bg-gradient-to-br from-slate-50 via-white to-orange-50 shadow-[0_22px_55px_rgba(15,23,42,0.09)]">
+              <figure className="mt-6 mb-6 overflow-hidden rounded-[24px] border border-border bg-gradient-to-br from-slate-50 via-white to-orange-50 shadow-[0_22px_55px_rgba(15,23,42,0.09)]">
                 <div className="aspect-[16/8.7] overflow-hidden bg-slate-100">
                   <img
                     src={article.image}

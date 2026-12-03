@@ -44,30 +44,7 @@ it("loads mobile categories on opening and enables desktop categories after resi
   expect(await screen.findByText("Desktop categories")).toBeVisible();
 });
 
-it("keeps news ads sticky for the first few screens, then releases them", () => {
-  Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
-  Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
-  render(<MemoryRouter initialEntries={["/news"]}><Navbar /></MemoryRouter>);
-  const anchor = document.getElementById("global-internal-ad-top-anchor");
-  expect(anchor).toHaveClass("max-md:sticky");
-  act(() => {
-    Object.defineProperty(window, "scrollY", { configurable: true, value: 2100 });
-    fireEvent.scroll(window);
-  });
-  expect(anchor).not.toHaveClass("max-md:sticky");
-});
-
-it("releases article ads when the article image reaches them", () => {
-  Object.defineProperty(window, "scrollY", { configurable: true, value: 300 });
-  const hero = document.createElement("figure");
-  hero.dataset.articleHero = "";
-  document.body.append(hero);
-  const rect = vi.spyOn(hero, "getBoundingClientRect").mockReturnValue({ top: 500 } as DOMRect);
+it("keeps news ads in the normal page flow", () => {
   render(<MemoryRouter initialEntries={["/news/example"]}><Navbar /></MemoryRouter>);
-  const anchor = document.getElementById("global-internal-ad-top-anchor");
-  expect(anchor).toHaveClass("max-md:sticky");
-  rect.mockReturnValue({ top: 100 } as DOMRect);
-  act(() => fireEvent.scroll(window));
-  expect(anchor).not.toHaveClass("max-md:sticky");
-  hero.remove();
+  expect(document.getElementById("global-internal-ad-top-anchor")).not.toHaveClass("sticky", "max-md:sticky", "fixed");
 });
