@@ -37,6 +37,17 @@ describe("article lead links", () => {
     expect(editor.getHTML()).toContain('data-lead-capture="true"');
     editor.destroy();
   });
+  it("preserves direct-open links through the editor and rendered article", () => {
+    const directHtml = '<p><a href="https://example.org/apply" data-no-lead-gate="true">Apply directly</a></p>';
+    const editor = new Editor({ extensions: [StarterKit.configure({ link: false }), LeadCaptureLink], content: directHtml });
+    expect(editor.getHTML()).toContain('data-no-lead-gate="true"');
+    editor.destroy();
+    render(<ArticleLeadLinks articleSlug="test-article" siteWide onContinue={proceed}><RichText html={directHtml} /></ArticleLeadLinks>);
+    const link = screen.getByRole("link", { name: "Apply directly" });
+    expect(link).toHaveAttribute("data-no-lead-gate", "true");
+    fireEvent.click(link);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
   it("offers the per-link checkbox in the article editor", () => {
     render(<RichTextEditor value="<p>Article text</p>" onChange={vi.fn()} allowLeadLinks />);
     fireEvent.click(screen.getByTitle("Insert / edit link"));
