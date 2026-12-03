@@ -47,7 +47,7 @@ with SOURCE.open(newline="", encoding="utf-8-sig") as stream:
             else:
                 continue
         number = int(cells[0])
-        name, duration = cells[1].strip(), cells[3].strip()
+        name, duration = cells[1].strip().replace("–", "-"), cells[3].strip()
         first, second, annual = map(int, cells[4:7])
         assert first + second == annual, (number, name)
         label, level = group(name)

@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
+await import('/opt/dc-react/app/backend/src/database-url.mjs');
 
 const require = createRequire('/opt/dc-react/app/backend/package.json');
 const mysql = require('mysql2/promise');
