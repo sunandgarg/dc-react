@@ -32,6 +32,7 @@ jobs:
           aws lightsail open-instance-public-ports --instance-name dc-react-api-lightsail --port-info "$PORT_INFO" >/dev/null
           aws lightsail get-instance-access-details --instance-name dc-react-api-lightsail --protocol ssh > /tmp/access.json
           jq -r '.accessDetails.privateKey' /tmp/access.json > /tmp/key
+          jq -r '.accessDetails.certKey' /tmp/access.json > /tmp/key-cert.pub
           chmod 600 /tmp/key
           SSH_USER=$(jq -r '.accessDetails.username' /tmp/access.json)
           SSH_IP=$(jq -r '.accessDetails.ipAddress' /tmp/access.json)
