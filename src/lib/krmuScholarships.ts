@@ -30,8 +30,8 @@ export function formatKrmuScholarships(html: string): string {
   const exams = rows[partC + 1];
   if (exams.length !== 5) return html;
   const entranceRows = rows.slice(partC + 3, find("Remark", partC + 1)).filter((row) => row.length >= 2);
-  const intro = Array.from(root.children).filter((element) => element.tagName !== "TABLE").map((element) => element.outerHTML).join("");
-  const title = tables[0].textContent?.trim() || "Scholarships 2026";
+  const intro = Array.from(root.children).filter((element) => element.tagName !== "TABLE" && element.textContent?.trim()).map((element) => element.outerHTML).join("");
+  const title = (tables[0].textContent?.trim() || "Scholarships 2026").replace(/Intake(?=Only)/, "Intake · ");
   const remarksB = rows.slice(find("Remark", partB + 1) + 1, partC).filter((row) => row.length === 1).map((row) => paragraph(row[0])).join("");
   const remarksC = rows.slice(find("Remark", partC + 1) + 1, note).filter((row) => row.length === 1).map((row) => paragraph(row[0])).join("");
   const noteHtml = Array.from(sourceRows[note + 1]?.querySelectorAll("td") || []).find((cell) => cell.textContent?.trim())?.innerHTML || "";

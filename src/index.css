@@ -585,10 +585,17 @@
 
   .krmu-scholarship-guide > section { margin: 1.5rem 0; }
   .krmu-scholarship-guide h4 { border-left: 3px solid hsl(var(--primary)); padding-left: 0.75rem; }
+  .krmu-scholarship-guide > section > .rt-table-wrap table { min-width: 640px; table-layout: fixed; }
+  .krmu-scholarship-guide > section > .rt-table-wrap th:first-child,
+  .krmu-scholarship-guide > section > .rt-table-wrap td:first-child { width: 26%; }
+  .krmu-scholarship-guide > section > .rt-table-wrap th:nth-child(2),
+  .krmu-scholarship-guide > section > .rt-table-wrap td:nth-child(2) { width: 15%; }
   .krmu-scholarship-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1rem; }
   .krmu-scholarship-card { min-width: 0; padding: 1rem; border: 1px solid hsl(var(--border)); border-radius: 0.75rem; background: hsl(var(--card)); }
   .krmu-scholarship-card h5 { margin-top: 0; overflow-wrap: anywhere; }
   .krmu-scholarship-card .rt-table-wrap { margin-bottom: 0; }
+  .krmu-scholarship-card .article-table-scroll-hint { display: none; }
+  @media (min-width: 641px) { .krmu-scholarship-guide .article-table-scroll-hint { display: none; } }
 
   .rt-table-wrap th,
   .rt-table-wrap td {
