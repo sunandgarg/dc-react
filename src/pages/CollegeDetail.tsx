@@ -785,7 +785,7 @@ export default function CollegeDetail() {
 
             {/* Scholarships - admin content only */}
             {college.scholarship_details && college.scholarship_details.trim() && (
-              <RichSection id="scholarships" title={<>Scholarships</>}>
+              <RichSection id="scholarships" title={<>Scholarships</>} defaultOpen={detailTab?.id === "scholarships"}>
                 <RichText html={collegeRelationSlug === "kr-mangalam-university-gurgaon" ? formatKrmuScholarships(college.scholarship_details) : college.scholarship_details} />
               </RichSection>
             )}
