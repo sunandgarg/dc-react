@@ -121,13 +121,8 @@ export default function CollegeDetail() {
     [collegeFeeLevels, selectedAcademicLevel],
   );
   const groupedCollegeFees = useMemo(
-    () => {
-      const groups = groupCollegeFees(activeFeeLevel?.groups.flatMap((group) => group.entries) || [], courseSearch);
-      return collegeRelationSlug === "kr-mangalam-university-gurgaon"
-        ? groups.sort((a, b) => Number(b.label === "B.E. / B.Tech") - Number(a.label === "B.E. / B.Tech"))
-        : groups;
-    },
-    [activeFeeLevel, courseSearch, collegeRelationSlug],
+    () => groupCollegeFees(activeFeeLevel?.groups.flatMap((group) => group.entries) || [], courseSearch),
+    [activeFeeLevel, courseSearch],
   );
   const visibleCourseGroups = useMemo(
     () => groupedCollegeFees.slice(0, visibleCourseGroupCount),

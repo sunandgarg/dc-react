@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { countCollegeCourseOfferings, formatFeePeriod, formatFeeRange, groupCollegeFees, groupCollegeFeesByLevel, inferAcademicLevel, inferCourseGroup, inferCourseSpecialization, normalizeCourseDisplayName } from "./courseFeeGroups";
 
 describe("course fee grouping", () => {
+  it("puts the main undergraduate degrees first", () => {
+    const labels = ["BCA", "B.Des", "B.Com", "BBA", "B.Arch", "LL.B.", "B.E. / B.Tech", "B.Sc."];
+    expect(groupCollegeFees(labels.map((course_group) => ({ course_group, specialization: "General" }))).map((group) => group.label))
+      .toEqual(["B.E. / B.Tech", "BBA", "B.Com", "B.Arch", "B.Des", "BCA", "LL.B.", "B.Sc."]);
+  });
   it("counts unique saved course offerings instead of fee rows", () => {
     expect(countCollegeCourseOfferings([
       { course_slug: "btech", specialization: "CSE", year: "2026", fee_type: "Annual" },
