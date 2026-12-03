@@ -56,3 +56,18 @@ it("keeps news ads sticky for the first few screens, then releases them", () => 
   });
   expect(anchor).not.toHaveClass("max-md:sticky");
 });
+
+it("releases article ads when the article image reaches them", () => {
+  Object.defineProperty(window, "scrollY", { configurable: true, value: 300 });
+  const hero = document.createElement("figure");
+  hero.dataset.articleHero = "";
+  document.body.append(hero);
+  const rect = vi.spyOn(hero, "getBoundingClientRect").mockReturnValue({ top: 500 } as DOMRect);
+  render(<MemoryRouter initialEntries={["/news/example"]}><Navbar /></MemoryRouter>);
+  const anchor = document.getElementById("global-internal-ad-top-anchor");
+  expect(anchor).toHaveClass("max-md:sticky");
+  rect.mockReturnValue({ top: 100 } as DOMRect);
+  act(() => fireEvent.scroll(window));
+  expect(anchor).not.toHaveClass("max-md:sticky");
+  hero.remove();
+});

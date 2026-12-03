@@ -25,7 +25,11 @@ export function Navbar({ scrollAway = false }: { scrollAway?: boolean } = {}) {
 
   useEffect(() => {
     if (!pathname.startsWith("/news")) return;
-    const update = () => setKeepNewsAds(window.scrollY < window.innerHeight * 2.5);
+    const update = () => {
+      const hero = document.querySelector("[data-article-hero]");
+      const adHeight = document.getElementById("global-internal-ad-top-anchor")?.getBoundingClientRect().height || 0;
+      setKeepNewsAds(hero ? hero.getBoundingClientRect().top > 108 + adHeight : window.scrollY < window.innerHeight * 2.5);
+    };
     update();
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
