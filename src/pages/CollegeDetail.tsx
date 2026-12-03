@@ -48,6 +48,7 @@ import { RichText } from "@/components/detail/RichText";
 import { PageSummary } from "@/components/detail/PageSummary";
 import { absoluteCanonical, absoluteSiteUrl } from "@/lib/constant";
 import { formatFeePeriod, formatFeeRange, formatIndianFee, groupCollegeFees, groupCollegeFeesByLevel, inferCourseSpecialization } from "@/lib/courseFeeGroups";
+import { formatKrmuScholarships } from "@/lib/krmuScholarships";
 
 const COLLEGE_SECTIONS: ScrollSection[] = [
   { id: "overview", label: "Overview" },
@@ -785,7 +786,7 @@ export default function CollegeDetail() {
             {/* Scholarships - admin content only */}
             {college.scholarship_details && college.scholarship_details.trim() && (
               <RichSection id="scholarships" title={<>Scholarships</>}>
-                <RichText html={college.scholarship_details} />
+                <RichText html={collegeRelationSlug === "kr-mangalam-university-gurgaon" ? formatKrmuScholarships(college.scholarship_details) : college.scholarship_details} />
               </RichSection>
             )}
 
