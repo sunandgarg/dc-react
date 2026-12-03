@@ -583,6 +583,13 @@
     table-layout: auto;
   }
 
+  .krmu-scholarship-guide > section { margin: 1.5rem 0; }
+  .krmu-scholarship-guide h4 { border-left: 3px solid hsl(var(--primary)); padding-left: 0.75rem; }
+  .krmu-scholarship-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1rem; }
+  .krmu-scholarship-card { min-width: 0; padding: 1rem; border: 1px solid hsl(var(--border)); border-radius: 0.75rem; background: hsl(var(--card)); }
+  .krmu-scholarship-card h5 { margin-top: 0; overflow-wrap: anywhere; }
+  .krmu-scholarship-card .rt-table-wrap { margin-bottom: 0; }
+
   .rt-table-wrap th,
   .rt-table-wrap td {
     white-space: normal;
