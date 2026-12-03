@@ -30,9 +30,9 @@ def group(name):
 
 def specialization(name, label):
     if label == "B.E. / B.Tech":
+        lateral = " (Lateral)" if "(Lateral)" in name else ""
         detail = name.removeprefix("B.Tech. ")
         detail = re.sub(r" with academic support.*$", "", detail, flags=re.I)
-        lateral = " (Lateral)" if "(Lateral)" in detail else ""
         detail = detail.replace(" (Lateral)", "")
         return detail + lateral
     return None
