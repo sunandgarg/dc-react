@@ -35,7 +35,7 @@ const ALLOWED_TAGS = [
 const ALLOWED_ATTR = [
   "href","target","rel","title","alt","src","srcset","sizes","loading","decoding",
   "width","height","colspan","rowspan","scope","start","reversed","type",
-  "class","style","id","name","data-width","data-align","data-dc-unclosed-anchor","data-lead-capture",
+  "class","style","id","name","data-width","data-align","data-dc-unclosed-anchor","data-lead-capture","data-no-lead-gate",
   "data-title","data-pdf","data-type","data-latex",
 ];
 

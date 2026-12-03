@@ -21,6 +21,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { EntityMultiPicker, type EntityLinkDraft } from "@/components/admin/EntityMultiPicker";
 import { StudyMaterialQuickTagger } from "@/components/admin/StudyMaterialQuickTagger";
 import { ArticleLinksEditor } from "@/components/admin/ArticleLinksEditor";
+import { ArticleContentLinksPanel } from "@/components/admin/ArticleContentLinksPanel";
 import { LinksSummary } from "@/components/admin/LinksSummary";
 import { CollegeStudyTagger } from "@/components/admin/CollegeStudyTagger";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -703,6 +704,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
               {/* ── Content ── */}
               <AdminFormSection title="Content" icon={<FileText className="w-4 h-4 text-primary" />}>
                 <RichTextEditor label="Article Content" value={editing.content || ""} onChange={(v) => update("content", v)} rows={12} autoGrow allowLeadLinks />
+                <ArticleContentLinksPanel value={editing.content || ""} onChange={(v) => update("content", v)} articlePath={`/news/${editing.slug || ""}`} />
               </AdminFormSection>
 
               {/* ── Links (multi-category) ── */}

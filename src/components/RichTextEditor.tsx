@@ -29,6 +29,7 @@ import { optimizeImageFile } from "@/lib/imageOptimizer";
 import { toast } from "sonner";
 import { DocumentNode } from "@/components/admin/DocumentNode";
 import { normalizePastedMathHtml } from "@/lib/articleMath";
+import { normalizeArticleLinkUrl } from "@/lib/articleContentLinks";
 
 interface RichTextEditorProps {
   label?: string;
@@ -89,13 +90,7 @@ export function applySelectionAwareHeading(editor: Editor, level: HeadingLevel) 
   return editor.chain().focus().setFontSize(inlineHeadingSizes[level]).setBold().run();
 }
 
-export function normalizeEditorLinkUrl(value: string) {
-  const href = String(value || "").trim();
-  if (!href || href === "https://") return "";
-  if (/^(?:https?:|mailto:|tel:|\/|#|\.\.?\/)/i.test(href)) return href;
-  if (/^[a-z0-9.-]+\.[a-z]{2,}(?:[/?#].*)?$/i.test(href)) return `https://${href}`;
-  return "";
-}
+export const normalizeEditorLinkUrl = normalizeArticleLinkUrl;
 
 export function applyEditorLink(editor: Editor, value: string, displayText: string, selection?: EditorLinkSelection | null, leadCapture = false) {
   const docEnd = editor.state.doc.content.size;
