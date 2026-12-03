@@ -77,6 +77,18 @@ function postProcess(html: string): string {
   // Reuse an authored table wrapper when present; nested scroll regions make
   // horizontal swipes unreliable on phones.
   tpl.content.querySelectorAll("table").forEach((tbl) => {
+    // Spreadsheet pastes retain fixed column widths that force a 1,800px table on phones.
+    if (tbl.querySelectorAll("col").length >= 8) {
+      tbl.classList.add("rt-imported-sheet");
+      tbl.querySelectorAll("colgroup").forEach((group) => group.remove());
+      [tbl, ...tbl.querySelectorAll<HTMLElement>("th, td")].forEach((cell) => {
+        cell.removeAttribute("width");
+        (cell as HTMLElement).style.removeProperty("width");
+        (cell as HTMLElement).style.removeProperty("min-width");
+        (cell as HTMLElement).style.removeProperty("max-width");
+        (cell as HTMLElement).style.removeProperty("white-space");
+      });
+    }
     const existingWrap = tbl.parentElement?.matches(".rt-table-wrap, .table-wrap, .tableWrapper, figure.table")
       ? tbl.parentElement as HTMLElement
       : null;

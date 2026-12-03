@@ -19,6 +19,12 @@ test("directory search matches compact degree queries", () => {
   assert.ok(rankDirectoryRow("btech", course) >= 0);
 });
 
+test("directory search ranks a university above its schools", () => {
+  const university = { entity_type: "College", name: "JECRC University - [JU], Jaipur", search_alias: "JU", slug: "jecrc-university-jaipur", subtitle: "Jaipur" };
+  const school = { entity_type: "College", name: "JECRC University, School of Law, Jaipur", search_alias: "JECRC", slug: "jecrc-university-school-of-law-jaipur", subtitle: "Jaipur" };
+  assert.ok(rankDirectoryRow("jecrc", university) > rankDirectoryRow("jecrc", school));
+});
+
 test("directory cache loads names without large image columns", () => {
   const source = readFileSync(new URL("../src/directory-search.mjs", import.meta.url), "utf8");
   const query = source.match(/async function loadDirectoryRows\(\) \{[\s\S]*?\$queryRawUnsafe\(`([\s\S]*?)`\)/)?.[1];

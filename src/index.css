@@ -577,6 +577,12 @@
     max-width: none;
   }
 
+  .rt-table-wrap .rt-imported-sheet {
+    width: 100%;
+    min-width: 720px;
+    table-layout: auto;
+  }
+
   .rt-table-wrap th,
   .rt-table-wrap td {
     white-space: normal;

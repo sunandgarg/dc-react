@@ -22,6 +22,10 @@ describe("buildSearchVariants", () => {
 });
 
 describe("rankDirectoryResult", () => {
+  it("puts a matching university ahead of its schools", () => {
+    expect(rankDirectoryResult("jecrc", "JECRC University - [JU], Jaipur"))
+      .toBeGreaterThan(rankDirectoryResult("jecrc", "JECRC University School of Law"));
+  });
   it("recognises institutional acronyms such as LPU", () => {
     expect(rankDirectoryResult("lpu", "Lovely Professional University"))
       .toBeGreaterThan(rankDirectoryResult("lpu", "Punjab Technical University"));

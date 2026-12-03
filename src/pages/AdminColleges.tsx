@@ -411,6 +411,7 @@ export default function AdminColleges() {
                     <p className="mt-1 text-[10.5px] text-muted-foreground">Decimal ratings such as 4.2 or 4.75 are accepted.</p>
                   </div>
                   <div><label className="text-xs font-medium text-muted-foreground">Rating Count</label><Input value={editing.reviews ?? ""} onChange={(e) => update("reviews", parseInt(e.target.value) || 0)} className="rounded-lg h-9 text-sm" /></div>
+                  <div><label className="text-xs font-medium text-muted-foreground" htmlFor="college-average-package">Average Placement Package</label><Input id="college-average-package" value={editing.placement || ""} onChange={(e) => update("placement", e.target.value)} placeholder="e.g. ₹6.5 LPA" className="rounded-lg h-9 text-sm" /></div>
                   <div className="sm:col-span-2 pt-1 border-t border-border mt-1">
                     <label className="text-xs font-medium text-muted-foreground">University Affiliation</label>
                     <select
@@ -677,7 +678,6 @@ export default function AdminColleges() {
 
               {/* ── Placement ── */}
               <AdminFormSection title="Placement" icon={<BarChart className="w-4 h-4 text-primary" />} defaultOpen={false}>
-                <div><label className="text-xs font-medium text-muted-foreground">Placement Summary</label><Input value={editing.placement || ""} onChange={(e) => update("placement", e.target.value)} placeholder="Enter a verified placement summary (optional)" className="rounded-lg h-9 text-sm" /></div>
                 <RichTextEditor label="Placement Content" value={editing.placement_content || ""} onChange={(v) => update("placement_content", v)} />
                 <ArrayFieldEditor label="Top Recruiters" values={editing.top_recruiters || []} onChange={(v) => update("top_recruiters", v)} suggestions={["Google","Microsoft","Amazon","TCS","Infosys","Wipro","Flipkart","Goldman Sachs","JP Morgan","Deloitte","McKinsey","Accenture"]} />
               </AdminFormSection>

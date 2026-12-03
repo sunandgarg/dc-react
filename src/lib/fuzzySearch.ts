@@ -84,5 +84,6 @@ export function rankDirectoryResult(query: string, name: string, subtitle = ""):
   if (normalize(name) === q) score += 40;
   if (normalize(name).startsWith(q)) score += 30;
   if (q.length >= 2 && acronym === q) score += 200;
+  if (normalize(name).includes("university") && !normalize(name).includes("school of") && normalize(name).startsWith(q)) score += 150;
   return score;
 }

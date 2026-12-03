@@ -58,6 +58,7 @@ function rankPreparedDirectoryRow(normalizedQuery, compactQuery, row) {
   if (normalizedName.includes(normalizedQuery)) score += 500;
   if (normalizedAlias.includes(normalizedQuery)) score += 480;
   if (compactSearchable.includes(compactQuery)) score += 300;
+  if (row.entity_type === "College" && normalizedName.includes("university") && !normalizedName.includes("school of") && normalizedName.startsWith(normalizedQuery)) score += 3_000;
   return score;
 }
 

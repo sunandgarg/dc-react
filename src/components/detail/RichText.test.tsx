@@ -3,6 +3,16 @@ import { describe, expect, it } from "vitest";
 import { RichText } from "./RichText";
 
 describe("RichText", () => {
+  it("removes spreadsheet widths while preserving scholarship table content", () => {
+    const cols = "<col style='width:120px'>".repeat(16);
+    const { container } = render(<RichText html={`<table style="width:1881px"><colgroup>${cols}</colgroup><tr><td colspan="4" style="width:700px;white-space:nowrap">Eligibility</td><td>90% and above</td></tr></table>`} />);
+    const table = container.querySelector("table")!;
+    expect(table.classList.contains("rt-imported-sheet")).toBe(true);
+    expect(table.querySelector("colgroup")).toBeNull();
+    expect(table.style.width).toBe("");
+    expect(table.querySelector("td")?.style.whiteSpace).toBe("");
+    expect(table.textContent).toContain("90% and above");
+  });
   it("renders PDFs between content blocks with no native iframe dependency", () => {
     const { container } = render(<RichText html='<h2>Eligibility</h2><div class="doc-viewer" data-pdf="/paper.pdf" data-title="Official brochure"><a href="/paper.pdf">PDF</a></div><p>Next steps</p>' />);
     expect(screen.getByRole("heading", { name: "Eligibility" })).toBeInTheDocument();

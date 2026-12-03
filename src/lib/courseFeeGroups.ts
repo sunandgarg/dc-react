@@ -84,6 +84,8 @@ export const COURSE_GROUP_OPTIONS = [
   "Diploma",
 ];
 
+const FEATURED_GROUP_ORDER = ["B.E. / B.Tech", "BBA", "B.Com", "B.Arch", "B.Des", "BCA", "LL.B."];
+
 const GROUP_RULES: Array<[RegExp, string]> = [
   [/\b(b ?e|b ?tech|bachelor of (engineering|technology))\b/i, "B.E. / B.Tech"],
   [/\b(m ?e|m ?tech|master of (engineering|technology))\b/i, "M.E. / M.Tech"],
@@ -274,7 +276,11 @@ export function groupCollegeFees(rows: CollegeFeeRow[], search = ""): CollegeFee
       specializationCount: new Set(group.entries.map(inferCourseSpecialization).map((value) => value.toLowerCase())).size,
       entries: [...group.entries].sort((a, b) => inferCourseSpecialization(a).localeCompare(inferCourseSpecialization(b))),
     }))
-    .sort((a, b) => a.label.localeCompare(b.label));
+    .sort((a, b) => {
+      const left = FEATURED_GROUP_ORDER.indexOf(a.label);
+      const right = FEATURED_GROUP_ORDER.indexOf(b.label);
+      return (left < 0 ? 99 : left) - (right < 0 ? 99 : right) || a.label.localeCompare(b.label);
+    });
 }
 
 const LEVEL_ORDER = new Map(ACADEMIC_LEVEL_OPTIONS.map((level, index) => [level, index]));
