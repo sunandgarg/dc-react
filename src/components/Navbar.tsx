@@ -17,23 +17,10 @@ export function Navbar({ scrollAway = false }: { scrollAway?: boolean } = {}) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [desktopMenu, setDesktopMenu] = useState(() => window.matchMedia("(min-width: 1280px)").matches);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const [keepNewsAds, setKeepNewsAds] = useState(true);
   const { user, isAdmin, canAccess, signOut } = useAuth();
   const { data: profile } = useUserProfile();
   const { pathname } = useLocation();
   const userMenuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!pathname.startsWith("/news")) return;
-    const update = () => {
-      const hero = document.querySelector("[data-article-hero]");
-      const adHeight = document.getElementById("global-internal-ad-top-anchor")?.getBoundingClientRect().height || 0;
-      setKeepNewsAds(hero ? hero.getBoundingClientRect().top > 108 + adHeight : window.scrollY < window.innerHeight * 2.5);
-    };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
-  }, [pathname]);
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 1280px)");
@@ -259,7 +246,7 @@ export function Navbar({ scrollAway = false }: { scrollAway?: boolean } = {}) {
         )}
       </nav>
     </header>
-    {pathname !== "/" && !pathname.startsWith("/ad/") && <div id="global-internal-ad-top-anchor" className={pathname.startsWith("/news") ? `news-article-top-ad ${keepNewsAds ? "max-md:sticky max-md:top-[108px] max-md:z-[60]" : ""}` : /^\/(?:colleges|courses|exams)\/[^/]+/.test(pathname) ? "min-h-[62px] sm:min-h-[102px]" : undefined} />}
+    {pathname !== "/" && !pathname.startsWith("/ad/") && <div id="global-internal-ad-top-anchor" className={pathname.startsWith("/news") ? "news-article-top-ad" : /^\/(?:colleges|courses|exams)\/[^/]+/.test(pathname) ? "min-h-[62px] sm:min-h-[102px]" : undefined} />}
     {pathname !== "/apply" && !pathname.startsWith("/admin") && !pathname.startsWith("/auth") && (
       <div className="border-b border-border/70 bg-white px-3 py-2">
         <div className="container px-0">
