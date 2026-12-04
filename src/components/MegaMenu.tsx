@@ -109,7 +109,7 @@ export function MegaMenu() {
     const outside = (event: PointerEvent) => { if (!ref.current?.contains(event.target as Node)) close(); };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      ref.current?.querySelector<HTMLButtonElement>(`[data-menu="${open}"]`)?.focus(); close();
+      ref.current?.querySelector<HTMLElement>(`[data-menu="${open}"]`)?.focus(); close();
     };
     position();
     const observer = new ResizeObserver(position);
@@ -128,7 +128,14 @@ export function MegaMenu() {
   return <nav ref={ref} aria-label="Main navigation" className="hidden h-full items-center gap-5 xl:flex 2xl:gap-7"
     onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) close(); }}
     onPointerLeave={scheduleClose} onPointerEnter={clearHover}>
-    {sections.map((section) => section.groups ? <button key={section.key} type="button" data-menu={section.key}
+    {sections.map((section) => section.groups && section.href ? <Link key={section.key} to={section.href} data-menu={section.key}
+      aria-expanded={open === section.key} aria-controls="header-mega-panel"
+      onPointerEnter={(event) => { if (event.pointerType === "mouse" && open !== section.key) { clearHover(); hoverTimer.current = setTimeout(() => show(section.key, true), 140); } }}
+      onFocus={() => setRequested(true)} onClick={close}
+      onKeyDown={(event) => { if (event.key === "ArrowDown") { event.preventDefault(); if (open === section.key) panelRef.current?.querySelector<HTMLButtonElement>("[role=tab]")?.focus(); else { focusPanel.current = true; show(section.key); } } }}
+      className={`relative inline-flex h-10 items-center whitespace-nowrap text-sm font-medium transition-colors focus-visible:outline-primary ${open === section.key ? "text-primary" : "text-slate-700 hover:text-primary"}`}>
+      {section.label}<span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-0.5 origin-left bg-primary/50 transition-transform duration-200 motion-reduce:transition-none ${open === section.key ? "scale-x-100" : "scale-x-0"}`} />
+    </Link> : section.groups ? <button key={section.key} type="button" data-menu={section.key}
       aria-expanded={open === section.key} aria-controls="header-mega-panel"
       onPointerEnter={(event) => { if (event.pointerType === "mouse" && open !== section.key) { clearHover(); hoverTimer.current = setTimeout(() => show(section.key, true), 140); } }}
       onFocus={() => setRequested(true)}
