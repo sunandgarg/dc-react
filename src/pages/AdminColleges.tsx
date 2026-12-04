@@ -603,7 +603,7 @@ export default function AdminColleges() {
               <AdminFormSection title="Images & Media" icon={<Image className="w-4 h-4 text-primary" />}>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <UploadOrUrlField label="Featured Image" value={editing.image || ""} onChange={(v) => update("image", v)} kind="image" preset="collegeMain" folder="college-images" />
-                  <UploadOrUrlField label="Brochure (PDF)" value={editing.brochure_url || ""} onChange={(v) => update("brochure_url", v)} kind="file" folder="college-brochures" accept="application/pdf" maxSizeMb={15} />
+                  <UploadOrUrlField label="Brochure (PDF)" value={editing.brochure_url || ""} onChange={(v) => update("brochure_url", v)} kind="file" folder="college-brochures" accept="application/pdf" maxSizeMb={20} />
                 </div>
                 <YouTubeField label="YouTube Video URL" value={editing.youtube_video_url || ""} onChange={(v) => update("youtube_video_url", v)} />
                 <ArrayFieldEditor label="Carousel Images" values={editing.carousel_images || []} onChange={(v) => update("carousel_images", v)} placeholder="Paste image URL or use Upload →" imageUpload={{ folder: "college-images" }} />

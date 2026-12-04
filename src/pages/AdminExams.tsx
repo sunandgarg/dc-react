@@ -437,7 +437,7 @@ export default function AdminExams() {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <UploadOrUrlField label="Sample Paper" value={editing.sample_paper_url || ""} onChange={(v) => update("sample_paper_url", v)} kind="file" folder="exam-sample-papers" accept="application/pdf" maxSizeMb={15} />
-                  <UploadOrUrlField label="Information Brochure (PDF)" value={editing.brochure_url || ""} onChange={(v) => update("brochure_url", v)} kind="file" folder="exam-brochures" accept="application/pdf" maxSizeMb={15} />
+                  <UploadOrUrlField label="Information Brochure (PDF)" value={editing.brochure_url || ""} onChange={(v) => update("brochure_url", v)} kind="file" folder="exam-brochures" accept="application/pdf" maxSizeMb={20} />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <YouTubeField label="YouTube Video URL (overview)" value={editing.youtube_video_url || ""} onChange={(v) => update("youtube_video_url", v)} />

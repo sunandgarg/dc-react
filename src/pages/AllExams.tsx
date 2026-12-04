@@ -36,6 +36,7 @@ export default function AllExams() {
   const skipNextListingSyncRef = useRef(false);
   const [search, setSearch] = useState(() => searchParams.get("search") || "");
   const [debouncedSearch, setDebouncedSearch] = useState(() => searchParams.get("search") || "");
+  const [searchFocused, setSearchFocused] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
 
   const seoSlugFilters = useMemo(() => {
@@ -199,7 +200,18 @@ export default function AllExams() {
         <div className="flex items-center gap-2 mb-4">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search exams (e.g. JEE, NEET, CAT...)" className="pl-10 rounded-xl h-10" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} onFocus={() => setSearchFocused(true)} onBlur={() => window.setTimeout(() => setSearchFocused(false), 160)} onKeyDown={(e) => {
+              if (e.key === "Enter" && search.trim() === debouncedSearch && filtered.length) navigate(`/exams/${filtered[0].slug}`);
+            }} placeholder="Search exams (e.g. JEE, NEET, CAT...)" aria-label="Search exams" className="pl-10 rounded-xl h-10" />
+            {searchFocused && search.trim().length >= 2 && search.trim() === debouncedSearch && !isLoading && !examsError && filtered.length > 0 && (
+              <div className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-xl border bg-background shadow-lg">
+                {filtered.slice(0, 5).map((exam: any) => (
+                  <button key={exam.slug} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => navigate(`/exams/${exam.slug}`)} className="block w-full px-4 py-2 text-left text-sm hover:bg-muted">
+                    <span className="font-medium">{exam.name}</span>{exam.full_name && exam.full_name !== exam.name && <span className="ml-2 text-muted-foreground">{exam.full_name}</span>}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
