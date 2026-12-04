@@ -29,10 +29,19 @@ describe("article content links", () => {
   });
 
   it("shows whether the default rule requires a form", () => {
-    expect(defaultArticleLinkLeadForm("/exams")).toBe(false);
+    expect(defaultArticleLinkLeadForm("/exams")).toBe(true);
     expect(defaultArticleLinkLeadForm("https://example.org/apply")).toBe(true);
     expect(defaultArticleLinkLeadForm("/files/paper.pdf")).toBe(true);
-    expect(defaultArticleLinkLeadForm("https://youtube.com/watch?v=1")).toBe(false);
+    expect(defaultArticleLinkLeadForm("https://youtube.com/watch?v=1")).toBe(true);
+    expect(defaultArticleLinkLeadForm("mailto:admissions@example.org")).toBe(true);
+    expect(defaultArticleLinkLeadForm("#dates")).toBe(false);
+    expect(defaultArticleLinkLeadForm("/exams", "/news/amity-noida-bca-admissions-2027")).toBe(false);
+  });
+
+  it("shows the existing Amity exception as a direct link even when set to require", () => {
+    render(<ArticleContentLinksPanel value={html} onChange={vi.fn()} articlePath="/news/amity-noida-bca-admissions-2027" directPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Manage links" }));
+    expect(screen.getAllByText("Visitor sees: direct link")).toHaveLength(2);
   });
 
   it("applies multiple edited links to the article draft in one action", () => {

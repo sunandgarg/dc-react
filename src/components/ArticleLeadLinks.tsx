@@ -35,14 +35,15 @@ export function ArticleLeadLinks({ children, articleSlug, siteWide = false, onCo
     // This campaign owns its destination-aware form for both PDFs and other links.
     if (siteWide && anchor?.closest('[data-lead-link-handler="jee-main"]')) return;
     if (siteWide && anchor?.hasAttribute("data-official-resource") && anchor.closest('[data-lead-link-handler="exam-guide"]')) return;
-    if (!anchor || (!siteWide && anchor.dataset.leadCapture !== "true" && !isPdfUrl(anchor.href))) return;
+    if (!anchor || anchor.getAttribute("href")?.trim().startsWith("#") || (!siteWide && anchor.dataset.leadCapture !== "true" && !isPdfUrl(anchor.href))) return;
     if (!siteWide && !(event.currentTarget as HTMLDivElement).contains(anchor)) return;
+    const articleBodyLink = Boolean(anchor.closest('[data-article-content-links="true"]'));
     try {
       const url = new URL(anchor.getAttribute("href") || "", window.location.href);
       if (!["http:", "https:", "mailto:", "tel:"].includes(url.protocol) || url.username || url.password) return;
-      if (["http:", "https:"].includes(url.protocol) && isSocialArticleLink(url.href)) return;
-      if (siteWide && !["http:", "https:"].includes(url.protocol) && anchor.dataset.leadCapture !== "true") return;
-      if (siteWide && anchor.dataset.leadCapture !== "true" && !isPdfUrl(url.href) && (
+      if (!articleBodyLink && ["http:", "https:"].includes(url.protocol) && isSocialArticleLink(url.href)) return;
+      if (siteWide && !articleBodyLink && !["http:", "https:"].includes(url.protocol) && anchor.dataset.leadCapture !== "true") return;
+      if (siteWide && !articleBodyLink && anchor.dataset.leadCapture !== "true" && !isPdfUrl(url.href) && (
         url.origin === window.location.origin || url.hostname === "dekhocampus.com" || url.hostname.endsWith(".dekhocampus.com")
       )) return;
       event.preventDefault();
