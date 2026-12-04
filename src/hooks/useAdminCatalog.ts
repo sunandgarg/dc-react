@@ -94,12 +94,12 @@ export function useCatalogEditor(table: Table, canEdit: boolean, open: (row: any
     }).catch(error => { if (!controller.signal.aborted) toast.error("Could not open record: " + error.message); })
       .finally(() => { if (!controller.signal.aborted) callbacks.current.setParams(current => {
         const next = new URLSearchParams(current); next.delete("record"); return next;
-      }, { replace: true }); });
+      }, { replace: true, state: { preserveScroll: true } }); });
     return () => controller.abort();
   }, [id, canEdit, scope, table]);
   return { loadingEditId: id, openRecord: (value: string) => setParams(current => {
     const next = new URLSearchParams(current); next.set("record", value); return next;
-  }, { replace: true }) };
+  }, { replace: true, state: { preserveScroll: true } }) };
 }
 
 const listFields = {
