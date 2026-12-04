@@ -1,7 +1,7 @@
 import { useCatalogEditor } from "@/hooks/useAdminCatalog";
 import { PermGate } from "@/components/PermGate";
 import { AIGenerateDialog } from "@/components/admin/AIGenerateDialog";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { AdminLayout } from "@/components/AdminLayout";
 import { useAdminCollegeList, useAdminCollegeStats, useSaveCollege, useDeleteCollege, type DbCollege } from "@/hooks/useCollegesData";
 import { AdminFormSection } from "@/components/AdminFormSection";
@@ -72,6 +72,7 @@ export default function AdminColleges() {
   const canCreate = isAdmin || can("colleges", "create");
   const canEdit = isAdmin || can("colleges", "edit");
   const [editing, setEditing] = useDraftState<Partial<DbCollege> | null>('admin.colleges.editing.v1', null);
+  const [calculatedCourseCount, setCalculatedCourseCount] = useState<number | null>(null);
   const [contactCollegeSlug, setContactCollegeSlug] = useState("");
   const [editingBaseline, setEditingBaseline] = useState("");
   const [search, setSearch] = useState("");
@@ -105,11 +106,13 @@ export default function AdminColleges() {
   };
 
   const { loadingEditId, openRecord: openEditor } = useCatalogEditor("colleges", canEdit, data => {
+    setCalculatedCourseCount(null);
     setEditingBaseline(JSON.stringify(data));
     setEditing(data as DbCollege);
   });
 
   const openNewEditor = () => {
+    setCalculatedCourseCount(null);
     const value = { ...emptyCollege, status: canPublish ? "Published" : "Draft" };
     setEditingBaseline(JSON.stringify(value));
     setEditing(value);
@@ -130,6 +133,10 @@ export default function AdminColleges() {
     const rating = Number(editing.rating);
     if ((!baseline || editing.rating !== baseline.rating) && (!Number.isFinite(rating) || rating < 0 || rating > 5)) {
       toast.error("Rating must be a number between 0 and 5 (decimals are allowed)");
+      return;
+    }
+    if (!Number.isSafeInteger(editing.courses_count) || (editing.courses_count ?? -1) < 0) {
+      toast.error("Courses Count must be a whole number of 0 or more");
       return;
     }
     const desiredRank = (editing as any).featured_rank ?? null;
@@ -168,10 +175,6 @@ export default function AdminColleges() {
     }
     return next;
   });
-
-  const handleCourseCountChange = useCallback((count: number) => {
-    setEditing((current) => current ? { ...current, courses_count: count } : current);
-  }, [setEditing]);
 
   return (
     <AdminLayout title="Colleges Manager">
@@ -615,9 +618,9 @@ export default function AdminColleges() {
               <AdminFormSection title="Courses & Fees" icon={<FileText className="w-4 h-4 text-primary" />} defaultOpen={false}>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground">Courses Count</label>
-                    <Input value={editing.courses_count ?? 0} readOnly aria-readonly="true" className="rounded-lg h-9 bg-muted/50 text-sm" />
-                    <p className="mt-1 text-[10px] text-muted-foreground">Calculated automatically from the unique courses added below.</p>
+                    <label htmlFor="college-courses-count" className="text-xs font-medium text-muted-foreground">Courses Count</label>
+                    <Input id="college-courses-count" type="number" min="0" step="1" value={editing.courses_count ?? ""} onChange={(e) => update("courses_count", e.target.value === "" ? undefined : Number(e.target.value))} className="rounded-lg h-9 text-sm" />
+                    {calculatedCourseCount !== null && <Button type="button" variant="link" size="sm" className="mt-1 h-auto p-0 text-xs" onClick={() => update("courses_count", calculatedCourseCount)}>Use {calculatedCourseCount} from the course list</Button>}
                   </div>
                   <div><label className="text-xs font-medium text-muted-foreground">Fees</label><Input value={editing.fees || ""} onChange={(e) => update("fees", e.target.value)} placeholder="₹2.5L/year" className="rounded-lg h-9 text-sm" /></div>
                   <div><label className="text-xs font-medium text-muted-foreground">Ranking</label><Input value={editing.ranking || ""} onChange={(e) => update("ranking", e.target.value)} placeholder="NIRF #1" className="rounded-lg h-9 text-sm" /></div>
@@ -625,7 +628,7 @@ export default function AdminColleges() {
                 <RichTextEditor label="Course & Fee Content" value={editing.course_fee_content || ""} onChange={(v) => update("course_fee_content", v)} />
                 <div className="pt-3 border-t border-border">
                   <h4 className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5"><DollarSign className="w-3.5 h-3.5 text-primary" /> Course-with-fee Picker</h4>
-                  <CourseFeePicker collegeSlug={editing.slug || ""} onCountChange={handleCourseCountChange} />
+                  <CourseFeePicker collegeSlug={editing.slug || ""} onCountChange={setCalculatedCourseCount} />
                 </div>
               </AdminFormSection>
 

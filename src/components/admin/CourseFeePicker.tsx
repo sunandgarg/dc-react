@@ -62,7 +62,8 @@ export function CourseFeePicker({ collegeSlug, onCountChange }: Props) {
   const reload = useCallback(async () => {
     if (!collegeSlug) return;
     setLoading(true);
-    const { data } = await (backendClient as any).from("course_fees").select("*").eq("college_slug", collegeSlug).order("course_name");
+    const { data, error } = await (backendClient as any).from("course_fees").select("*").eq("college_slug", collegeSlug).order("course_name");
+    if (error) { toast.error("Could not load the course list"); setLoading(false); return; }
     const nextRows = data || [];
     setRows(nextRows);
     onCountChange?.(countCollegeCourseOfferings(nextRows));
