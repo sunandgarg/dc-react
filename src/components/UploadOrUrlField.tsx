@@ -86,13 +86,18 @@ function FileUploadOrUrlField({
         toast.error(`File too large. Max ${maxSizeMb ?? 10} MB`);
         return;
       }
+      const pdfOnly = acceptAttr === "application/pdf";
+      if (pdfOnly && !/\.pdf$/i.test(file.name)) {
+        toast.error("Choose a valid PDF file");
+        return;
+      }
       const ext = file.name.split(".").pop() || "bin";
       const safeBase = file.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9-_]/g, "-").slice(0, 40);
       const path = `${folder}/${Date.now()}-${safeBase}.${ext}`;
       const { error } = await backendClient.storage.from("admin-uploads").upload(path, file, {
         cacheControl: "3600",
         upsert: false,
-        contentType: file.type || undefined,
+        contentType: pdfOnly ? "application/pdf" : file.type || undefined,
       });
       if (error) throw error;
       const { data } = backendClient.storage.from("admin-uploads").getPublicUrl(path);
@@ -146,6 +151,7 @@ function FileUploadOrUrlField({
           }}
         />
       </div>
+      {acceptAttr === "application/pdf" && <p className="mt-1 text-[11px] text-muted-foreground">PDF, up to {maxSizeMb ?? 10} MB. Uploading fills the URL; save the record to publish it.</p>}
 
       <button
         type="button"
