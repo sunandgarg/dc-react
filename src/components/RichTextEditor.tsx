@@ -92,14 +92,14 @@ export function applySelectionAwareHeading(editor: Editor, level: HeadingLevel) 
 
 export const normalizeEditorLinkUrl = normalizeArticleLinkUrl;
 
-export function applyEditorLink(editor: Editor, value: string, displayText: string, selection?: EditorLinkSelection | null, leadCapture = false) {
+export function applyEditorLink(editor: Editor, value: string, displayText: string, selection?: EditorLinkSelection | null, leadCapture = false, skipLeadGate = false) {
   const docEnd = editor.state.doc.content.size;
   if (selection && selection.from >= 0 && selection.to <= docEnd && selection.from <= selection.to) {
     editor.commands.setTextSelection(selection);
   }
   const href = normalizeEditorLinkUrl(value);
   if (!href) return editor.chain().focus().extendMarkRange("link").unsetLink().run();
-  const attrs = { href, leadCapture };
+  const attrs = { href, leadCapture, skipLeadGate };
   if (editor.state.selection.empty && editor.isActive("link")) {
     return editor.chain().focus().extendMarkRange("link").setMark("link", attrs).run();
   }
@@ -341,13 +341,13 @@ function Toolbar({ editor, fullscreen, setFullscreen, previewMode, setPreviewMod
     linkSelectionRef.current = { from, to };
     const selectedText = empty ? "" : editor.state.doc.textBetween(from, to, " ");
     setLinkUrl(previous || "https://");
-    setLinkLeadCapture(editor.getAttributes("link").leadCapture === true);
+    setLinkLeadCapture(allowLeadLinks && editor.getAttributes("link").skipLeadGate !== true);
     setLinkText(selectedText);
     setLinkDialog(true);
   };
 
   const applyLink = () => {
-    applyEditorLink(editor, linkUrl, linkText, linkSelectionRef.current, linkLeadCapture);
+    applyEditorLink(editor, linkUrl, linkText, linkSelectionRef.current, linkLeadCapture, allowLeadLinks && !linkLeadCapture);
     linkSelectionRef.current = null;
     setLinkDialog(false);
   };

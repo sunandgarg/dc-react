@@ -1,4 +1,3 @@
-import { isPdfUrl } from "@/lib/documentViewer";
 import { isAmityNoidaPage } from "@/lib/amityNoida";
 
 export type ArticleLinkMode = "default" | "require" | "direct";
@@ -35,11 +34,10 @@ export function listArticleContentLinks(html: string): ArticleContentLink[] {
 
 export function defaultArticleLinkLeadForm(href: string, articlePath = "") {
   if (isAmityNoidaPage(articlePath) || articlePath === "/news/icse-isc-2027-specimen-papers-revision-check") return false;
+  if (!String(href).trim() || String(href).trim().startsWith("#")) return false;
   try {
     const url = new URL(href, "https://dekhocampus.com");
-    if (!["http:", "https:"].includes(url.protocol)) return false;
-    if (isSocialArticleLink(href)) return false;
-    return isPdfUrl(url.href) || (url.hostname !== "dekhocampus.com" && !url.hostname.endsWith(".dekhocampus.com"));
+    return ["http:", "https:", "mailto:", "tel:"].includes(url.protocol);
   } catch { return false; }
 }
 

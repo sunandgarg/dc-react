@@ -680,7 +680,7 @@ export default function ArticleDetail() {
               </div>
 
               {/* Body - explicitly left-aligned, tightened 2026 scale */}
-              <div className="space-y-5">
+              <div className="space-y-5" data-article-content-links="true">
                 {articleUsesRichHtml ? (
                   displayContentSegments ? (
                     <>

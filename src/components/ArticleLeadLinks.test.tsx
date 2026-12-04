@@ -26,15 +26,16 @@ function fill() {
 }
 beforeEach(() => { vi.clearAllMocks(); window.history.pushState({}, "", "/"); document.cookie = "dc_lead_session_v1=; Max-Age=0; Path=/"; });
 describe("article lead links", () => {
-  it("round trips the opt-in attribute in the editor", () => {
+  it("round trips the article link lead-form choice in the editor", () => {
     const editor = new Editor({ extensions: [StarterKit.configure({ link: false }), LeadCaptureLink], content: html });
     expect(editor.getHTML()).toContain('data-lead-capture="true"');
     editor.commands.setTextSelection(3);
-    applyEditorLink(editor, "https://example.org/apply", "", { from: 3, to: 3 }, false);
-    expect(editor.getHTML()).not.toContain("data-lead-capture");
+    applyEditorLink(editor, "https://example.org/apply", "", { from: 3, to: 3 }, false, true);
+    expect(editor.getHTML()).toContain('data-no-lead-gate="true"');
     expect(editor.getHTML()).toContain("Apply here");
     applyEditorLink(editor, "https://example.org/apply", "", { from: 3, to: 3 }, true);
     expect(editor.getHTML()).toContain('data-lead-capture="true"');
+    expect(editor.getHTML()).not.toContain("data-no-lead-gate");
     editor.destroy();
   });
   it("preserves direct-open links through the editor and rendered article", () => {
@@ -51,9 +52,9 @@ describe("article lead links", () => {
   it("offers the per-link checkbox in the article editor", () => {
     render(<RichTextEditor value="<p>Article text</p>" onChange={vi.fn()} allowLeadLinks />);
     fireEvent.click(screen.getByTitle("Insert / edit link"));
-    expect(screen.getByRole("checkbox", { name: /Show a small lead form/ })).not.toBeChecked();
-    fireEvent.click(screen.getByRole("checkbox", { name: /Show a small lead form/ }));
     expect(screen.getByRole("checkbox", { name: /Show a small lead form/ })).toBeChecked();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Show a small lead form/ }));
+    expect(screen.getByRole("checkbox", { name: /Show a small lead form/ })).not.toBeChecked();
   });
   it("saves lead context before continuing and requires explicit consent", async () => {
     vi.mocked(saveLeadPhase).mockResolvedValue({ success: true, lead_id: "test-id", phase: "complete" });
@@ -98,6 +99,23 @@ describe("article lead links", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: "Apply inside site" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+  it("gates article-body links by default, including internal links", () => {
+    render(<><ArticleLeadLinks articleSlug="site" siteWide onContinue={proceed} />
+      <div data-article-content-links="true">
+        <a href="/exams" onClick={(event) => event.preventDefault()}>Exam guide</a>
+        <a href="mailto:admissions@example.org" onClick={(event) => event.preventDefault()}>Contact admissions</a>
+        <a href="https://example.org/notice" data-no-lead-gate="true" onClick={(event) => event.preventDefault()}>Direct notice</a>
+      </div>
+    </>);
+    fireEvent.click(screen.getByRole("link", { name: "Exam guide" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("localhost");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("link", { name: "Contact admissions" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("link", { name: "Direct notice" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
   it("opens sponsored ad links directly without a lead form", () => {
     render(<><ArticleLeadLinks articleSlug="site" siteWide onContinue={proceed} /><a href="https://admission.lpu.in/" data-no-lead-gate onClick={(event) => event.preventDefault()}>LPU ad</a></>);
