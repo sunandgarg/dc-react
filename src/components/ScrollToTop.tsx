@@ -2,13 +2,14 @@ import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
 /**
- * Scrolls to top on every route change, unless the URL contains a hash
- * (in which case the browser/anchor logic should handle it).
+ * Scrolls to top on route changes unless navigation requests scroll preservation
+ * or the URL contains a hash.
  */
 export function ScrollToTop() {
-  const { pathname, hash, search } = useLocation();
+  const { pathname, hash, search, state } = useLocation();
 
   useEffect(() => {
+    if (state?.preserveScroll) return;
     if (hash) {
       const id = hash.replace("#", "");
       // Wait two frames so lazy-loaded route content has mounted before we measure.
@@ -30,7 +31,7 @@ export function ScrollToTop() {
     const t = setTimeout(() => window.scrollTo({ top: 0, left: 0, behavior: "auto" }), 50);
     const t2 = setTimeout(() => window.scrollTo({ top: 0, left: 0, behavior: "auto" }), 250);
     return () => { clearTimeout(t); clearTimeout(t2); };
-  }, [pathname, hash, search]);
+  }, [pathname, hash, search, state]);
 
   return null;
 }
