@@ -1,7 +1,9 @@
 import { type ElementType, type ReactNode, useCallback, useMemo, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, Megaphone, Star, Users, GraduationCap, BookOpen, FileText, HelpCircle, Newspaper, Lightbulb, Image, Handshake, Bot, Phone, Database, Scale, Map, Briefcase, ClipboardList, UserCircle, UserCheck, Building2, Award, CircleDot, MapPin, IndianRupee, Library, BarChart3, ChevronDown, Settings, FolderTree, RefreshCw, Network, Link2, ExternalLink, Home, Search, Menu, X, Rocket, PanelTop, DatabaseZap, GitCompareArrows } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { LayoutDashboard, Megaphone, Star, Users, GraduationCap, BookOpen, FileText, HelpCircle, Newspaper, Lightbulb, Image, Handshake, Bot, Phone, Database, Scale, Map, Briefcase, ClipboardList, UserCircle, UserCheck, Building2, Award, CircleDot, MapPin, IndianRupee, Library, BarChart3, ChevronDown, Settings, FolderTree, RefreshCw, Network, Link2, ExternalLink, Home, Search, Menu, X, Rocket, PanelTop, DatabaseZap, GitCompareArrows, Power, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { backendClient } from "@/integrations/backend/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Module } from "@/lib/rbac";
 import { CommandPalette } from "@/components/admin/CommandPalette";
@@ -159,7 +161,9 @@ const CONTENT_HEAD_PATHS = new Set(["/admin/colleges", "/admin/courses", "/admin
 
 export function AdminLayout({ children, title }: AdminLayoutProps) {
   const location = useLocation();
+  const navigate = useNavigate();
   const { isAdmin, canAccess, roles } = useAuth();
+  const [revokingSessions, setRevokingSessions] = useState(false);
   const [navSearch, setNavSearch] = useState("");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   // Lead-Push-Only teammates see only Lead Push + All Leads (no other nav items).
@@ -193,6 +197,19 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
       toast.error(error instanceof Error ? error.message : "Refresh failed");
     } finally {
       setRefreshing(false);
+    }
+  };
+  const revokeSessions = async (scope: "global" | "others") => {
+    setRevokingSessions(true);
+    try {
+      const { error } = await backendClient.auth.revokeSessions(scope);
+      if (error) throw error;
+      toast.success(scope === "global" ? "Signed out on every device" : "Other devices signed out. This device stays signed in.");
+      if (scope === "global") navigate("/auth");
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Could not update sessions");
+    } finally {
+      setRevokingSessions(false);
     }
   };
 
@@ -360,6 +377,21 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
               <span className="hidden sm:inline">Refresh</span>
             </Button>
             <Button size="sm" variant="outline" onClick={() => { setRecordQuery(""); setSearchOpen(true); }}><Search className="h-4 w-4" /> Search records</Button>
+            {isAdmin && <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="icon" variant="outline" className="h-8 w-8" disabled={revokingSessions} aria-label="Session and sign out options" title="Session and sign out options">
+                  <Power className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuItem onSelect={() => void revokeSessions("others")}>
+                  <Power className="mr-2 h-4 w-4" /> Sign out everywhere except this device
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void revokeSessions("global")} className="text-destructive focus:text-destructive">
+                  <LogOut className="mr-2 h-4 w-4" /> Sign out everywhere
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>}
           </div>
         </header>
 
