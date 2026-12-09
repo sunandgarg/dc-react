@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { normalizeAdminUserEmail, normalizeAdminUserPhone, setAdminUserRole, setContentWriterPublish } from "../src/admin-users.mjs";
+import { normalizeAdminUserEmail, normalizeAdminUserPhone, setAdminUserRole, setContentWriterPublish, transferArticleWriter } from "../src/admin-users.mjs";
 
 test("administrator user edits normalize login identities", () => {
   assert.equal(normalizeAdminUserEmail("  Writer@Example.COM "), "writer@example.com");
@@ -73,4 +73,46 @@ test("writer publishing switch changes only publishing and never edit or delete"
   assert.equal(applied.data.can_publish, true);
   assert.equal(applied.data.can_edit, false);
   assert.equal(applied.data.can_delete, false);
+});
+
+test("article writer transfer moves ownership and role without changing public articles", async () => {
+  const changes = [];
+  const source = { id: "source", phone: "+918810323087", user_metadata: {} };
+  const tx = {
+    $queryRawUnsafe: async (sql) => sql.includes("app_auth_users") ? [source] : [{ user_id: source.id }],
+    user_roles: {
+      findMany: async () => [{ role: "article_writer" }], count: async () => 0,
+      create: async ({ data }) => changes.push(["grant", data.user_id, data.role]),
+      deleteMany: async ({ where }) => changes.push(["revoke", where.user_id]),
+    },
+    user_permissions: { count: async () => 0 },
+    app_auth_users: {
+      findUnique: async () => null,
+      create: async ({ data }) => { changes.push(["account", data.phone]); return data; },
+      update: async ({ where, data }) => changes.push(["sessions", where.id, Boolean(data.user_metadata._sessions_revoked_after)]),
+    },
+    profiles: { findFirst: async () => null, create: async ({ data }) => changes.push(["profile", data.display_name]) },
+    articles: { updateMany: async ({ where, data }) => { changes.push(["articles", where.created_by, data.created_by, where.site_scope]); return { count: 53 }; } },
+    app_auth_refresh_tokens: { updateMany: async ({ where }) => changes.push(["refresh", where.user_id]) },
+    system_logs: { create: async ({ data }) => changes.push(["audit", data.context.articles_moved]) },
+  };
+  const result = await transferArticleWriter({ $transaction: async (fn) => fn(tx) }, "admin", {
+    source_user_id: source.id, target_phone: "7404199128", target_name: "Abhishek Yadav",
+  });
+  assert.equal(result.articles_moved, 53);
+  assert.deepEqual(changes.map(([action]) => action), ["account", "profile", "articles", "grant", "revoke", "sessions", "refresh", "audit"]);
+  assert.deepEqual(changes.find(([action]) => action === "articles").slice(1, 2), ["source"]);
+  assert.ok(changes.some(([action, phone]) => action === "account" && phone === "+917404199128"));
+});
+
+test("article writer transfer rejects a target with existing privileges", async () => {
+  const tx = {
+    $queryRawUnsafe: async (sql) => sql.includes("app_auth_users") ? [{ id: "source", phone: "+918810323087" }] : [{ user_id: "source" }],
+    user_roles: { findMany: async () => [{ role: "article_writer" }], count: async () => 1 },
+    user_permissions: { count: async () => 0 },
+    app_auth_users: { findUnique: async () => ({ id: "other", phone: "+917404199128" }) },
+  };
+  await assert.rejects(transferArticleWriter({ $transaction: async (fn) => fn(tx) }, "admin", {
+    source_user_id: "source", target_phone: "7404199128", target_name: "Abhishek Yadav",
+  }), (error) => error?.code === "TARGET_ACCESS_EXISTS");
 });
