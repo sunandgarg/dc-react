@@ -99,6 +99,13 @@ function notifyAuth(event: string, session: BackendSession | null) {
   });
 }
 
+if (typeof window !== "undefined") window.addEventListener("storage", (event) => {
+  if (event.key !== SESSION_KEY) return;
+  memorySession = undefined;
+  const session = readStoredSession();
+  notifyAuth(session ? "TOKEN_REFRESHED" : "SIGNED_OUT", session);
+});
+
 function makeError(payload: any, response?: Response): ClientError {
   const message = payload?.message || payload?.error_description || payload?.msg || payload?.error || response?.statusText || "Request failed";
   const error = new Error(String(message)) as ClientError;
@@ -372,6 +379,32 @@ const auth = {
     saveSession(null);
     notifyAuth("SIGNED_OUT", null);
     return { error: null };
+  },
+  async revokeSessions(scope: "global" | "others") {
+    const session = await activeSession();
+    if (!session?.access_token || !session.refresh_token || session.impersonation) {
+      return { error: makeError({ message: "Sign in to your admin account first" }) };
+    }
+    try {
+      const response = await fetch(`${resolvedApiUrl}/auth/v1/sessions/revoke`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${session.access_token}`, "content-type": "application/json" },
+        body: JSON.stringify({ scope, refresh_token: session.refresh_token }),
+      });
+      const payload = await parseResponse(response);
+      if (!response.ok) return { error: makeError(payload, response) };
+      if (scope === "others") {
+        if (!isSession(payload)) return { error: makeError({ message: "Could not restore this device session" }) };
+        saveSession(payload);
+        notifyAuth("TOKEN_REFRESHED", payload);
+      } else {
+        saveSession(null);
+        notifyAuth("SIGNED_OUT", null);
+      }
+      return { error: null };
+    } catch (cause) {
+      return { error: cause instanceof Error ? cause : makeError({ message: String(cause) }) };
+    }
   },
   async startImpersonation(userId: string) {
     const original = await activeSession();

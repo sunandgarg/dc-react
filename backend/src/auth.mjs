@@ -144,8 +144,8 @@ function providerConfig(value) {
   return value;
 }
 
-async function revokeUserSessions(where) {
-  return prisma.$transaction(async (tx) => {
+async function revokeUserSessions(where, database = prisma) {
+  return database.$transaction(async (tx) => {
     const user = await tx.app_auth_users.findUnique({ where });
     if (!user) throw Object.assign(new Error("User not found"), { status: 404, code: "USER_NOT_FOUND" });
 
@@ -161,6 +161,38 @@ async function revokeUserSessions(where) {
     });
     return { user_id: user.id, revoked_refresh_tokens: revoked.count, revoked_after: revokedAfter };
   });
+}
+
+export async function revokeOwnSessions(request, database = prisma) {
+  const user = await userFromRequest(request, database);
+  if (!user || impersonationFromRequest(request)) throw Object.assign(new Error("Sign in to your admin account"), { status: 401, code: "ADMIN_SESSION_REQUIRED" });
+  const role = await database.user_roles.findFirst({ where: { user_id: user.id, role: "admin" } });
+  if (!role) throw Object.assign(new Error("Administrator access required"), { status: 403, code: "ADMIN_REQUIRED" });
+  const { scope, refresh_token: refreshToken } = await request.json().catch(() => ({}));
+  if (scope === "global") {
+    await revokeUserSessions({ id: user.id }, database);
+    return { status: 204, body: null };
+  }
+  if (scope !== "others" || typeof refreshToken !== "string" || !refreshToken) {
+    throw Object.assign(new Error("Choose a valid session action"), { status: 400, code: "INVALID_SESSION_ACTION" });
+  }
+  const session = await database.$transaction(async (tx) => {
+    const current = await tx.app_auth_refresh_tokens.findUnique({ where: { token_hash: digest(refreshToken) } });
+    if (!current || current.user_id !== user.id || current.revoked_at || current.expires_at <= new Date()) {
+      throw Object.assign(new Error("Current device session is no longer valid"), { status: 401, code: "INVALID_REFRESH_TOKEN" });
+    }
+    const revokedAfter = Math.floor(Date.now() / 1000);
+    const updated = await tx.app_auth_users.update({
+      where: { id: user.id },
+      data: { user_metadata: { ...providerConfig(user.user_metadata), _sessions_revoked_after: revokedAfter } },
+    });
+    await tx.app_auth_refresh_tokens.updateMany({
+      where: { user_id: user.id, revoked_at: null },
+      data: { revoked_at: new Date() },
+    });
+    return issueSession(updated, tx);
+  });
+  return { status: 200, body: session };
 }
 
 export async function revokeUserSessionsByPhone(value) {
@@ -408,6 +440,9 @@ export async function handleAuth(request) {
   }
   if (url.pathname === "/auth/v1/impersonate/stop" && request.method === "POST") {
     return { status: 200, body: await stopAdminImpersonation(request) };
+  }
+  if (url.pathname === "/auth/v1/sessions/revoke" && request.method === "POST") {
+    return revokeOwnSessions(request);
   }
   if (url.pathname === "/auth/v1/logout" && request.method === "POST") {
     const body = await request.json().catch(() => ({}));
