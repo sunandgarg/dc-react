@@ -183,6 +183,63 @@ export async function setAdminUserRole(database, actorUserId, input) {
   });
 }
 
+export async function transferArticleWriter(database, actorUserId, input) {
+  const sourceUserId = String(input.source_user_id || "").trim();
+  const phone = normalizeAdminUserPhone(input.target_phone);
+  const name = normalizeDisplayName(input.target_name);
+  if (!sourceUserId || !phone || !name) throw httpError(400, "INVALID_WRITER_TRANSFER", "Choose a writer, target mobile, and name");
+  if (sourceUserId === actorUserId) throw httpError(409, "CURRENT_ADMIN_PROTECTED", "You cannot transfer your own administrator access");
+
+  return database.$transaction(async (tx) => {
+    const { authUser: source } = await lockedTarget(tx, sourceUserId);
+    if (!source || source.phone === phone) throw httpError(409, "SAME_WRITER_ACCOUNT", "Choose a different mobile account");
+    const sourceRoles = await tx.user_roles.findMany({ where: { user_id: sourceUserId } });
+    const sourcePermissions = await tx.user_permissions.count({ where: { user_id: sourceUserId } });
+    if (sourceRoles.length !== 1 || sourceRoles[0].role !== "article_writer" || sourcePermissions) {
+      throw httpError(409, "SOURCE_ACCESS_CHANGED", "Source must have only the article writer role and no custom permissions");
+    }
+
+    let target = await tx.app_auth_users.findUnique({ where: { phone } });
+    if (target?.id === sourceUserId) throw httpError(409, "SAME_WRITER_ACCOUNT", "Choose a different mobile account");
+    if (target) {
+      const [roles, permissions] = await Promise.all([
+        tx.user_roles.count({ where: { user_id: target.id } }),
+        tx.user_permissions.count({ where: { user_id: target.id } }),
+      ]);
+      if (roles || permissions) throw httpError(409, "TARGET_ACCESS_EXISTS", "Target account already has access; review it before transferring");
+      target = await tx.app_auth_users.update({ where: { id: target.id }, data: {
+        user_metadata: { ...asMetadata(target.user_metadata), full_name: name, name },
+      } });
+    } else {
+      target = await tx.app_auth_users.create({ data: {
+        id: randomUUID(), phone, provider: "phone", user_metadata: { full_name: name, name },
+      } });
+    }
+
+    const profile = await tx.profiles.findFirst({ where: { user_id: target.id } });
+    if (profile) await tx.profiles.update({ where: { id: profile.id }, data: { display_name: name, phone } });
+    else await tx.profiles.create({ data: { id: target.id, user_id: target.id, display_name: name, phone } });
+
+    const moved = await tx.articles.updateMany({ where: { created_by: sourceUserId, site_scope: "dekhocampus" }, data: { created_by: target.id } });
+    await tx.user_roles.create({ data: { id: randomUUID(), user_id: target.id, role: "article_writer" } });
+    await tx.user_roles.deleteMany({ where: { user_id: sourceUserId, role: "article_writer" } });
+    const revokedAfter = Math.floor(Date.now() / 1000);
+    await tx.app_auth_users.update({ where: { id: sourceUserId }, data: {
+      user_metadata: { ...asMetadata(source.user_metadata), _sessions_revoked_after: revokedAfter },
+    } });
+    await tx.app_auth_refresh_tokens.updateMany({ where: { user_id: sourceUserId, revoked_at: null }, data: { revoked_at: new Date() } });
+    await tx.system_logs.create({ data: {
+      id: randomUUID(), function_name: "admin_users", level: "security", flow: "transfer_article_writer",
+      message: "Article writer access and article ownership transferred",
+      context: { actor_user_id: actorUserId, source_user_id: sourceUserId, target_user_id: target.id, articles_moved: moved.count },
+    } });
+    return { success: true, source_user_id: sourceUserId, target_user_id: target.id, articles_moved: moved.count };
+  }).catch((error) => {
+    if (error?.code === "P2002") throw httpError(409, "TARGET_IDENTITY_EXISTS", "Target mobile or profile already belongs to another account");
+    throw error;
+  });
+}
+
 export async function setContentWriterPublish(database, input) {
   const inviteId = String(input.invite_id || "").trim();
   if (!inviteId || typeof input.direct_publish !== "boolean") {
@@ -262,6 +319,7 @@ export async function handleAdminUsers(request, actorUserId, database = prisma) 
   const body = await request.json().catch(() => ({}));
   if (body.action === "update") return updateAdminUser(database, actorUserId, body);
   if (body.action === "set_role") return setAdminUserRole(database, actorUserId, body);
+  if (body.action === "transfer_article_writer") return transferArticleWriter(database, actorUserId, body);
   if (body.action === "set_writer_publish") return setContentWriterPublish(database, body);
   if (body.action === "revoke_writer") return revokeContentWriter(database, body);
   if (body.action === "delete") return deleteAdminUser(database, actorUserId, body);

@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Search, Loader2, Phone, Mail, MapPin, Calendar, Shield, X, Pencil, Trash2, LogIn, ExternalLink, Eye } from "lucide-react";
+import { Search, Loader2, Phone, Mail, MapPin, Calendar, Shield, X, Pencil, Trash2, LogIn, ExternalLink, Eye, ArrowRightLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { AppRole } from "@/lib/rbac";
@@ -34,6 +34,10 @@ export default function AdminUsers() {
   const [viewingUser, setViewingUser] = useState<any | null>(null);
   const [openingUser, setOpeningUser] = useState<any | null>(null);
   const [openingBusy, setOpeningBusy] = useState(false);
+  const [transferringUser, setTransferringUser] = useState<any | null>(null);
+  const [transferName, setTransferName] = useState("");
+  const [transferPhone, setTransferPhone] = useState("");
+  const [transferBusy, setTransferBusy] = useState(false);
   const qc = useQueryClient();
   const { isAdmin, user } = useAuth();
 
@@ -101,6 +105,25 @@ export default function AdminUsers() {
       toast.error(error?.message || "Could not update the role");
     } finally {
       setRoleBusy("");
+    }
+  };
+
+  const transferWriter = async () => {
+    if (!transferringUser) return;
+    setTransferBusy(true);
+    try {
+      const result = await invokeUserAdmin({
+        action: "transfer_article_writer", source_user_id: transferringUser.user_id,
+        target_phone: transferPhone, target_name: transferName,
+      });
+      toast.success(`Transferred article-only access and ${result.articles_moved} articles`);
+      setTransferringUser(null);
+      setTransferName(""); setTransferPhone("");
+      await qc.invalidateQueries({ queryKey: ["admin-users"] });
+    } catch (error: any) {
+      toast.error(error?.message || "Could not transfer article access");
+    } finally {
+      setTransferBusy(false);
     }
   };
 
@@ -280,6 +303,9 @@ export default function AdminUsers() {
                     </div>
                     {isAdmin && (
                       <div className="flex items-center gap-1 border-l border-border pl-2">
+                        {u.roles.includes("article_writer") && <Button type="button" size="icon" variant="outline" className="h-8 w-8" title="Transfer article-only access and owned articles" aria-label={`Transfer article access from ${u.display_name || u.phone || "user"}`} onClick={() => setTransferringUser(u)}>
+                          <ArrowRightLeft className="h-4 w-4" />
+                        </Button>}
                         <Button type="button" size="icon" variant="outline" className="h-8 w-8" title="Open this account for testing" aria-label={`Open account as ${u.display_name || u.phone || "user"}`} disabled={u.user_id === user?.id} onClick={() => setOpeningUser(u)}>
                           <LogIn className="h-4 w-4" />
                         </Button>
@@ -376,6 +402,25 @@ export default function AdminUsers() {
             <Button type="button" disabled={openingBusy} onClick={openAsUser}>
               {openingBusy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Open account
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(transferringUser)} onOpenChange={(open) => { if (!open && !transferBusy) setTransferringUser(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Transfer article writer access</DialogTitle>
+            <DialogDescription>Move all articles created by {transferringUser?.display_name || transferringUser?.phone || "this writer"} to the new account. Public bylines and article content stay as they are. The old account loses Articles access and its active sessions end.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-1">
+            <div className="space-y-1.5"><Label htmlFor="writer-transfer-name">New writer name</Label><Input id="writer-transfer-name" value={transferName} onChange={(event) => setTransferName(event.target.value)} autoComplete="off" /></div>
+            <div className="space-y-1.5"><Label htmlFor="writer-transfer-phone">New writer mobile</Label><Input id="writer-transfer-phone" inputMode="numeric" value={transferPhone} onChange={(event) => setTransferPhone(normalizeIndianMobile(event.target.value))} maxLength={10} autoComplete="off" /></div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setTransferringUser(null)} disabled={transferBusy}>Cancel</Button>
+            <Button type="button" onClick={transferWriter} disabled={transferBusy || !transferName.trim() || transferPhone.length !== 10}>
+              {transferBusy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Transfer access and articles
             </Button>
           </DialogFooter>
         </DialogContent>
