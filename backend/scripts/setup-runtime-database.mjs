@@ -34,6 +34,15 @@ run(process.execPath, ["scripts/apply-mysql-parity.mjs"]);
 // Run data cleanup explicitly; repeated full-table updates delay the serving database.
 // Fail the deploy before reloading the serving API if required setup cannot finish.
 try {
+  await appPrisma.$executeRawUnsafe(`CREATE TABLE IF NOT EXISTS \`internal_ad_events\` (
+    \`id\` CHAR(36) NOT NULL PRIMARY KEY,
+    \`ad_id\` CHAR(36) NOT NULL,
+    \`event_type\` VARCHAR(16) NOT NULL,
+    \`page_url\` VARCHAR(500) NOT NULL,
+    \`device\` VARCHAR(16) NOT NULL,
+    \`created_at\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    INDEX \`ix_internal_ad_events_time_ad\` (\`created_at\`, \`ad_id\`)
+  )`);
   await ensureContentReviewTable();
   await ensureArticleTranslationQueue(appPrisma);
 } finally {

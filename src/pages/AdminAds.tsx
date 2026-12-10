@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { AdminLayout } from "@/components/AdminLayout";
 import { decodeAdLocation, encodeAdLocation, useAllAds } from "@/hooks/useAds";
 import { backendClient } from "@/integrations/backend/client";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,7 +19,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import {
   Plus, Pencil, Trash2, X, ExternalLink, Copy, Search,
-  Megaphone, HelpCircle, Eye, Info, Timer, Radio, ArrowRight,
+  Megaphone, HelpCircle, Eye, MousePointerClick, Info, Timer, Radio, ArrowRight,
 } from "lucide-react";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { SearchableMultiSelect } from "@/components/SearchableMultiSelect";
@@ -157,6 +157,16 @@ function Hint({ children }: { children: React.ReactNode }) {
 
 export default function AdminAds() {
   const { data: ads, isLoading } = useAllAds();
+  const { data: metrics, isLoading: metricsLoading, error: metricsError } = useQuery({
+    queryKey: ["internal-ad-stats"],
+    queryFn: async (): Promise<{ since: string; by_ad: Record<string, { impressions: number; clicks: number }> }> => {
+      const { data, error } = await backendClient.functions.invoke("internal-ad-stats", { method: "GET" });
+      if (error) throw error;
+      return data;
+    },
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+  });
   const { data: locations } = useStatesAndCities();
   const { data: rotationValue = String(DEFAULT_ANNOUNCEMENT_ROTATION_SECONDS) } = useSiteIntegration("announcement_rotation_seconds");
   const queryClient = useQueryClient();
@@ -335,6 +345,10 @@ export default function AdminAds() {
     const matchTarget = filterTarget === "all" || ad.target_type === filterTarget || (filterTarget === "state" && ad.target_type === "city");
     return matchSearch && matchTarget;
   });
+  const totals = (ads ?? []).reduce((sum, ad) => ({
+    impressions: sum.impressions + (metrics?.by_ad[ad.id]?.impressions || 0),
+    clicks: sum.clicks + (metrics?.by_ad[ad.id]?.clicks || 0),
+  }), { impressions: 0, clicks: 0 });
 
   const whereText = () => {
     if (form.position === "header-menu") return form.target_type === "page"
@@ -416,6 +430,20 @@ export default function AdminAds() {
           </Button>
         </div>
       </div>
+
+      <section className="mb-6" aria-label="Internal ad performance">
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-base font-bold">Ad performance</h2>
+          <p className="text-xs text-muted-foreground">Last 30 days · Counts begin when tracking goes live</p>
+        </div>
+        {metricsError ? <p role="alert" className="rounded-xl border border-destructive/30 p-3 text-sm text-destructive">Could not load ad performance. Refresh this page to retry.</p> : (
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border bg-card p-4"><p className="flex items-center gap-2 text-sm text-muted-foreground"><Eye className="h-4 w-4" /> Impressions</p><p className="mt-1 text-2xl font-bold">{metricsLoading ? "…" : totals.impressions.toLocaleString()}</p></div>
+            <div className="rounded-xl border bg-card p-4"><p className="flex items-center gap-2 text-sm text-muted-foreground"><MousePointerClick className="h-4 w-4" /> Clicks</p><p className="mt-1 text-2xl font-bold">{metricsLoading ? "…" : totals.clicks.toLocaleString()}</p></div>
+            <div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Click rate</p><p className="mt-1 text-2xl font-bold">{metricsLoading ? "…" : totals.impressions ? `${(totals.clicks / totals.impressions * 100).toFixed(1)}%` : "N/A"}</p></div>
+          </div>
+        )}
+      </section>
 
       {/* ── Quick Guide ─────────────────────────────────────── */}
       {showGuide && <QuickGuide onClose={() => setShowGuide(false)} />}
@@ -692,6 +720,9 @@ export default function AdminAds() {
                     <span className="text-muted-foreground">• Priority {ad.priority}</span>
                     {(ad.start_date || ad.end_date) && <span className="text-muted-foreground">• Scheduled</span>}
                   </div>
+                  {!metricsError && <p className="mt-2 text-xs text-muted-foreground">
+                    {metricsLoading ? "Loading performance…" : `${(metrics?.by_ad[ad.id]?.impressions || 0).toLocaleString()} impressions · ${(metrics?.by_ad[ad.id]?.clicks || 0).toLocaleString()} clicks`}
+                  </p>}
                 </div>
 
                 {/* Actions */}

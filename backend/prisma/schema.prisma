@@ -118,6 +118,18 @@ model ad_analytics_events {
   @@map("ad_analytics_events")
 }
 
+model internal_ad_events {
+  id         String   @id @default(uuid()) @db.Char(36)
+  ad_id      String   @db.Char(36)
+  event_type String   @db.VarChar(16)
+  page_url   String   @db.VarChar(500)
+  device     String   @db.VarChar(16)
+  created_at DateTime @default(now()) @db.DateTime(3)
+
+  @@index([created_at, ad_id], map: "ix_internal_ad_events_time_ad")
+  @@map("internal_ad_events")
+}
+
 model ad_scripts {
   id         String    @id @default(uuid()) @db.Char(36)
   name       String    @db.LongText

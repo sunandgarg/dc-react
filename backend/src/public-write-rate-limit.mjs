@@ -9,6 +9,7 @@ const TABLE_UNITS_PER_MINUTE = new Map([
   ["intent_visitors", 120],
   ["cta_events", 180],
   ["ad_analytics_events", 180],
+  ["internal_ad_events", 180],
   ["url_clicks", 180],
   ["user_consent", 30],
   ["college_applications", 20],
