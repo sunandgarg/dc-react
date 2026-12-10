@@ -3,6 +3,7 @@ import { handleRest, handleRpc } from "./rest.mjs";
 import { articleTranslationQueueStatus } from "./article-translation-queue.mjs";
 import { prisma } from "./db.mjs";
 import { auditImpersonatedWrite, handleAuth, resolveNativeIdentity, sendPhoneOtp, verifyPhoneOtp, verifyLeadOtpProof, verifyStudyBundleProof } from "./auth.mjs";
+import { internalAdStats, recordInternalAdEvent } from "./internal-ad-stats.mjs";
 import { JEE_PAPERS_ZIP_PATH, UCEED_PAPERS_ZIP_PATH, signStorageDownload, handleStorage } from "./storage.mjs";
 import { enqueueLeadAutomation, wakeLeadOutboxWorker } from "./lead-outbox.mjs";
 import { dispatchLead, previewLeadAutomation } from "./lead-automation.mjs";
@@ -892,6 +893,16 @@ export async function handleRequest(request) {
     }
     const functionMatch = url.pathname.match(/^\/v1\/functions\/([A-Za-z0-9_-]+)$/);
     if (functionMatch) {
+      if (functionMatch[1] === "internal-ad-event") {
+        if (request.method !== "POST") throw new HttpError(405, "METHOD_NOT_ALLOWED", "Use POST to record an ad event");
+        await recordInternalAdEvent(await readRateLimitedPublicJson(request, "internal_ad_events", 1024));
+        return json(204, null, requestId, request);
+      }
+      if (functionMatch[1] === "internal-ad-stats" && request.method === "GET") {
+        const identity = await resolveIdentity(request);
+        if (!identity || !(await isAdmin(identity.id))) throw new HttpError(403, "ADMIN_REQUIRED", "Administrator access is required");
+        return json(200, await internalAdStats(), requestId, request, { "cache-control": "private, no-store" });
+      }
       if (functionMatch[1] === "ai-counselor") {
         if (request.method !== "POST") throw new HttpError(405, "METHOD_NOT_ALLOWED", "Use POST for Diya AI");
         const input = await readRateLimitedPublicJson(request, "ai-counselor", 32 * 1024);

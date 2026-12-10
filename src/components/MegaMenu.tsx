@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "framer-motion";
 import { backendClient } from "@/integrations/backend/client";
 import { useAds } from "@/hooks/useAds";
+import { useInternalAdTracking } from "@/hooks/useInternalAdTracking";
 import { buildHeaderNavigation, type HeaderCatalog, type HeaderLink, type HeaderSection } from "@/lib/headerNavigation";
 import diyaLogo from "@/assets/diya-ai-logo-small.webp";
 
@@ -42,24 +43,25 @@ function NavigationLink({ item, onNavigate, className, arrow = false }: { item: 
   return <Link to={item.href} className={className} onClick={onNavigate}>{content}</Link>;
 }
 
-export function HeaderPromotionCard({ title, subtitle, image, cta, href, onNavigate = () => {}, sponsored = false }: {
-  title: string; subtitle?: string | null; image?: string | null; cta: string; href: string; onNavigate?: () => void; sponsored?: boolean;
+export function HeaderPromotionCard({ title, subtitle, image, cta, href, onNavigate = () => {}, sponsored = false, adId }: {
+  title: string; subtitle?: string | null; image?: string | null; cta: string; href: string; onNavigate?: () => void; sponsored?: boolean; adId?: string;
 }) {
-  return <aside className="relative flex min-h-64 flex-col overflow-hidden rounded-2xl bg-[#fbefdf] px-6 pb-6 pt-12" aria-label="Featured in this menu">
+  const { trackRef, trackClick } = useInternalAdTracking(adId);
+  return <aside ref={trackRef} className="relative flex min-h-64 flex-col overflow-hidden rounded-2xl bg-[#fbefdf] px-6 pb-6 pt-12" aria-label="Featured in this menu">
     <p className="absolute left-6 top-0 rounded-b-lg bg-[#aa4314] px-7 py-1 text-[11px] font-semibold uppercase tracking-wider text-white">{sponsored ? "Sponsored" : "Explore"}</p>
     {image && <img src={image} alt="" className="mb-3 h-14 w-full object-contain object-left" onError={(event) => { event.currentTarget.hidden = true; }} />}
     <p className="text-[22px] font-bold leading-tight text-[#a84416]">{title}</p>
     {subtitle && <p className="mt-3 text-sm leading-snug text-slate-700">{subtitle}</p>}
     <div className="pt-5">
       {href === "#ask-diya" ? <NavigationLink item={{ label: cta, href }} arrow onNavigate={onNavigate} className="inline-flex items-center gap-5 rounded-xl border border-primary bg-white px-4 py-3 text-left text-sm font-semibold text-primary transition-colors hover:bg-blue-50 focus-visible:outline-primary" />
-        : <Link to={href} onClick={onNavigate} className="inline-flex items-center gap-5 rounded-xl border border-primary bg-white px-4 py-3 text-sm font-semibold text-primary transition-colors hover:bg-blue-50 focus-visible:outline-primary">{cta}<ChevronRight className="h-5 w-5" aria-hidden="true" /></Link>}
+        : <Link to={href} onClick={() => { trackClick(); onNavigate(); }} className="inline-flex items-center gap-5 rounded-xl border border-primary bg-white px-4 py-3 text-sm font-semibold text-primary transition-colors hover:bg-blue-50 focus-visible:outline-primary">{cta}<ChevronRight className="h-5 w-5" aria-hidden="true" /></Link>}
     </div>
   </aside>;
 }
 
 function MenuPromotion({ section, onNavigate }: { section: string; onNavigate: () => void }) {
   const { data: ad } = useAds({ position: "header-menu", page: section });
-  return ad ? <HeaderPromotionCard title={ad.title} subtitle={ad.subtitle} image={ad.image_url} cta={ad.cta_text || "Explore"} href={ad.link_url} sponsored onNavigate={onNavigate} />
+  return ad ? <HeaderPromotionCard title={ad.title} subtitle={ad.subtitle} image={ad.image_url} cta={ad.cta_text || "Explore"} href={ad.link_url} adId={ad.id} sponsored onNavigate={onNavigate} />
     : <HeaderPromotionCard title="Your next step, made clearer." subtitle="Ask Diya AI about colleges, courses, fees and admissions. Start with the question on your mind." image={diyaLogo} cta="Ask Diya AI" href="#ask-diya" onNavigate={onNavigate} />;
 }
 

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as R
 import { Link, useLocation } from "react-router-dom";
 import { getInternalAdContext } from "@/components/GlobalInternalAds";
 import { useMatchingAds } from "@/hooks/useAds";
+import { useInternalAdTracking } from "@/hooks/useInternalAdTracking";
 import { useSiteIntegration } from "@/hooks/useSiteIntegration";
 import {
   circularAnnouncementIndex,
@@ -34,6 +35,7 @@ export function AnnouncementBar() {
   const [paused, setPaused] = useState(false);
   const [manualHold, setManualHold] = useState(false);
   const [timerRevision, setTimerRevision] = useState(0);
+  const { trackRef, trackClick } = useInternalAdTracking(ads[activeIndex]?.id || ads[0]?.id, context.isPublic);
   const draggedRef = useRef(false);
   const touchHandledRef = useRef(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -182,6 +184,7 @@ export function AnnouncementBar() {
   );
   return (
     <section
+      ref={trackRef}
       className="relative z-[72] h-11 min-h-11 border-b border-neutral-800 bg-black text-white"
       aria-label="Featured announcements"
       onMouseEnter={() => setPaused(true)}
@@ -190,7 +193,7 @@ export function AnnouncementBar() {
       onBlurCapture={() => setPaused(false)}
     >
       {external ? (
-        <a href={activeAd.link_url} data-no-lead-gate target="_blank" rel="noopener noreferrer" {...swipeHandlers} className="block h-11 min-h-11 w-full cursor-grab touch-pan-y select-none active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-400" aria-label={`Open ${activeAd.title}`}>
+        <a href={activeAd.link_url} data-no-lead-gate target="_blank" rel="noopener noreferrer" {...swipeHandlers} onClick={() => { if (!draggedRef.current) trackClick(); }} className="block h-11 min-h-11 w-full cursor-grab touch-pan-y select-none active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-400" aria-label={`Open ${activeAd.title}`}>
           <div className="container flex h-11 min-h-11 items-center px-3 py-1">
             <div className="min-w-0 flex-1 overflow-hidden text-center" aria-live="polite" aria-roledescription="carousel">
               <AnimatePresence mode="wait" initial={false}>{announcementContent}</AnimatePresence>
@@ -198,7 +201,7 @@ export function AnnouncementBar() {
           </div>
         </a>
       ) : (
-        <Link to={internalHref} {...swipeHandlers} className="block h-11 min-h-11 w-full cursor-grab touch-pan-y select-none active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-400" aria-label={`Open ${activeAd.title}`}>
+        <Link to={internalHref} {...swipeHandlers} onClick={() => { if (!draggedRef.current) trackClick(); }} className="block h-11 min-h-11 w-full cursor-grab touch-pan-y select-none active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-400" aria-label={`Open ${activeAd.title}`}>
           <div className="container flex h-11 min-h-11 items-center px-3 py-1">
             <div className="min-w-0 flex-1 overflow-hidden text-center" aria-live="polite" aria-roledescription="carousel">
               <AnimatePresence mode="wait" initial={false}>{announcementContent}</AnimatePresence>

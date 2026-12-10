@@ -1,7 +1,8 @@
 import { motion } from "framer-motion";
 import { ExternalLink, X } from "lucide-react";
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { useAds } from "@/hooks/useAds";
+import { useInternalAdTracking } from "@/hooks/useInternalAdTracking";
 import { resolveDirectoryMediaUrl } from "@/lib/directorySearch";
 
 interface DynamicAdBannerProps {
@@ -25,8 +26,16 @@ export function DynamicAdBanner({
 }: DynamicAdBannerProps) {
   const [isVisible, setIsVisible] = useState(true);
   const { data: ad } = useAds({ page, itemSlug, state, city, variant, position });
+  const { trackRef, trackClick } = useInternalAdTracking(ad?.id, isVisible);
 
   if (!isVisible || !ad) return null;
+
+  const trackingProps = {
+    ref: trackRef,
+    onClickCapture: (event: MouseEvent<HTMLElement>) => {
+      if (event.target instanceof Element && event.target.closest("a[href]")) trackClick();
+    },
+  };
 
   const { title, subtitle, cta_text, link_url, bg_gradient, image_url } = ad;
   const effectiveVariant = (variant || ad.variant || "horizontal") as NonNullable<DynamicAdBannerProps["variant"]>;
@@ -40,6 +49,7 @@ export function DynamicAdBanner({
     const isAmity = featuredUniversity === "amity";
     return (
       <motion.a
+        {...trackingProps}
         href={featuredUrl}
         data-no-lead-gate
         target="_blank"
@@ -70,6 +80,7 @@ export function DynamicAdBanner({
   if (effectiveVariant === "horizontal" && isSpotlight && image_url) {
     return (
       <motion.a
+        {...trackingProps}
         href={link_url}
         data-no-lead-gate
         initial={{ opacity: 0, y: 8 }}
@@ -97,6 +108,7 @@ export function DynamicAdBanner({
   if (effectiveVariant === "leaderboard") {
     return (
       <motion.div
+        {...trackingProps}
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         data-ad-position={position}
@@ -130,6 +142,7 @@ export function DynamicAdBanner({
   if (effectiveVariant === "horizontal") {
     return (
       <motion.div
+        {...trackingProps}
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
@@ -157,6 +170,7 @@ export function DynamicAdBanner({
   if (effectiveVariant === "vertical") {
     return (
       <motion.div
+        {...trackingProps}
         initial={{ opacity: 0, x: 20 }}
         whileInView={{ opacity: 1, x: 0 }}
         viewport={{ once: true }}
@@ -181,6 +195,7 @@ export function DynamicAdBanner({
   // Square
   return (
     <motion.div
+      {...trackingProps}
       initial={{ opacity: 0, scale: 0.95 }}
       whileInView={{ opacity: 1, scale: 1 }}
       viewport={{ once: true }}
