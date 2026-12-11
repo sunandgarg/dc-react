@@ -19,7 +19,7 @@ describe("Cloudflare serving failure classification", () => {
     expect(response.headers.get("location")).toBe("https://dekhocampus.com/news/amity-noida-btech-ai-data-science-2027-eligibility");
   });
   it("routes only indexable document families through the Worker", () => {
-    expect(routeConfig.include).toEqual(["/api/blog-agent-cron", "/sitemap.xml", "/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-files/*", "/news-sitemap.xml", "/news/*", "/colleges/*", "/courses/*", "/exams/*", "/lpu", "/lpu/"]);
+    expect(routeConfig.include).toEqual(["/api/blog-agent-cron", "/sitemap.xml", "/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-files/*", "/news-sitemap.xml", "/news/*", "/colleges/*", "/courses/*", "/exams/*", "/lpu", "/lpu/", "/cucet", "/cucet/", "/cucet-data/*"]);
     expect(readFileSync("public/_redirects", "utf8")).not.toContain("/* /index.html 200");
     expect(readFileSync("public/_headers", "utf8")).toMatch(/\/news\/\*\s+Cache-Control: no-cache, no-store, must-revalidate/);
     expect(routeConfig.exclude).toEqual([]);
@@ -32,6 +32,26 @@ describe("Cloudflare serving failure classification", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-cache, no-store, must-revalidate");
     expect(await response.text()).toContain("https://aws-origin.dekhocampus.com/storage/v1/object/public/ad-images/lpu/lp-resources/css/lp-style.css");
+  });
+  it("serves the standalone CUCET page at /cucet", async () => {
+    const landingHtml = readFileSync("public/cucet/index.html", "utf8");
+    const assetFetch = vi.fn(async (_request: Request) => new Response(landingHtml, { headers: { "content-type": "text/html" } }));
+    const response = await worker.fetch(new Request("https://dekhocampus.com/cucet"), { ASSETS: { fetch: assetFetch } }, context);
+    expect(new URL(assetFetch.mock.calls[0][0].url).pathname).toBe("/cucet/index.html");
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("CUCET Application Form <span>2027</span>");
+  });
+  it("only proxies the CUCET program finder methods", async () => {
+    const upstream = vi.spyOn(globalThis, "fetch").mockResolvedValue(rowsResponse({ d: "<option>Engineering</option>" }));
+    const request = new Request("https://dekhocampus.com/cucet-data/DisplayStreams", { method: "POST", body: "{Type:'',Campus:'CU'}" });
+    const response = await worker.fetch(request, env, context);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ d: "<option>Engineering</option>" });
+    expect(String(upstream.mock.calls[0][0])).toBe("https://cucet.cuchd.in/index.aspx/DisplayStreams");
+    expect(upstream.mock.calls[0][1]?.body).toBe("{Type:'',Campus:'CU'}");
+    expect((await serve("/cucet-data/Unknown")).status).toBe(404);
+    expect((await serve("/cucet-data/DisplayPrograms")).status).toBe(405);
+    expect(upstream).toHaveBeenCalledOnce();
   });
   it("recovers valid document routes when Pages has a static 404 fallback", async () => {
     const fallback = shellHtml;
