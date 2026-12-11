@@ -59,6 +59,7 @@ describe.each(["card", "banner", "sidebar", "inline", "article-sidebar"] as cons
     render(<LeadCaptureForm variant={variant} brandLogoUrl="https://example.com/college-logo.png" brandName="Example College" />);
     const logo = screen.getByRole("img", { name: "Example College logo" });
     expect(logo).toHaveAttribute("src", "https://example.com/college-logo.png");
+    expect(logo).not.toHaveClass("bg-white");
     fireEvent.error(logo);
     expect(screen.getByRole("img", { name: "DekhoCampus logo" })).toHaveAttribute("src", expect.stringContaining("dc-lead-logo"));
   });

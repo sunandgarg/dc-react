@@ -216,10 +216,10 @@ export function ImageUploadField({
                   key={it.name}
                   type="button"
                   onClick={() => { onChange(it.url); toast.success("Selected"); }}
-                  className={`relative aspect-square rounded-md overflow-hidden border ${value === it.url ? "border-primary ring-2 ring-primary" : "border-border hover:border-primary/50"}`}
+                  className={`media-transparency-preview relative aspect-square rounded-md overflow-hidden border ${value === it.url ? "border-primary ring-2 ring-primary" : "border-border hover:border-primary/50"}`}
                   title={it.name}
                 >
-                  <img src={it.url} alt="" className="w-full h-full object-cover" loading="lazy" />
+                  <img src={it.url} alt="" className="w-full h-full object-contain" loading="lazy" />
                 </button>
               ))}
             </div>
@@ -228,7 +228,7 @@ export function ImageUploadField({
       )}
       {value && (
         <div className="mt-2 flex items-center gap-2 p-2 bg-muted/40 rounded-lg">
-          <img src={value} alt="" className="w-10 h-10 rounded bg-white object-contain p-0.5" />
+          <img src={value} alt="" className="media-transparency-preview w-10 h-10 rounded object-contain p-0.5" />
           <span className="text-xs text-muted-foreground truncate flex-1">{value}</span>
           <Button type="button" size="sm" variant="ghost" onClick={copyUrl} className="h-7 w-7 p-0" title="Copy public image link">
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}

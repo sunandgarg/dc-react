@@ -19,7 +19,7 @@ function GuideForm({ guide, slug, id, heading }: { guide: Guide; slug: keyof typ
     <div className="mx-auto max-w-xl [&>div>div:first-child>div]:w-full [&>div>div:first-child>div]:flex-col [&>div>div:first-child>div]:text-center">
       <h2 className="font-bold text-blue-950">{heading}</h2>
       <p className="mb-4 mt-2 text-sm leading-6 text-slate-700">Get {guide.name} updates and help understanding the official process. This DekhoCampus form does not submit an exam application.</p>
-      <LeadCaptureForm variant="card" title="DekhoCampus guidance" subtitle="" brandLogoUrl={guide.logo} brandName={guide.issuer} brandLogoClassName={slug === "jee-advanced-2027" ? "h-16 w-16 shrink-0 rounded-full bg-[#c8102e] p-1.5 object-contain" : "h-14 w-40 shrink-0 rounded-lg bg-white object-contain"} source={`ad_${slug.replaceAll("-", "_")}`} interestedExamSlug={guide.examSlug} fixedCourse={guide.course} requireLocation simple contactOnly />
+      <LeadCaptureForm variant="card" title="DekhoCampus guidance" subtitle="" brandLogoUrl={guide.logo} brandName={guide.issuer} brandLogoClassName={slug === "jee-advanced-2027" ? "h-16 w-16 shrink-0 rounded-full bg-[#c8102e] p-1.5 object-contain" : "h-14 w-40 shrink-0 rounded-lg bg-transparent object-contain"} source={`ad_${slug.replaceAll("-", "_")}`} interestedExamSlug={guide.examSlug} fixedCourse={guide.course} requireLocation simple contactOnly />
     </div>
   </section>;
 }

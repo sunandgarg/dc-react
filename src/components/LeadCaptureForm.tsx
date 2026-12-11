@@ -385,7 +385,7 @@ export function LeadCaptureForm({
         )}
         <div className={`${isCatKit ? "px-5 pt-5" : ""} flex items-center justify-between mb-4`}>
           <div className="flex items-center gap-3">
-            <FormBrandLogo url={brandLogoUrl} name={brandName} className={brandLogoClassName || "w-10 h-10 shrink-0 rounded-lg bg-white object-contain"} />
+            <FormBrandLogo url={brandLogoUrl} name={brandName} className={brandLogoClassName || "w-10 h-10 shrink-0 rounded-lg bg-transparent object-contain"} />
             <div>
               <h3 className="text-sm font-bold text-foreground">{title}</h3>
               {simple ? (
@@ -431,7 +431,7 @@ export function LeadCaptureForm({
       >
         <div className="flex flex-col items-center gap-5 md:gap-6">
           <div className="text-center max-w-2xl flex flex-col items-center">
-            <FormBrandLogo url={brandLogoUrl} name={brandName} className="mb-3 h-12 w-12 rounded-lg bg-white p-1 object-contain" />
+            <FormBrandLogo url={brandLogoUrl} name={brandName} className="mb-3 h-12 w-12 rounded-lg bg-transparent p-1 object-contain" />
             <h3 className="text-xl md:text-3xl font-bold text-primary-foreground mb-2 leading-tight">{title}</h3>
             <IITAlumniBadge />
             <p className="text-primary-foreground/90 text-sm md:text-base mt-2">{subtitle}</p>
@@ -455,7 +455,7 @@ export function LeadCaptureForm({
         className="bg-card rounded-2xl border border-border p-4"
       >
         <div className="text-center mb-3">
-          <FormBrandLogo url={brandLogoUrl} name={brandName} className="w-11 h-11 rounded-lg bg-white p-1 object-contain mx-auto mb-2" />
+          <FormBrandLogo url={brandLogoUrl} name={brandName} className="w-11 h-11 rounded-lg bg-transparent p-1 object-contain mx-auto mb-2" />
           <h4 className="font-bold text-foreground text-sm">{title}</h4>
           <IITAlumniBadge className="mt-1.5" />
         </div>
@@ -506,7 +506,7 @@ export function LeadCaptureForm({
           <p className="text-sm font-medium text-foreground">{title}</p>
           <IITAlumniBadge className="mt-1" />
         </div>
-        <FormBrandLogo url={brandLogoUrl} name={brandName} className="h-8 w-8 shrink-0 rounded-md bg-white object-contain" />
+        <FormBrandLogo url={brandLogoUrl} name={brandName} className="h-8 w-8 shrink-0 rounded-md bg-transparent object-contain" />
       </div>
       <form onSubmit={handleSubmit} className="space-y-2">
         {renderTwoStepFields({ compact: true })}

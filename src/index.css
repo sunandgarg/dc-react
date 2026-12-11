@@ -118,6 +118,13 @@
 }
 
 @layer components {
+  /* Preview-only grid reveals alpha without modifying the stored image. */
+  .media-transparency-preview {
+    background-color: #fff;
+    background-image: conic-gradient(#e2e8f0 25%, transparent 0 50%, #e2e8f0 0 75%, transparent 0);
+    background-size: 16px 16px;
+  }
+
   /*
    * Shared safe-area treatment for institutional marks.
    * Logos must never be cropped like photography: keep the complete artwork
@@ -129,7 +136,7 @@
     box-sizing: border-box;
     /* Percentage padding is based on the containing block, not the logo box. */
     padding: var(--entity-logo-padding, 0.375rem) !important;
-    background: #fff;
+    background: transparent;
     transform: none !important;
   }
 }
