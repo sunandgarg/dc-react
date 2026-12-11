@@ -373,6 +373,10 @@ export default {
     }
     let response;
     try {
+      if (url.pathname === "/lpu" || url.pathname === "/lpu/") {
+        response = withSecurityHeaders(await env.ASSETS.fetch(new Request(new URL("/lpu/index.html", url))));
+        return request.method === "HEAD" ? new Response(null, { status: response.status, headers: response.headers }) : response;
+      }
       const assetRequest = request.method === "HEAD" ? new Request(request.url, { method: "GET", headers: request.headers }) : request;
       response = isApiRequest(url.pathname)
         ? withSecurityHeaders(await proxyToApiWithCache(request, context))
