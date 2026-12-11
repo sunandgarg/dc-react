@@ -1628,10 +1628,13 @@
         button.textContent = 'Saving your details…';
         status.hidden = true;
         var consentText = 'I agree to DekhoCampus contacting me about LPU admissions. My enquiry is saved with DekhoCampus; I will complete my application on LPU\'s official site.';
+        var controller = new AbortController();
+        var timeout = setTimeout(function () { controller.abort(); }, 15000);
         try {
           var response = await fetch('https://aws-origin.dekhocampus.com/v1/functions/save-lead', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
             body: JSON.stringify({
               phase: 'complete',
               name: String(values.get('name') || '').trim(),
@@ -1664,6 +1667,8 @@
           status.appendChild(officialLink);
           status.appendChild(document.createTextNode('.'));
           status.hidden = false;
+        } finally {
+          clearTimeout(timeout);
         }
       });
     </script>
