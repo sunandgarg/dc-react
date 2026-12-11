@@ -31,11 +31,26 @@
     <link rel="icon" type="image/png" href="https://aws-origin.dekhocampus.com/storage/v1/object/public/ad-images/lpu/lp-resources/img/lpu-logo/favicon.png">
     <link rel="preload" as="font" type="font/woff2" crossorigin href="https://aws-origin.dekhocampus.com/storage/v1/object/public/ad-images/lpu/lp-resources/fonts/pjs-latin.woff2">
     <link rel="stylesheet" href="https://aws-origin.dekhocampus.com/storage/v1/object/public/ad-images/lpu/lp-resources/css/lp-style.css?v=1796711927">
-    <link rel="preconnect" href="https://lpuwidgets.nopaperforms.com">
-    <link rel="preconnect" href="https://lpucdn.npfs.co" crossorigin>
-    <!-- Start the form widget download during HTML parse. preconnect alone only warms
-         DNS+TLS; the fetch still waited for jQuery -> initNPF -> npfscript(). -->
-    <link rel="preload" as="script" href="https://lpuwidgets.nopaperforms.com/emwgts.js">
+    <style>
+      .lp-brand .dc-lpu-form { color: #fff; padding: 0 16px; font: 13px/1.4 Arial, sans-serif; }
+      .lp-brand .dc-lpu-form h2 { color: #fff; font: 700 16px/1.35 Arial, sans-serif; margin: 2px 0 12px; }
+      .lp-brand .dc-lpu-form input:not([type="checkbox"]),
+      .lp-brand .dc-lpu-form select { display: block; width: 100%; height: 35px; margin: 0 0 11px; padding: 0 9px; border: 1px solid #e3e3e3; border-radius: 8px; background: #fff; color: #242424; font: 13px Arial, sans-serif; box-sizing: border-box; }
+      .lp-brand .dc-lpu-form input::placeholder { color: #4a4a4a; opacity: 1; }
+      .lp-brand .dc-lpu-form select:invalid { color: #4a4a4a; }
+      .lp-brand .dc-lpu-phone { display: flex; align-items: center; height: 35px; margin-bottom: 11px; border-radius: 8px; background: #fff; overflow: hidden; }
+      .lp-brand .dc-lpu-phone span { padding: 0 8px; color: #242424; border-right: 1px solid #ddd; }
+      .lp-brand .dc-lpu-phone input { flex: 1; min-width: 0; margin: 0 !important; border: 0 !important; border-radius: 0 !important; }
+      .lp-brand .dc-lpu-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .lp-brand .dc-lpu-consent { display: flex; gap: 7px; align-items: flex-start; margin: 2px 0 10px; color: #fff; font: 11px/1.35 Arial, sans-serif; }
+      .lp-brand .dc-lpu-consent input { margin-top: 2px; flex: none; }
+      .lp-brand .dc-lpu-consent a { color: #fff; text-decoration: underline; }
+      .lp-brand .dc-lpu-form button { display: block; width: 100%; min-height: 39px; border: 0; border-radius: 6px; background: #f68b1f; color: #fff; font: 700 15px Arial, sans-serif; cursor: pointer; }
+      .lp-brand .dc-lpu-form button:disabled { opacity: .7; cursor: wait; }
+      .lp-brand .dc-lpu-form [role="status"] { margin: 8px 0 0; font-size: 12px; }
+      .lp-brand .dc-lpu-form [role="status"] a { color: #fff; text-decoration: underline; }
+      @media (max-width: 600px) { .lp-brand .brand .npf-form { width: 100%; max-width: none; } .lp-brand .dc-lpu-form { padding: 0 10px; } }
+    </style>
     <link rel="dns-prefetch" href="https://webapi.lpu.in">
     <link rel="dns-prefetch" href="https://websiteapi.lpu.in">
     <script type="application/ld+json" async>
@@ -776,12 +791,19 @@
                     </div>
                     <div class="slider-right" style="z-index:99;">
                         <div class="npf-form" id="applyForm">
-                            <div class="npf_wgts brand" data-height="auto" data-w="550"></div>
-                            <input type="hidden" id="captcha" value="397ee51f57d2d79d8450de3bc8f03ea4" />
-                            <input type="hidden" id="otpcode" value="7e9aba341d31648ec906511593099e60" />
-                            <input type="hidden" id="netcorecode" value="57cb321ab11e2a3dd7491b472ddb1125" />
-                            <input type="hidden" id="postgraduatecode" value="b152fe18e02195f9f254ee76b362be4a" />
-                            <input type="hidden" id="graduationcode" value="70dcd018e83c3d0da6f478185a0a9842" />
+                            <form class="dc-lpu-form" id="dcLpuLeadForm" aria-label="LPU admission enquiry">
+                                <h2>Applications Open for 2027 - Apply Today.</h2>
+                                <input name="name" type="text" placeholder="Student Name *" aria-label="Student Name" autocomplete="name" maxlength="250" required>
+                                <input name="email" type="email" placeholder="Student Email *" aria-label="Student Email" autocomplete="email" maxlength="320" required>
+                                <div class="dc-lpu-phone"><span>+91</span><input name="phone" type="tel" placeholder="Student Mobile Number *" aria-label="Student Mobile Number" autocomplete="tel-national" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" required></div>
+                                <select name="state" aria-label="State" required><option value="" selected disabled>State *</option><option>Andaman and Nicobar Islands</option><option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chandigarh</option><option>Chhattisgarh</option><option>Dadra and Nagar Haveli and Daman and Diu</option><option>Delhi</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jammu and Kashmir</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Ladakh</option><option>Lakshadweep</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Puducherry</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option></select>
+                                <select name="qualification" aria-label="Qualification" required><option value="" selected disabled>Qualification *</option><option>10th</option><option>12th</option><option>Diploma or Certificate</option><option>Graduation</option><option>Post Graduation</option></select>
+                                <div class="dc-lpu-two"><select name="discipline" aria-label="Preferred Discipline" required><option value="" selected disabled>Preferred Discipline *</option><option>Engineering</option><option>Management</option><option>Computer Applications</option><option>Design</option><option>Law</option><option>Commerce</option><option>Sciences</option><option>Health Sciences</option><option>Arts and Humanities</option><option>Hospitality</option><option>Agriculture</option><option>Other</option></select><input name="programme" type="text" placeholder="Select Programme *" aria-label="Preferred Programme" list="dcLpuProgrammes" maxlength="120" required></div>
+                                <datalist id="dcLpuProgrammes"><option value="B.Tech"><option value="BBA"><option value="MBA"><option value="BCA"><option value="MCA"><option value="B.Com"><option value="B.Des"><option value="LLB"><option value="B.Sc"><option value="M.Sc"><option value="BA"><option value="B.Arch"><option value="B.Pharm"></datalist>
+                                <label class="dc-lpu-consent"><input name="consent" type="checkbox" required><span>I agree to DekhoCampus contacting me about LPU admissions. My enquiry is saved with DekhoCampus; I will complete my application on LPU's official site. <a href="/legal/privacy-policy" target="_blank" rel="noopener">Privacy policy</a>.</span></label>
+                                <button type="submit">Continue to LPU application →</button>
+                                <p role="status" aria-live="polite" hidden></p>
+                            </form>
                         </div>
                     </div>
                 </div>
@@ -1588,6 +1610,63 @@
          requested on load instead of after load + a timer. -->
     <script src="https://aws-origin.dekhocampus.com/storage/v1/object/public/ad-images/lpu/lp-resources/js/jquery-3.7.1.min.js?v=1796712113" defer></script>
     <script src="https://aws-origin.dekhocampus.com/storage/v1/object/public/ad-images/lpu/lp-resources/js/landing-pages.js?v=1796712113" defer></script>
+    <script>
+      document.getElementById('dcLpuLeadForm').addEventListener('submit', async function (event) {
+        event.preventDefault();
+        var form = event.currentTarget;
+        var button = form.querySelector('button[type="submit"]');
+        var status = form.querySelector('[role="status"]');
+        var values = new FormData(form);
+        var params = new URLSearchParams(location.search);
+        var official = new URL('https://www.lpu.in/landing-pages/brand/');
+        ['utm_source', 'utm_medium', 'utm_campaign'].forEach(function (key) {
+          var value = params.get(key);
+          if (value) official.searchParams.set(key, value);
+        });
+        if (!official.searchParams.has('utm_source')) official.searchParams.set('utm_source', 'dekhocampus');
+        button.disabled = true;
+        button.textContent = 'Saving your details…';
+        status.hidden = true;
+        var consentText = 'I agree to DekhoCampus contacting me about LPU admissions. My enquiry is saved with DekhoCampus; I will complete my application on LPU\'s official site.';
+        try {
+          var response = await fetch('https://aws-origin.dekhocampus.com/v1/functions/save-lead', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              phase: 'complete',
+              name: String(values.get('name') || '').trim(),
+              email: String(values.get('email') || '').trim(),
+              phone: String(values.get('phone') || '').replace(/\D/g, ''),
+              state: values.get('state'),
+              current_situation: [values.get('qualification'), values.get('discipline'), values.get('programme')].filter(Boolean).join(' · '),
+              interested_college_slug: 'lovely-professional-university-lpu-10042',
+              source: 'lpu_landing_page',
+              cta: 'Continue to LPU application',
+              page_url: location.pathname + location.search,
+              source_category: 'ad_landing_page',
+              utm_source: params.get('utm_source') || 'dekhocampus',
+              utm_medium: params.get('utm_medium'),
+              utm_campaign: params.get('utm_campaign'),
+              consent_terms_accepted: true,
+              consent_text: consentText,
+              consent_at: new Date().toISOString()
+            })
+          });
+          if (!response.ok) throw new Error('Could not save the enquiry');
+          location.assign(official.href);
+        } catch (error) {
+          button.disabled = false;
+          button.textContent = 'Try again';
+          status.textContent = 'We could not save your enquiry. Please try again or ';
+          var officialLink = document.createElement('a');
+          officialLink.href = official.href;
+          officialLink.textContent = 'open LPU\'s official application';
+          status.appendChild(officialLink);
+          status.appendChild(document.createTextNode('.'));
+          status.hidden = false;
+        }
+      });
+    </script>
 </body>
 
 </html>
