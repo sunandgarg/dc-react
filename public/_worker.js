@@ -375,6 +375,7 @@ export default {
     try {
       if (url.pathname === "/lpu" || url.pathname === "/lpu/") {
         response = withSecurityHeaders(await env.ASSETS.fetch(new Request(new URL("/lpu/index.html", url))));
+        response.headers.set("cache-control", "no-cache, no-store, must-revalidate");
         return request.method === "HEAD" ? new Response(null, { status: response.status, headers: response.headers }) : response;
       }
       const assetRequest = request.method === "HEAD" ? new Request(request.url, { method: "GET", headers: request.headers }) : request;
