@@ -3,6 +3,33 @@ import { applyEdgeSeo, applyHomeCriticalCssDelivery, articleEdgeSeo, edgeSeoFor,
 
 const API_ORIGIN = "https://aws-origin.dekhocampus.com";
 const PUBLIC_LOOKUP_TIMEOUT_MS = 8_000;
+const CUCET_PROGRAM_METHODS = new Set(["DisplayStreams", "DisplayPrograms", "GetProgramDetails"]);
+
+async function proxyCucetProgramFinder(request, pathname) {
+  const method = pathname.slice("/cucet-data/".length);
+  if (!CUCET_PROGRAM_METHODS.has(method)) return new Response("Not found", { status: 404 });
+  if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: { Allow: "POST" } });
+  const body = await request.text();
+  if (body.length > 2048) return new Response("Request too large", { status: 413 });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  let upstream;
+  try {
+    upstream = await fetch(`https://cucet.cuchd.in/index.aspx/${method}`, {
+      method: "POST",
+      headers: { "content-type": "application/json; charset=utf-8" },
+      body,
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+  if (!upstream.ok) return new Response("Program finder temporarily unavailable", { status: 502 });
+  return withSecurityHeaders(new Response(upstream.body, {
+    status: 200,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  }));
+}
 
 // Keep this bounded route set in sync with the sitemap publisher (covered by a parity test).
 const CURATED_LISTINGS = {
@@ -373,8 +400,14 @@ export default {
     }
     let response;
     try {
+      if (url.pathname.startsWith("/cucet-data/")) return await proxyCucetProgramFinder(request, url.pathname);
       if (url.pathname === "/lpu" || url.pathname === "/lpu/") {
         response = withSecurityHeaders(await env.ASSETS.fetch(new Request(new URL("/lpu/index.html", url))));
+        response.headers.set("cache-control", "no-cache, no-store, must-revalidate");
+        return request.method === "HEAD" ? new Response(null, { status: response.status, headers: response.headers }) : response;
+      }
+      if (url.pathname === "/cucet" || url.pathname === "/cucet/") {
+        response = withSecurityHeaders(await env.ASSETS.fetch(new Request(new URL("/cucet/index.html", url))));
         response.headers.set("cache-control", "no-cache, no-store, must-revalidate");
         return request.method === "HEAD" ? new Response(null, { status: response.status, headers: response.headers }) : response;
       }
