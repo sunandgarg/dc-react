@@ -101,6 +101,7 @@ export default function AdminMedia() {
             <div>
               <h2 className="text-base font-bold text-foreground">Uploaded images</h2>
               <p className="text-xs text-muted-foreground">{visibleItems.length} of {items.length} images</p>
+              <p className="text-xs text-muted-foreground">The checkerboard shows transparent areas. It is not part of your image.</p>
             </div>
             <div className="relative w-full sm:w-72">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -119,7 +120,7 @@ export default function AdminMedia() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
               {visibleItems.map((item) => (
                 <article key={item.url} className="overflow-hidden rounded-lg border border-border bg-card">
-                  <button type="button" onClick={() => setSelectedUrl(item.url)} className="block aspect-square w-full bg-muted/30" title="Use this image link">
+                  <button type="button" onClick={() => setSelectedUrl(item.url)} className="media-transparency-preview block aspect-square w-full" title="Use this image link">
                     <img src={item.url} alt={item.name} loading="lazy" className="h-full w-full object-contain" />
                   </button>
                   <div className="p-2">

@@ -116,7 +116,7 @@ export function MultiImageUploader({ label, value, onChange, folder = "images", 
       <div className={supportsNames ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 mb-2" : "flex flex-wrap gap-2 mb-2"}>
         {list.map((u, i) => (
           <div key={i} className="relative group bg-muted/30 rounded-lg border border-border p-2">
-            <img src={u} alt={nameList[i] || ""} className="h-14 w-full object-contain" />
+            <img src={u} alt={nameList[i] || ""} className="media-transparency-preview h-14 w-full object-contain" />
             <button type="button" onClick={() => removeAt(i)} className="absolute -top-1.5 -right-1.5 bg-destructive text-destructive-foreground rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
               <X className="w-3 h-3" />
             </button>
@@ -175,10 +175,10 @@ export function MultiImageUploader({ label, value, onChange, folder = "images", 
                     key={item.url}
                     type="button"
                     onClick={() => { appendUrl(item.url); toast.success("Image added"); }}
-                    className={`relative aspect-square overflow-hidden rounded-md border ${list.includes(item.url) ? "border-primary ring-2 ring-primary" : "border-border hover:border-primary/50"}`}
+                    className={`media-transparency-preview relative aspect-square overflow-hidden rounded-md border ${list.includes(item.url) ? "border-primary ring-2 ring-primary" : "border-border hover:border-primary/50"}`}
                     title={item.name}
                   >
-                    <img src={item.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                    <img src={item.url} alt="" className="h-full w-full object-contain" loading="lazy" />
                   </button>
                 ))}
             </div>

@@ -59,5 +59,6 @@ describe("OTP latency and entity logo regressions", () => {
     const logoRule = styles.slice(styles.indexOf(".entity-logo-safe"), styles.indexOf(".entity-logo-safe") + 420);
     expect(logoRule).toContain("--entity-logo-padding, 0.375rem");
     expect(logoRule).not.toMatch(/padding:\s*\d+%/);
+    expect(logoRule).toContain("background: transparent");
   });
 });
