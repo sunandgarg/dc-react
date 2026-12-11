@@ -30,7 +30,7 @@ describe("Cloudflare serving failure classification", () => {
     const response = await worker.fetch(new Request("https://dekhocampus.com/lpu"), { ASSETS: { fetch: assetFetch } }, context);
     expect(new URL(assetFetch.mock.calls[0][0].url).pathname).toBe("/lpu/index.html");
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain("/storage/v1/object/public/ad-images/lpu/lp-resources/");
+    expect(await response.text()).toContain("https://aws-origin.dekhocampus.com/storage/v1/object/public/ad-images/lpu/lp-resources/css/lp-style.css");
   });
   it("recovers valid document routes when Pages has a static 404 fallback", async () => {
     const fallback = shellHtml;
