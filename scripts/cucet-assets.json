@@ -1,0 +1,1115 @@
+[
+  {
+    "key": "add_to_homescreen/114.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/114.png",
+    "bytes": 3066,
+    "sha256": "6f51488405e5ed47b635ef5f8254b036e69d7750378bda624a3edadc7a5c1077",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/120.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/120.png",
+    "bytes": 3187,
+    "sha256": "8b2fc98712dc90ebad27c2a26d533d1970fc342e763e70828c76f6c8e3ccf0a4",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/144.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/144.png",
+    "bytes": 4005,
+    "sha256": "cfa6befb6fa3af989ac4912c9c92ebd85c938438b81f066237437f7cf3f6b313",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/152.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/152.png",
+    "bytes": 4186,
+    "sha256": "667dc2fbf9582e0a56a452d8fbb3873db978d30edaa9475a1c5b4f01de7c64c0",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/180.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/180.png",
+    "bytes": 5232,
+    "sha256": "f6e0f8adbad5ca1ad791671421ba440f061aaee5feab9e025692bd8132e2a65d",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/192.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/192.png",
+    "bytes": 5555,
+    "sha256": "ac0eb8ade734c926607f5b4eaa23f922a7560a810e2a892db161c115efa350d7",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/512.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/512.png",
+    "bytes": 22451,
+    "sha256": "283689cd42ce35ffe2669c6b0e6fc5d78ab2152193ab2d245430f2a9d9d97ba2",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/57.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/57.png",
+    "bytes": 1385,
+    "sha256": "690e94b6f6ed6f2c582f852bbbbb17967cff1088e0e65ebfc2f50d2cc7fd5f4d",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/60.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/60.png",
+    "bytes": 1439,
+    "sha256": "435df6f3fb71ba6f798a004dc0f95d924991608e03e2b417398e122abeeb0102",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/72.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/72.png",
+    "bytes": 1878,
+    "sha256": "a99054bd111d84529d809981a5a3582cc7a4d874c3cae5e103adc830249e7260",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/76.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/76.png",
+    "bytes": 1913,
+    "sha256": "de75a5db467428e06e347c7b8169cb66f442ded605aba0ddf702c5ee9d3ae5a4",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/android-icon-144x144.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/android-icon-144x144.png",
+    "bytes": 6204,
+    "sha256": "5e9c4126e6b5361ee8301d90326dd8ee6e6fa741768efbf886f93b9e540fcd73",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/android-icon-192x192.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/android-icon-192x192.png",
+    "bytes": 8256,
+    "sha256": "074460308e0030f5d86931a88cd83937ab5b865a85042a4d88eca44bbb18b143",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/android-icon-36x36.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/android-icon-36x36.png",
+    "bytes": 1851,
+    "sha256": "89384fc4d5892ad790a7ded884ac0d8e2b0cd750eadf0c37d56d4c89c234d16a",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/android-icon-48x48.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/android-icon-48x48.png",
+    "bytes": 1791,
+    "sha256": "cb0a13435be6e671136fcb622cbfdc4fac2122de5a2b460b15a0b479bff5cf78",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/android-icon-512x512.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/android-icon-512x512.png",
+    "bytes": 43857,
+    "sha256": "520a3e60658270c1b0906ebe12e7f74b3a1e6b212d2f99ae6cab03044ce57bda",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/android-icon-72x72.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/android-icon-72x72.png",
+    "bytes": 2608,
+    "sha256": "b420f156749a07a7fe180a5167dbb21f329ba6b4184957e7b999ba7520feeb5e",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/android-icon-96x96.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/android-icon-96x96.png",
+    "bytes": 3683,
+    "sha256": "1079154590f7c3eb110e9d10bc67fa376b1fbbaf5b821e29517cd3828364ef6b",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/maskable_icon_x192.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/maskable_icon_x192.png",
+    "bytes": 9318,
+    "sha256": "dd99666277e1ec3a3a986c1c624f8337e49577d8ac62f1b48611e9163793e33d",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/ms-icon-144x144.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/ms-icon-144x144.png",
+    "bytes": 6204,
+    "sha256": "5e9c4126e6b5361ee8301d90326dd8ee6e6fa741768efbf886f93b9e540fcd73",
+    "content_type": "image/png"
+  },
+  {
+    "key": "add_to_homescreen/splashscreens/iphonex_splash.png",
+    "source": "https://cucet.cuchd.in/add_to_homescreen/splashscreens/iphonex_splash.png",
+    "bytes": 86487,
+    "sha256": "6934775b8976ce37f42c532f4c1199b21c78cd1d4ad4233e26227d02b0bba3a9",
+    "content_type": "image/png"
+  },
+  {
+    "key": "favicon-16x16.png",
+    "source": "https://cucet.cuchd.in/favicon-16x16.png",
+    "bytes": 1056,
+    "sha256": "649b453a4909394eae6c7668a7c2a9d3e79754e4be0988efd939b7683efa1e27",
+    "content_type": "image/png"
+  },
+  {
+    "key": "favicon-32x32.png",
+    "source": "https://cucet.cuchd.in/favicon-32x32.png",
+    "bytes": 1696,
+    "sha256": "c723247d0add18735489a4957aa72cbd3a9721d3db78f748cef973d7a342f321",
+    "content_type": "image/png"
+  },
+  {
+    "key": "favicon-96x96.png",
+    "source": "https://cucet.cuchd.in/favicon-96x96.png",
+    "bytes": 3683,
+    "sha256": "1079154590f7c3eb110e9d10bc67fa376b1fbbaf5b821e29517cd3828364ef6b",
+    "content_type": "image/png"
+  },
+  {
+    "key": "lazysizes.min.js",
+    "source": "https://cucet.cuchd.in/lazysizes.min.js",
+    "bytes": 7892,
+    "sha256": "d68330511795ffa89f743d0ce78ca02971424568d1b1aca39db524d6522b4b4c",
+    "content_type": "application/javascript"
+  },
+  {
+    "key": "manifest.json",
+    "source": "https://cucet.cuchd.in/manifest.json",
+    "bytes": 1267,
+    "sha256": "e4ddf54937580033a970caf7a8fbb6d968d4173b4eca67ceb3213f4353e7ac94",
+    "content_type": "application/json"
+  },
+  {
+    "key": "new-assets/css/style-2025.css",
+    "source": "https://cucet.cuchd.in/new-assets/css/style-2025.css?v=1.15",
+    "bytes": 323404,
+    "sha256": "3ab3ac142567cc9b948883423a996b8403855ffb8ef4a5b048693d700fc82324",
+    "content_type": "text/css"
+  },
+  {
+    "key": "new-assets/fonts-2025/EuclidCircularABold.woff2",
+    "source": "https://cucet.cuchd.in/new-assets/fonts-2025/EuclidCircularABold.woff2",
+    "bytes": 33944,
+    "sha256": "6d7da712817c0532ea43379412b3be2189edd8bc990dd1633abd22e572ee6a58",
+    "content_type": "font/woff2"
+  },
+  {
+    "key": "new-assets/fonts-2025/EuclidCircularALight.woff2",
+    "source": "https://cucet.cuchd.in/new-assets/fonts-2025/EuclidCircularALight.woff2",
+    "bytes": 31076,
+    "sha256": "6ffa3547d82b732dbbdd6e4c80a4c61875a64ac3f2543922642494d480521e2a",
+    "content_type": "font/woff2"
+  },
+  {
+    "key": "new-assets/fonts-2025/EuclidCircularAMedium.woff2",
+    "source": "https://cucet.cuchd.in/new-assets/fonts-2025/EuclidCircularAMedium.woff2",
+    "bytes": 34752,
+    "sha256": "c02ac81c5e2a4a50993d7c38813a9987a68bba7717f9b2ecac8cd4a2ae971c6f",
+    "content_type": "font/woff2"
+  },
+  {
+    "key": "new-assets/fonts-2025/EuclidCircularARegular.woff2",
+    "source": "https://cucet.cuchd.in/new-assets/fonts-2025/EuclidCircularARegular.woff2",
+    "bytes": 34516,
+    "sha256": "9f699136583ff6017fe9f2a51aa5ff1d1f62cfe5f9d67783406835e2ef4a43ef",
+    "content_type": "font/woff2"
+  },
+  {
+    "key": "new-assets/fonts-2025/EuclidCircularASemiBold.woff2",
+    "source": "https://cucet.cuchd.in/new-assets/fonts-2025/EuclidCircularASemiBold.woff2",
+    "bytes": 34656,
+    "sha256": "92ae6e903fbc6907989dcb9eef726446637c5643db3c16c15c06002bfaddcc47",
+    "content_type": "font/woff2"
+  },
+  {
+    "key": "new-assets/fonts-2025/theboldfont.woff2",
+    "source": "https://cucet.cuchd.in/new-assets/fonts-2025/theboldfont.woff2",
+    "bytes": 12196,
+    "sha256": "77e1f6c2ff60c13034b6d174b0dfd83990c063fcf035b067b8d6d2e8301a0514",
+    "content_type": "font/woff2"
+  },
+  {
+    "key": "new-assets/images/qs-logo-new.webp",
+    "source": "https://cucet.cuchd.in/new-assets/images/qs-logo-new.webp",
+    "bytes": 21946,
+    "sha256": "46f341c45622ac64604990020f97a3888b021ce3f3e290450e6a560091af764f",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/accenture-logo.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/accenture-logo.webp",
+    "bytes": 1270,
+    "sha256": "dea510f379093d7b325899a198eb5467fe1efce4513dbc11aeff5845ef501e48",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/boa-logo.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/boa-logo.webp",
+    "bytes": 1256,
+    "sha256": "130381293b0bc7d1a0acc77e5275834462bb68362a86793feae7400889d5e2c6",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/career-promotion.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/career-promotion.webp",
+    "bytes": 1688,
+    "sha256": "fb655eabfe589180c289ba450d3e9245f086ca9088dfce3f35c7550c01ad2f01",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/caret-new.png",
+    "source": "https://cucet.cuchd.in/new-assets/img/caret-new.png",
+    "bytes": 210,
+    "sha256": "73c1b26ccaa8654d8859557eb85d644d95e92c0eed7e5f82f297b91a9335b372",
+    "content_type": "image/png"
+  },
+  {
+    "key": "new-assets/img/cu-logo-white.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/cu-logo-white.webp",
+    "bytes": 4954,
+    "sha256": "7721da8cbfd3389d19e0d804f762f7cc50df8d960c89ac8c68b062d8ac04ea39",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/cucet-logo-white.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/cucet-logo-white.webp",
+    "bytes": 3604,
+    "sha256": "2b6e2a410f519efab22f02ce77fdf16795599357bf2f8fbe05350ea606184bbe",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/dell-logo.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/dell-logo.webp",
+    "bytes": 1136,
+    "sha256": "a2a88207777090aad48603b8cdc06dd6a337fc3628e1debc5592addc6915b2fd",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/deloitte-logo-mini.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/deloitte-logo-mini.webp",
+    "bytes": 1104,
+    "sha256": "f3b1a38c9235189d0cac5cdc1793b620aba65f4a9d5aef0b6780488229cccf07",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/ext-red-link.png",
+    "source": "https://cucet.cuchd.in/new-assets/img/ext-red-link.png",
+    "bytes": 373,
+    "sha256": "f64c76dfc57893cbf85f796d005c28a00eaf5738c9f7dc021e6ad223f6df26e2",
+    "content_type": "image/png"
+  },
+  {
+    "key": "new-assets/img/hp-logo.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/hp-logo.webp",
+    "bytes": 898,
+    "sha256": "199a481bd174e47bfc1f50769d4d9a42c592e8216340275ed05dfaa304acd8ba",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/intel-logo.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/intel-logo.webp",
+    "bytes": 1052,
+    "sha256": "f697733c65616c2c66e03564f70cd146c1c7eee3734465b76daf2fbcf2704b4a",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/jp-morgan-logo.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/jp-morgan-logo.webp",
+    "bytes": 1218,
+    "sha256": "f97705c7467474c461f0548d06eb155e22623528a8cd2a81fd971604ed7a515a",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/kc-logo-big.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/kc-logo-big.webp",
+    "bytes": 5382,
+    "sha256": "51ec760f8dd498f220c8e73435f9c67c1151a18c1c11d2ffb7dd319ae3b9fda1",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/og-image.jpg",
+    "source": "https://cucet.cuchd.in/new-assets/img/og-image.jpg",
+    "bytes": 45278,
+    "sha256": "80523fb53449fc075b566d64d2c2d1ed476ee3eef8e630056c0561db5fd3cc86",
+    "content_type": "image/jpeg"
+  },
+  {
+    "key": "new-assets/img/p-logo-1.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/p-logo-1.webp",
+    "bytes": 2272,
+    "sha256": "a73149e858e3f496e697805c9ceaa45506e74780fdd6e0d95bb0120c36beaeb7",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/p-logo-11.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/p-logo-11.webp",
+    "bytes": 1940,
+    "sha256": "b15b072f5793201af3664c73bb6476b2c2c6fe8192a870688a35805cdb07bc88",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/p-logo-2.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/p-logo-2.webp",
+    "bytes": 2714,
+    "sha256": "73d7e9d8a52f9f6a0e3e84eff835d98a6ceb4e7b376f1be8ebf3247db2dec3a2",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/p-logo-3.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/p-logo-3.webp",
+    "bytes": 2088,
+    "sha256": "2e0be25f890ab3479793a0dc3d17fc83be4667dccb777bc688d8db5e3777b0f0",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/p-logo-5.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/p-logo-5.webp",
+    "bytes": 2186,
+    "sha256": "dd5bb39746d3af7103c26c7ae27076552f3d99c59cb0db8a3d3910cd5e08e3c9",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/p-logo-6.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/p-logo-6.webp",
+    "bytes": 2570,
+    "sha256": "b562a12d6182f08dfb032b4691c1325b58c45941f00f39c48c9d4d38a36713df",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/play-grey.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/play-grey.webp",
+    "bytes": 200,
+    "sha256": "c6bed381ac39d1f30d2a250ef57e532f81dc6e195cd2abd5cad44deaa86cfeda",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/qualcomm-logo.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/qualcomm-logo.webp",
+    "bytes": 1760,
+    "sha256": "dd28d60202767f910ba92f3999994f42532198c6f95952edac82c502d04213a2",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/quality.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/quality.webp",
+    "bytes": 1638,
+    "sha256": "0a48b4851276017e97cd3811fb8fde70f7db709eaf2788d9dfc931f75695694c",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/toshiba-logo.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/toshiba-logo.webp",
+    "bytes": 1508,
+    "sha256": "cdd0f9cf68cdeb4d9c0b39f490aa069d4846d9db6d81f7658d51cebf6e6a9c19",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/virtusa-logo.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/virtusa-logo.webp",
+    "bytes": 862,
+    "sha256": "9f95f7d491cec7c854735b8dc501583d326553c4c5a2250a9065a89c30da1275",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/walmart-logo.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/walmart-logo.webp",
+    "bytes": 1584,
+    "sha256": "74c9a72bf1d48bb6625e9aee73890bd9148412f7b901fe54fb6b2a6036d48cfc",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/img/yellow-star.webp",
+    "source": "https://cucet.cuchd.in/new-assets/img/yellow-star.webp",
+    "bytes": 396,
+    "sha256": "06dfb22a2534abacca48b36dcd8f14308ef2eb8075626f80b928c384eef96b02",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/360-1.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/360-1.webp",
+    "bytes": 7170,
+    "sha256": "da1276485215db996ef55c0db738db6d7330ab6d4d39973024510871dd1ef794",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/360-2.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/360-2.webp",
+    "bytes": 7698,
+    "sha256": "6be9ac5c95b91a89538b11dd1acce9d00a1e4fe4401801c331fae9cb1c23bb03",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/Indian-Navy-Insignia.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/Indian-Navy-Insignia.webp",
+    "bytes": 2516,
+    "sha256": "cf1a209a16f3d0d4274b2e999e2c86d3f2b9b86d567fce043ed7260c37461e84",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/abet-logo-comp.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/abet-logo-comp.webp",
+    "bytes": 3644,
+    "sha256": "22ba7a9c68c0ffe28907f8156f60421b4093e499e9bc5fe279a1c28dc5447810",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/abet-logo.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/abet-logo.webp",
+    "bytes": 4456,
+    "sha256": "727f2f494303d250bb704cf2d493793041939a3d559018ab631c13265ed27212",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/abhilipsa-panda-inset.png",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/abhilipsa-panda-inset.png",
+    "bytes": 300438,
+    "sha256": "ec8410c4215c4b6ccce50ddcf936dbcfb9658ecf4bf2a1836a815e9087b689dc",
+    "content_type": "image/png"
+  },
+  {
+    "key": "new-assets/imgs-2025/ads-bg.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/ads-bg.webp",
+    "bytes": 36266,
+    "sha256": "65e0dc997e27a7e889f69d8b0b691a7232bd2e43964c13c2c764b41369bd181e",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/amazon-logo-white.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/amazon-logo-white.webp",
+    "bytes": 1678,
+    "sha256": "d49b6034adc0e41e39bfc7f397fdc3314003a821d49196acbf0ea26a4e1c9fb1",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/amazon-new-bg.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/amazon-new-bg.webp",
+    "bytes": 4714,
+    "sha256": "164c62681f6e01117fe1d7052235913a8fc26caad04828ec90b5f2ea420f8b81",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/apurva-chaudhary.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/apurva-chaudhary.webp",
+    "bytes": 1502,
+    "sha256": "20fb72b4accaca7edad5978573d36df3937fe7ea79e8f109295a1e8b2c3b8f4c",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/arshdeep-inset-new.png",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/arshdeep-inset-new.png",
+    "bytes": 271232,
+    "sha256": "1dbe92556cba99e6b259d6bbfbb8f75858565fcb1e64b2a5bc9240ad8c4eff29",
+    "content_type": "image/png"
+  },
+  {
+    "key": "new-assets/imgs-2025/ashi-sharma.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/ashi-sharma.webp",
+    "bytes": 12916,
+    "sha256": "f25b0307cde471a57dc7e8e3cf69a37c9e21b4b54fd72a3f865f7a418b725b04",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/atlassian-logo.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/atlassian-logo.webp",
+    "bytes": 2820,
+    "sha256": "cc10f4fd3c95c6fe5f3a28071f16792af2bd7aa198fe2f5c23a52348e3338cb5",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/atlassian-office.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/atlassian-office.webp",
+    "bytes": 11424,
+    "sha256": "8ad562b39cd402017cf185b5c58ccbc6b200b282e30dfba3ca3aeb91918ddb8c",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/bcci-logo.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/bcci-logo.webp",
+    "bytes": 2332,
+    "sha256": "8a207ab1a0e0d15f6731e4a392d804f920d8e08f54cb44a3bdbd594ff8b0e1ba",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/bicycle-bg.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/bicycle-bg.webp",
+    "bytes": 37712,
+    "sha256": "1947077eb94eb9f3315c57e58a0f8cd2d4465d5625b2544be3efd1cc5b1e6f76",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/chandigarh-bg.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/chandigarh-bg.webp",
+    "bytes": 370236,
+    "sha256": "10128a347eca64756950b127013657abf6d37c55dcc55fbc79f3a53a6cda6330",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/cu-logo.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/cu-logo.webp",
+    "bytes": 6144,
+    "sha256": "6e1e6c73394880d234402f3f097e03632df0c8747fc26cb88f583887de415ced",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/cuCenterOfExcellence-UltraTech.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/cuCenterOfExcellence-UltraTech.webp",
+    "bytes": 25836,
+    "sha256": "d6757267928d9e4bdeda1f59c4c671887dae926e450e084034c59ea833adf871",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/cuElectrical-Engineering.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/cuElectrical-Engineering.webp",
+    "bytes": 18558,
+    "sha256": "0b131a7971bca979c4987c12cef167d098e0939bf98a9dc17080310caf3eae2a",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/cuHotel-Management-LIVE-Kitchen.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/cuHotel-Management-LIVE-Kitchen.webp",
+    "bytes": 24044,
+    "sha256": "cd7688e96d2d5ee11ee7f96235cf81fe9c4d4939a9fbc227c4b9da19dabeae8f",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/cuMechanicalEngineering-Workshop.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/cuMechanicalEngineering-Workshop.webp",
+    "bytes": 33666,
+    "sha256": "c4c70d1cb6d75ec6e3c6fb0ee2c8fbab238a1f46ec7860df624de34d91b1c327",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/cuMediaStudios-Journalism.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/cuMediaStudios-Journalism.webp",
+    "bytes": 25184,
+    "sha256": "7cd07d561e7e86e346edf8ade964ef036c8b0bbcf98b4ba7cceb41e6374cc281",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/cuMootCourt-Legal-Studies.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/cuMootCourt-Legal-Studies.webp",
+    "bytes": 17298,
+    "sha256": "2d928e8c6f3703ad4c9098c1dec60cec1490fbc6d51c886f0c70bfc0d60e040c",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/cuResearch-lab-coforge.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/cuResearch-lab-coforge.webp",
+    "bytes": 22624,
+    "sha256": "b8e006eb3df24330a39661937d56adc289004e525a11fc91d622cf56179203ae",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/cuResearch-lab-kcc.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/cuResearch-lab-kcc.webp",
+    "bytes": 24692,
+    "sha256": "2cd328f3542dabdaa1624dad72660fc693a2a0a409dd8116315b997cc7c440ad",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/cucet-logo.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/cucet-logo.webp",
+    "bytes": 3774,
+    "sha256": "cfe51279f8af68989414a2da96fc0c99afb9002613971f797a0e779e35bc43e7",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/cucet-video-bg-new.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/cucet-video-bg-new.webp",
+    "bytes": 57080,
+    "sha256": "cd02fcaac823b3081c876502805d93830f1bfdfb411232cc8df5c63e1b95e64e",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/dame-munni-cap.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/dame-munni-cap.webp",
+    "bytes": 1356,
+    "sha256": "1ca4c79710e77d2210750eb21126aed9e2e83df382edd06117e4c7ae458facae",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/entre-bg-1.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/entre-bg-1.webp",
+    "bytes": 18232,
+    "sha256": "487d78ac181fd1083c243ee4b41e711e07d87ed4c3e7bd26388cd353979e70fc",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/entre-bg-2.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/entre-bg-2.webp",
+    "bytes": 13514,
+    "sha256": "7ac951acfbec226b9a79cd4ab3a3cff12f6fa7fbdf7375226978f8f1a61faf05",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/entre-bg-3.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/entre-bg-3.webp",
+    "bytes": 21450,
+    "sha256": "333e8a5ac844573713e22620ae0b66451bfc94ba8b447c9553725e5f4feeb147",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/fcourse-bg.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/fcourse-bg.webp",
+    "bytes": 113446,
+    "sha256": "39dcebd15f68500bb8314887455fa9ee617c1713dba85f9c518787ef8f949d65",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/finburd.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/finburd.webp",
+    "bytes": 1972,
+    "sha256": "47f29bf40f3cb3a68164510ea4f6773e2122be1fd9fe480b7756d3b856480ef2",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/global-1.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/global-1.webp",
+    "bytes": 13354,
+    "sha256": "0e22e7fcf32eb68b19196304110ec8009e2f4718d409f71f63cdc289fcffc272",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/global-2.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/global-2.webp",
+    "bytes": 7524,
+    "sha256": "feefbc1819a529e0177d0524c05852bc5ddf6c84583774dc6e2b6e5b19df690b",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/global-bg.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/global-bg.webp",
+    "bytes": 204680,
+    "sha256": "71668c39b19b6dbbe3ffc34a47c2870016644ff253f6bc174f3a748b482e08af",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/high-impact1.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/high-impact1.webp",
+    "bytes": 8316,
+    "sha256": "abe087716e2882c67ed93d4a24916de66cc49b60e3ffea294359c94800a66297",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/high-impact2.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/high-impact2.webp",
+    "bytes": 15598,
+    "sha256": "b6050f283f05ffbc6e4e6cf89d1db0b7a1c2c7ca5b37c7c00551ab9ec267f69f",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/indian-army-logo.png",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/indian-army-logo.png",
+    "bytes": 7679,
+    "sha256": "5216aa73596cd987181b7fae528ac1f07be46b537a34b4ac992f478c1f898578",
+    "content_type": "image/png"
+  },
+  {
+    "key": "new-assets/imgs-2025/irone-bg.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/irone-bg.webp",
+    "bytes": 7634,
+    "sha256": "18900576dcf921e71cacc30cdd63e978e9901e7526b3f0b5c048c76464676b37",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/jai-chachra.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/jai-chachra.webp",
+    "bytes": 1906,
+    "sha256": "1f3daaaf9166d4ef95077012f0543c75dfe44b88a34e39cb85b5693401449be0",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/kalpana-bg.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/kalpana-bg.webp",
+    "bytes": 63856,
+    "sha256": "47e604b9f74a47dbdcc03cb86e2a9c491ea74d67f36f19890483aabd873f3efb",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/kshitij-rasal-inset.png",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/kshitij-rasal-inset.png",
+    "bytes": 219601,
+    "sha256": "3d78b6a161a08c3fa01e87c06c1781c40b06d07956de0a54e9e6a59bc8ec314a",
+    "content_type": "image/png"
+  },
+  {
+    "key": "new-assets/imgs-2025/lucknow-bg.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/lucknow-bg.webp",
+    "bytes": 157572,
+    "sha256": "bfef96975196c49f7718024da0324a28b9ac33164781ae711da79118087c4ba4",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/major-gill-inset.png",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/major-gill-inset.png",
+    "bytes": 231690,
+    "sha256": "cc1c3840c566d0c040d86c81861f6888370d612340d9d22794c0335b5937581f",
+    "content_type": "image/png"
+  },
+  {
+    "key": "new-assets/imgs-2025/medoc-logo.png",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/medoc-logo.png",
+    "bytes": 3597,
+    "sha256": "1708e11115a28d963b090fe8156598588242a5611af8deaad8756f5d9ababc68",
+    "content_type": "image/png"
+  },
+  {
+    "key": "new-assets/imgs-2025/microsoft-building-bg.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/microsoft-building-bg.webp",
+    "bytes": 2684,
+    "sha256": "906d3bf3d695e78951fbdd86711bf8c89cdb3816d89d0dac79f040ef3bdeb848",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/microsoft-logo-cap.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/microsoft-logo-cap.webp",
+    "bytes": 1664,
+    "sha256": "e703243b3244b56c21642a420944135a67a1a1926c11ab390adda5ac6eaf21d9",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/multi-disciplinary1.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/multi-disciplinary1.webp",
+    "bytes": 10190,
+    "sha256": "f129ab944bdda15454043384856b42236e060286960bfd87339be9624df2e340",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/multi-disciplinary2.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/multi-disciplinary2.webp",
+    "bytes": 9628,
+    "sha256": "bab26170363030f698fcdb9f75999f19d44e8956541b580211061e4785eb254a",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/nilesh-sinha.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/nilesh-sinha.webp",
+    "bytes": 1466,
+    "sha256": "971cc130c97d7f230f8aa324635f9388b1011667f1ba3c76d16220463a7a411f",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/nirf-ranking-logo.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/nirf-ranking-logo.webp",
+    "bytes": 8358,
+    "sha256": "99f087cb1bf7d4b4edefa566129cd3ddcb1c64cbd7c278186966f94575ad7a74",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/nutanix-building-bg.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/nutanix-building-bg.webp",
+    "bytes": 3786,
+    "sha256": "c04a96f48772a195e2afe510085f199d974fa20fe75bad73ed7991026f197d8a",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/nutanix-logo-cap.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/nutanix-logo-cap.webp",
+    "bytes": 1546,
+    "sha256": "8d7ca4a41e3a685a59b38a99daaf5121579d8e277e0b188ad1da5219bf643906",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/palo-alto-white.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/palo-alto-white.webp",
+    "bytes": 1908,
+    "sha256": "e6f2949c4923a102015596d9a60cc3672409c1db5c0de5457f70a135c30a7a16",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/paloalto-bg.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/paloalto-bg.webp",
+    "bytes": 8260,
+    "sha256": "193803538daecadfbb889f8d24216e1b952ec742b196357be2dd8d4a4c0734b3",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/praveen-soni.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/praveen-soni.webp",
+    "bytes": 1518,
+    "sha256": "dd19f4379f92288792e89ac3154faa39e305d65c547cdacb94bb2077424dd10a",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/premier-bg.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/premier-bg.webp",
+    "bytes": 29860,
+    "sha256": "5b6c86934dd67643c0a7d4a870f7320fa5831c6db12f60b6a669dccc15c82734",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/qs-asia-2027-banner.jpg",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/qs-asia-2027-banner.jpg",
+    "bytes": 143945,
+    "sha256": "42de32ef11b6287ed7f7dc5348c7e923c794637c9c3b8b26e8eefcab4b976045",
+    "content_type": "image/jpeg"
+  },
+  {
+    "key": "new-assets/imgs-2025/qs-asia-2027-mobile-banner.jpg",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/qs-asia-2027-mobile-banner.jpg",
+    "bytes": 135971,
+    "sha256": "9ca84171d9b328cc799af5bedb1bbd022f805e257ffbc54da92e0997422d7c1a",
+    "content_type": "image/jpeg"
+  },
+  {
+    "key": "new-assets/imgs-2025/qs-by-subject-logo.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/qs-by-subject-logo.webp",
+    "bytes": 9540,
+    "sha256": "f7b20514008bb987e6eb102c0ea3775c90bc9d240481e45996096b818b220b21",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/qs-univ-logo-2027.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/qs-univ-logo-2027.webp",
+    "bytes": 5176,
+    "sha256": "f58b8c4c64be4905a75d1f46be9c33711ae5d77c4f4ea839245b6d173589f5cc",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/research-lab-automobile.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/research-lab-automobile.webp",
+    "bytes": 26130,
+    "sha256": "e9822e8f304cde60c852afacba599782561cf24f67ca6875478cb5de136eea5b",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/right-arrow-blk.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/right-arrow-blk.webp",
+    "bytes": 680,
+    "sha256": "784db353a83a8393a8cfef7c28e97c0e707f6b132dee116b8d17050c5878fed7",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/right-arrow.png",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/right-arrow.png",
+    "bytes": 247,
+    "sha256": "8c80bdc25f0f16e35493e789efe3cf678a642701f09470ed155af9ada996bf7d",
+    "content_type": "image/png"
+  },
+  {
+    "key": "new-assets/imgs-2025/right-arrow.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/right-arrow.webp",
+    "bytes": 664,
+    "sha256": "6b7e0388a36dac2f9297ce78848468a1cc1599dddf2b62009c2fb4d6497dc3a2",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/sc100-1.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/sc100-1.webp",
+    "bytes": 6314,
+    "sha256": "d606a9c7faee1e7c9d0c758790b20a95d78c7def96341691c5bf5a1ceb62bf6b",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/sc100-2.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/sc100-2.webp",
+    "bytes": 13800,
+    "sha256": "1bcb3d8bc7addb083c0ca5b8258558994ffa98b79b8753aedb99f1586a241034",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/sc100-3.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/sc100-3.webp",
+    "bytes": 7558,
+    "sha256": "167c88df7c54ebc1c3f60df5552446534e5f243104621c1555225c6e675c3245",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/sc100-4.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/sc100-4.webp",
+    "bytes": 9736,
+    "sha256": "335b369341852ab48d3e1bd413e9b8596b9b0c3b2d856b6ac17f58d947780cb7",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/siddhant-bhardwaj.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/siddhant-bhardwaj.webp",
+    "bytes": 10432,
+    "sha256": "167cdd482f4e081135f88e97785d2f61b7c7f64810c5252fb5b2e38015eb4747",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/ss-quote.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/ss-quote.webp",
+    "bytes": 1460,
+    "sha256": "1a1498d7ca5fafe34230ac021b7987b0fa602595044eb168031051b7cc489127",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/student-inset-new.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/student-inset-new.webp",
+    "bytes": 34358,
+    "sha256": "75ec27eaa4b61304ca736685201219b1ab4bbcee3bf1ea720c3cc17009e83d87",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/tech1.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/tech1.webp",
+    "bytes": 9582,
+    "sha256": "9cc3fc7836cf76f815a139d82a34e6f294922bd862ccd1909a7fad105ab42a22",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/tech2.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/tech2.webp",
+    "bytes": 9938,
+    "sha256": "3e477e35e16945b223cdb1c1c6128fa4b386b9cb6c6091e4b4a9d816461575e7",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/tesla-logo.png",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/tesla-logo.png",
+    "bytes": 2251,
+    "sha256": "79bc53ddabaf986a679063ee1e06c1617ef8042ae14433370dd76e54cbca4e93",
+    "content_type": "image/png"
+  },
+  {
+    "key": "new-assets/imgs-2025/top-student-abhyansh.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/top-student-abhyansh.webp",
+    "bytes": 13604,
+    "sha256": "5f60e96950f73bfc4d96cb912c5dfe599590b0671200ad191c9b354d92881787",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/top-student-gaurav.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/top-student-gaurav.webp",
+    "bytes": 13712,
+    "sha256": "9479c7be42c58cc60b463a5a3e9e5ec8ba46312c3cdd0d4436955084f72ac2c7",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/top-student-jaspreet.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/top-student-jaspreet.webp",
+    "bytes": 11630,
+    "sha256": "1dedb36bfb988379a66c39ff62c0b29e51a54830045c77de3fb177e7629ac272",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/top-student-kunal.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/top-student-kunal.webp",
+    "bytes": 14570,
+    "sha256": "7aa14f06dbbb157c8dcecfb5795f8da917eb9a87a0849eb96985adf6f671a7b3",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/top-student-shanya.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/top-student-shanya.webp",
+    "bytes": 12232,
+    "sha256": "603850a9a29afef33f6712812aa767734f520f43b92393f1f2e05d3c9f225ef5",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/utkarsh-luthra-inset.png",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/utkarsh-luthra-inset.png",
+    "bytes": 237780,
+    "sha256": "3e95216fde66c1d481c98a593e90d0f3397b1ae4505adff33449cc8cb1068c93",
+    "content_type": "image/png"
+  },
+  {
+    "key": "new-assets/imgs-2025/vandana-chauhan-2.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/vandana-chauhan-2.webp",
+    "bytes": 15566,
+    "sha256": "5e07395b3ab8e26629ea3e0f04d8d234b7b56f58f024b920f2f1bd917a3b7c93",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/volvo-bg.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/volvo-bg.webp",
+    "bytes": 8610,
+    "sha256": "190bc0d69a75b87222c3f076c4716e77363d266b19b8962c4ff7cb619fb0dfd0",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/volvo-logo.webp",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/volvo-logo.webp",
+    "bytes": 2462,
+    "sha256": "12497af4ee92afb2cf0978aa50518507d4eaeb2d53cbb472db9c59384baa7f5d",
+    "content_type": "image/webp"
+  },
+  {
+    "key": "new-assets/imgs-2025/yt-logo.png",
+    "source": "https://cucet.cuchd.in/new-assets/imgs-2025/yt-logo.png",
+    "bytes": 2173,
+    "sha256": "9f988446f1a69b311cde07a9afeed9be729c278deb1ff53ddb76c0a22bb3c478",
+    "content_type": "image/png"
+  },
+  {
+    "key": "new-assets/js/bootstrap.min.js",
+    "source": "https://cucet.cuchd.in/new-assets/js/bootstrap.min.js",
+    "bytes": 60362,
+    "sha256": "03168ac22048ee542eb78fd8fbbd9a627ffb6e7684c4a6231b07cce02e8401c6",
+    "content_type": "application/javascript"
+  },
+  {
+    "key": "new-assets/js/jquery-3.6.1.min.js",
+    "source": "https://cucet.cuchd.in/new-assets/js/jquery-3.6.1.min.js",
+    "bytes": 89666,
+    "sha256": "24c7030c50c1045cfefddac2d403f4bb2043b34183f6887f5c88a3e12e0236f9",
+    "content_type": "application/javascript"
+  },
+  {
+    "key": "new-assets/js/landing.js",
+    "source": "https://cucet.cuchd.in/new-assets/js/landing.js",
+    "bytes": 1760,
+    "sha256": "69144d7055857f0caf0abd3ca89d1bd9f12e1701dc1b5b0127650b74e9320f20",
+    "content_type": "application/javascript"
+  },
+  {
+    "key": "new-assets/js/lenis.min.js",
+    "source": "https://cucet.cuchd.in/new-assets/js/lenis.min.js",
+    "bytes": 12292,
+    "sha256": "5d7e77393cd2fa7ac3a47011209550263fd1e0dbd6c265667d82fb0f5f4c5c9d",
+    "content_type": "application/javascript"
+  },
+  {
+    "key": "new-assets/js/plugins.js",
+    "source": "https://cucet.cuchd.in/new-assets/js/plugins.js?v=2.2",
+    "bytes": 227467,
+    "sha256": "2f044f42c7bd196833cf5ba8cd565c7d84133f932dada9e5f9ba36c0e3b388cf",
+    "content_type": "application/javascript"
+  },
+  {
+    "key": "new-assets/new-fonts/IvyPresto-Display-Light-Italic.woff2",
+    "source": "https://cucet.cuchd.in/new-assets/new-fonts/IvyPresto-Display-Light-Italic.woff2",
+    "bytes": 79880,
+    "sha256": "b1ef0567314425a44b01783aa85aef083a788d109987853aeba78b26d566ac5f",
+    "content_type": "font/woff2"
+  },
+  {
+    "key": "new-assets/new-fonts/LufgaBold.woff2",
+    "source": "https://cucet.cuchd.in/new-assets/new-fonts/LufgaBold.woff2",
+    "bytes": 31616,
+    "sha256": "9ac70d79de1d2719fd47a46327abfb12f4d0296778523970e808af9a94725966",
+    "content_type": "font/woff2"
+  },
+  {
+    "key": "new-assets/webfonts/fa5-brands-final.woff2",
+    "source": "https://cucet.cuchd.in/new-assets/webfonts/fa5-brands-final.woff2",
+    "bytes": 1284,
+    "sha256": "474835e9ea0920b0c28707750a9f81e7362d49a4188bd1201a3ab431142a444d",
+    "content_type": "font/woff2"
+  },
+  {
+    "key": "new-assets/webfonts/fa5-light-final.woff2",
+    "source": "https://cucet.cuchd.in/new-assets/webfonts/fa5-light-final.woff2",
+    "bytes": 568,
+    "sha256": "e841eee28a730a923bd745710b759a50b3d16363eeb75e4f4db62d247632178a",
+    "content_type": "font/woff2"
+  },
+  {
+    "key": "new-assets/webfonts/fa5-regular-final.woff2",
+    "source": "https://cucet.cuchd.in/new-assets/webfonts/fa5-regular-final.woff2",
+    "bytes": 924,
+    "sha256": "f963fe14c832a8e15da684f2592d0e4f6ee20de5cb01742f895aa97115621c13",
+    "content_type": "font/woff2"
+  },
+  {
+    "key": "new-assets/webfonts/fa5-solid-final.woff2",
+    "source": "https://cucet.cuchd.in/new-assets/webfonts/fa5-solid-final.woff2",
+    "bytes": 1756,
+    "sha256": "f5f43937d483355bbe21a42caaf1983d33cc4ef4c1750426c68ee0894cb8bb5f",
+    "content_type": "font/woff2"
+  }
+]
