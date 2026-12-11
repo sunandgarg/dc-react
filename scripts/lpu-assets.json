@@ -1,0 +1,898 @@
+[
+  {
+    "source": "https://i.ytimg.com/vi/gAp_sMTvwUk/hqdefault.jpg",
+    "key": "external/youtube/vi/gAp_sMTvwUk/hqdefault.jpg",
+    "sha256": "34ab8f2b3711b2f9f73a112c6fad9a5dc95ca49dd643c039a452cc8093f70a25",
+    "bytes": 12207,
+    "content_type": "image/jpeg"
+  },
+  {
+    "source": "https://www.lpu.in/images/logo.png",
+    "key": "images/logo.png",
+    "sha256": "77e742c91ab2a07dd0b55d505b0ec2a84b43d8ffb2affefad2cad9dd4207ef5a",
+    "bytes": 13404,
+    "content_type": "image/png"
+  },
+  {
+    "source": "https://www.lpu.in/images/logo/logo-media.png",
+    "key": "images/logo/logo-media.png",
+    "sha256": "2cdb89b33b81eebc320a9419f8f196c15004cd4eddfc136a6914df988a337e53",
+    "bytes": 9179,
+    "content_type": "image/png"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/css/lp-style.css?v=1796711927",
+    "key": "lp-resources/css/lp-style.css",
+    "sha256": "118fdf1091e630a0cbb3aae807f7df594f4ba91df9bd0d6c2a7512f1e95c6003",
+    "bytes": 141889,
+    "content_type": "text/css"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/fonts/pjs-latin-ext.woff2",
+    "key": "lp-resources/fonts/pjs-latin-ext.woff2",
+    "sha256": "38e3b8fd8045048eb311d90170a4429ed2c8f405852dc3d91b5af8452758703f",
+    "bytes": 21728,
+    "content_type": "application/font-woff2"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/fonts/pjs-latin.woff2",
+    "key": "lp-resources/fonts/pjs-latin.woff2",
+    "sha256": "153fc85b70298beeb1d61a5f723331649e7f23bb77302a66e61cb3e2fbdb5e79",
+    "bytes": 27348,
+    "content_type": "application/font-woff2"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/agriculture/agriculture-1024.webp",
+    "key": "lp-resources/img/agriculture/agriculture-1024.webp",
+    "sha256": "01cfc09a8743c0c3a3654218c63491b76213a52b71dd15069d0832ea08789091",
+    "bytes": 89788,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/agriculture/agriculture-1366.webp",
+    "key": "lp-resources/img/agriculture/agriculture-1366.webp",
+    "sha256": "626e688f9d12f4c1c2a965d2a1a242881a3dd29813fcd3ae5a52a6048090bc1c",
+    "bytes": 106872,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/agriculture/agriculture-top.webp",
+    "key": "lp-resources/img/agriculture/agriculture-top.webp",
+    "sha256": "37c7659431b4dcdaf00e03982004e2089f4b94a966767b632cd0612e29cc1c44",
+    "bytes": 67826,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/agriculture/agriculture.webp",
+    "key": "lp-resources/img/agriculture/agriculture.webp",
+    "sha256": "168b4b4a7b1bb038fabd1a6273b7716b319b426f778fd921255c37944425249e",
+    "bytes": 135538,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/animation-and-multimedia/animation-and-multimedia.webp",
+    "key": "lp-resources/img/animation-and-multimedia/animation-and-multimedia.webp",
+    "sha256": "a5c72bb1546cb8479cde2b19286decd4d83ad2609a9b63750fd7e2dd9408b891",
+    "bytes": 42712,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/architecture-design/architecture-design.webp",
+    "key": "lp-resources/img/architecture-design/architecture-design.webp",
+    "sha256": "f781a36108bb57425050a9b5761e4e809379c8f8762db403e3d14ca26120dce6",
+    "bytes": 54772,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/arts-humanities/arts-humanities.webp",
+    "key": "lp-resources/img/arts-humanities/arts-humanities.webp",
+    "sha256": "a46c44a80d9cd2788b9986ba79f363ef831500bacd7ca927d42ab926b67a88d8",
+    "bytes": 46834,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/bba/bba-mobile.webp",
+    "key": "lp-resources/img/bba/bba-mobile.webp",
+    "sha256": "1798a775072658768cb36d885ea58a2eb78fac605105cf7d3ce87518c5dcbc8f",
+    "bytes": 36210,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/bba/bba.webp",
+    "key": "lp-resources/img/bba/bba.webp",
+    "sha256": "090dc6f82f631c10c508498f0b10de7e3a0d5a6256a1c3a23d7aa0ba3fdabb24",
+    "bytes": 106590,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/bioengineering-and-biosciences/bioengineering-and-biosciences.webp",
+    "key": "lp-resources/img/bioengineering-and-biosciences/bioengineering-and-biosciences.webp",
+    "sha256": "52ba225930d72ba86707525907f2849b3e4af15003b69bd8e7394d495f596798",
+    "bytes": 30452,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/brand/Abhinivesh.webp",
+    "key": "lp-resources/img/brand/Abhinivesh.webp",
+    "sha256": "a5f41599e9e6ff564f2d5640ebc52ef1c10621c1eb1f82ecd610db56bfa3b81a",
+    "bytes": 8728,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/brand/brand-1024.webp",
+    "key": "lp-resources/img/brand/brand-1024.webp",
+    "sha256": "ac1dd3ea27c39b0d9d01b8c0f315f8b5978baf05311d38ef46b1a99a2164ae55",
+    "bytes": 145110,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/brand/brand-1366.webp",
+    "key": "lp-resources/img/brand/brand-1366.webp",
+    "sha256": "ee4cd3635fd5073eb025d2cc65e7e7bcc0e07244b751f3b4c09ddfe9d8bf2997",
+    "bytes": 149054,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/brand/brand-m.webp",
+    "key": "lp-resources/img/brand/brand-m.webp",
+    "sha256": "c3a10d004778b9989f6fc1f368e4e43a3cdfdd116b6b1d923b7043ae8b378e29",
+    "bytes": 77872,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/brand/brand-top.webp",
+    "key": "lp-resources/img/brand/brand-top.webp",
+    "sha256": "23c5ed4a02a37aa866dafcfbfe272189ceea03216556f7f876aa6edbc6259b1f",
+    "bytes": 16998,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/brand/brand.webp",
+    "key": "lp-resources/img/brand/brand.webp",
+    "sha256": "ba30ff4680e65632f76bb28c5220f9c627b1effb2fd0bb4a61c019fb01eee620",
+    "bytes": 173680,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/brand/honoured-by-the-president.webp",
+    "key": "lp-resources/img/brand/honoured-by-the-president.webp",
+    "sha256": "5b1441945a765e0e55c36385d06f0f764c262815914779cec01d4af75750720b",
+    "bytes": 34494,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/brand/lab.webp",
+    "key": "lp-resources/img/brand/lab.webp",
+    "sha256": "1995330ad8ea3b5c91f97daa96addbf280731a2bcc02faa0525607dd97a75ff2",
+    "bytes": 18168,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/brand/lpu-scientists-2026.webp",
+    "key": "lp-resources/img/brand/lpu-scientists-2026.webp",
+    "sha256": "76d99a90c7bd4f450bba1fde0f4d5983d33ad4ca0dd5fe99f04878cc4b280ba7",
+    "bytes": 97810,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/brand/muhammed-arshad.webp",
+    "key": "lp-resources/img/brand/muhammed-arshad.webp",
+    "sha256": "cedae4c1898556ab6a70667f18f4a9b50b76fb603d51554a3e84384308de12f2",
+    "bytes": 18306,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/brand/omar.webp",
+    "key": "lp-resources/img/brand/omar.webp",
+    "sha256": "4d597b945834e417e03b869781e41f82fc9a7cfa65b32128a234ec86b4b97787",
+    "bytes": 6838,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/brand/rahul-ratan-sinha.webp",
+    "key": "lp-resources/img/brand/rahul-ratan-sinha.webp",
+    "sha256": "2b907b188a28335d617dce5feecd1662b364046cbb482ba13faf7360e5328e2f",
+    "bytes": 26922,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/brand/swastik-roy.webp",
+    "key": "lp-resources/img/brand/swastik-roy.webp",
+    "sha256": "7b9398bf0e8540ac808d16dae21eca52056dd76a043f6abe99506dd4e5c4063d",
+    "bytes": 27350,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/brand/the-world-university-rankings.webp",
+    "key": "lp-resources/img/brand/the-world-university-rankings.webp",
+    "sha256": "887b50e51608133e38daf49b015ce61ba1f7058d47fa93f3b5c93e4948ad3b0d",
+    "bytes": 44262,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/btech-cse/brand-1024.webp",
+    "key": "lp-resources/img/btech-cse/brand-1024.webp",
+    "sha256": "eb771c0350712539f4b06bdbfe521aa816bbab1d521a3e92b3615e1fc9be2308",
+    "bytes": 31894,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/btech-cse/brand-1366.webp",
+    "key": "lp-resources/img/btech-cse/brand-1366.webp",
+    "sha256": "74b6bfef14448ae2f0497d7e18e85b0bd0495e2af2126a42ae2f0f775a394e65",
+    "bytes": 39562,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/btech-cse/brand-top.webp",
+    "key": "lp-resources/img/btech-cse/brand-top.webp",
+    "sha256": "23c5ed4a02a37aa866dafcfbfe272189ceea03216556f7f876aa6edbc6259b1f",
+    "bytes": 16998,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/btech-cse/brand.webp",
+    "key": "lp-resources/img/btech-cse/brand.webp",
+    "sha256": "ac73ba10a84a0a57d53ddcfc109398a622f107ea226311f4ffd49a7695a35c6c",
+    "bytes": 41300,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/btech/academics-1.webp",
+    "key": "lp-resources/img/btech/academics-1.webp",
+    "sha256": "6ee9c923b0ff82ac80f07b68ba4127b54e1374f36a05ebfc239e2ab717d4a543",
+    "bytes": 14586,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/btech/academics-2.webp",
+    "key": "lp-resources/img/btech/academics-2.webp",
+    "sha256": "556c78a404dc4f7da843a259994ccbef4031df54c550a8caf22fc264b8bbdfe9",
+    "bytes": 48148,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/btech/academics-3.webp",
+    "key": "lp-resources/img/btech/academics-3.webp",
+    "sha256": "34e1e1d0cf678ac0f358fd387a804e267d419d97d9dd49c0b22c8a8398eb3278",
+    "bytes": 160742,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/btech/hero-section.webp",
+    "key": "lp-resources/img/btech/hero-section.webp",
+    "sha256": "30bc401eab409165593931fecafd16fc880849fb889a40bb1c32b4c3891ea513",
+    "bytes": 50022,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/btech/innovative/innovative2.webp",
+    "key": "lp-resources/img/btech/innovative/innovative2.webp",
+    "sha256": "fbb7cdfea9d44524495d6058fd51a1a16d08a54a3f20b7dc69e8961b72682453",
+    "bytes": 69000,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/btech/innovative/innovative4.webp",
+    "key": "lp-resources/img/btech/innovative/innovative4.webp",
+    "sha256": "011a59395e5694b6a12e9462f0e53670cdac85773b8bacd44cf3811a3bf289a5",
+    "bytes": 72614,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/btech/innovative/innovative5.webp",
+    "key": "lp-resources/img/btech/innovative/innovative5.webp",
+    "sha256": "363cfe25b8e2dd32a548259a1f57121d82cf3f71937d56e85f2ffb67c056bb42",
+    "bytes": 77508,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/btech/innovative/innovative6.webp",
+    "key": "lp-resources/img/btech/innovative/innovative6.webp",
+    "sha256": "962fdb5647ba829f68b0085646b84cf7592a669607862ecb8dc5ad5e5197599d",
+    "bytes": 78142,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/btech/innovative/innovative7.webp",
+    "key": "lp-resources/img/btech/innovative/innovative7.webp",
+    "sha256": "e65d2dea668c107ca57af2781988262b42e1020193bcd110bb102fe095dba9ae",
+    "bytes": 75740,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/btech/legacy-bg.webp",
+    "key": "lp-resources/img/btech/legacy-bg.webp",
+    "sha256": "1ddaca6a5a2999dbb5b9291bf52228821a4a48775ebadfff01e66532220bd046",
+    "bytes": 31022,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/btech/legacy-bg1.webp",
+    "key": "lp-resources/img/btech/legacy-bg1.webp",
+    "sha256": "9e869044371f3edf0e436f1a3c655e077bbfaad8fd43394100880f6b39a851e2",
+    "bytes": 32834,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/btech/pathway-bg-y.webp",
+    "key": "lp-resources/img/btech/pathway-bg-y.webp",
+    "sha256": "ac6b7b0c0544b24a39990c4584e7a0eb03e9ddc60c2e283ed5ed49a8751ccd22",
+    "bytes": 27078,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/btech/pathway-bg.webp",
+    "key": "lp-resources/img/btech/pathway-bg.webp",
+    "sha256": "11b44298c81f8dc522c53715c35a371319fe987eb8d0c65fd43be937731df431",
+    "bytes": 54570,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/btech/yasir.webp",
+    "key": "lp-resources/img/btech/yasir.webp",
+    "sha256": "4e077cc35eb2aa73b05b2aacaeb4068ed3ce88f7c1aaea2644fd19dca3ea74a8",
+    "bytes": 15238,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/commerce/commerce.webp",
+    "key": "lp-resources/img/commerce/commerce.webp",
+    "sha256": "51bc44cd4a331e7bd9c682ce15114a2eeaee70311b84c2960dbf2db737d6b437",
+    "bytes": 87860,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/common/artificial-intelligence-bg.webp",
+    "key": "lp-resources/img/common/artificial-intelligence-bg.webp",
+    "sha256": "6783703b414d5fa4fa157117bcc2866463ad6080bec3bcbdaa832226e67f4725",
+    "bytes": 25262,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/common/industry.webp",
+    "key": "lp-resources/img/common/industry.webp",
+    "sha256": "89367a640a4f6e56e681b3903316fc4ab43c53f7aa5ad49dd97bab8beb3a136d",
+    "bytes": 29556,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/common/lpu-academic-international-partnerships.webp",
+    "key": "lp-resources/img/common/lpu-academic-international-partnerships.webp",
+    "sha256": "976749a86d1b5f8ba5c00aa7c34a27ddacf60adebd9a07d2137f9078ad7c9eaa",
+    "bytes": 87374,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/common/lpu-campus.webp",
+    "key": "lp-resources/img/common/lpu-campus.webp",
+    "sha256": "0134946ae3a878f1f77de9cc2b12a8257a1b6273b36638392b97e5acf5bd87e0",
+    "bytes": 228142,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/common/naac-1.webp",
+    "key": "lp-resources/img/common/naac-1.webp",
+    "sha256": "5b47eb53995ad768a670697f346c7e4deb8817c498dcb6e9d6ce3e798353cd1f",
+    "bytes": 33314,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/common/ranking.webp",
+    "key": "lp-resources/img/common/ranking.webp",
+    "sha256": "6f829c23b342816028a823621d5c23dba4306891d007717a0d2c6039eb17966d",
+    "bytes": 52004,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/abb.webp",
+    "key": "lp-resources/img/company/abb.webp",
+    "sha256": "cab73839f27f7b5cc8b01b4e8683ea97689ca63433f79b99812cab4c950709f0",
+    "bytes": 1708,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/abz.webp",
+    "key": "lp-resources/img/company/abz.webp",
+    "sha256": "2e11b5714c9561264c1ac77a2d02f23e781d2b6669b47a0ecc18e5286e34d560",
+    "bytes": 4252,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/aditiya-birla.webp",
+    "key": "lp-resources/img/company/aditiya-birla.webp",
+    "sha256": "eebd4f616dba861063247ff8da0d87afb87911f02290fe02eb3fac25fa4042b1",
+    "bytes": 2160,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/amazon.webp",
+    "key": "lp-resources/img/company/amazon.webp",
+    "sha256": "c8def097761fa3dc66f77ab945b7e1a32fc019500ed2d51f4a5456bead6fd59a",
+    "bytes": 3144,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/autodesk.webp",
+    "key": "lp-resources/img/company/autodesk.webp",
+    "sha256": "6a0d997681485d647747c7c4e7ef4863c25fc25e2fe4272734025a18958018ac",
+    "bytes": 2456,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/bosch.webp",
+    "key": "lp-resources/img/company/bosch.webp",
+    "sha256": "96d51db04eb1a97e56cae31b7148a3d3a8621a992f3997d72b3bdbe2897a22a7",
+    "bytes": 2308,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/cadence.webp",
+    "key": "lp-resources/img/company/cadence.webp",
+    "sha256": "a892561bf29c5a096dcd043819ebdde47a15e57eff96f708ec54e71fdb8a9f5e",
+    "bytes": 2108,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/capgemini.webp",
+    "key": "lp-resources/img/company/capgemini.webp",
+    "sha256": "dcdabe8d6077c70ef8f0c5a7c548a800bc9a213e5ef20520ea0ae0392dd09bf7",
+    "bytes": 1604,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/cisco.webp",
+    "key": "lp-resources/img/company/cisco.webp",
+    "sha256": "8cf17f17c48ed1e5cda3338cd18ae04233174b77ec16f25406519a3a605b758e",
+    "bytes": 1868,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/cognizant.webp",
+    "key": "lp-resources/img/company/cognizant.webp",
+    "sha256": "e1664c050619e206857dac27b1a77a2a29e0fbd9ddfb78469e235443a2fc28b5",
+    "bytes": 2090,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/ey.webp",
+    "key": "lp-resources/img/company/ey.webp",
+    "sha256": "cf270e888a56511f2c7e5bd7c88ee78a4c306550cd2995ae98159fca20240961",
+    "bytes": 19950,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/google.webp",
+    "key": "lp-resources/img/company/google.webp",
+    "sha256": "7846e98cfe7591a36f61a9197e85f932ee4ec3733ffa63340ace6e074ff83324",
+    "bytes": 2376,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/hp.webp",
+    "key": "lp-resources/img/company/hp.webp",
+    "sha256": "11a5e4e4d0a70d808598e665d29ad11a1e8ad8fcf8e57f5ff677d056595a842c",
+    "bytes": 1516,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/itc-hotels.webp",
+    "key": "lp-resources/img/company/itc-hotels.webp",
+    "sha256": "8536fb47a051dd2999f22bf4489bf455d7e0d1dd7fbc72de33747f3367327e54",
+    "bytes": 3410,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/kpmg.webp",
+    "key": "lp-resources/img/company/kpmg.webp",
+    "sha256": "83fc5a452816c4c4978f3b9810ce33da5b079649a8928efa189c4f272f628b5d",
+    "bytes": 3474,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/microsoft.webp",
+    "key": "lp-resources/img/company/microsoft.webp",
+    "sha256": "6e6dd53d1ae25857b2e7864ed3ba920ea258862e0b9ef45d857855855f2a439c",
+    "bytes": 2282,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/safeducate.webp",
+    "key": "lp-resources/img/company/safeducate.webp",
+    "sha256": "719fb3d4f69e71110ae361f2daf922fe56da186bd2ed968b3726373777ca95fe",
+    "bytes": 3370,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/silicon-labs.webp",
+    "key": "lp-resources/img/company/silicon-labs.webp",
+    "sha256": "3f711a9ba458ca47d716bd6be828035497975c46192b37b0b13063be130e0920",
+    "bytes": 1602,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/spicejet.webp",
+    "key": "lp-resources/img/company/spicejet.webp",
+    "sha256": "77339129a17b570abaef62d47d421236538c925402cbac93f3e4959427b9fce2",
+    "bytes": 2932,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/company/tata-consultancy-services.webp",
+    "key": "lp-resources/img/company/tata-consultancy-services.webp",
+    "sha256": "0c90482a69166c23ff9cc92e76d00165e2552f7610e0ce33a970df4cf63d1ca7",
+    "bytes": 3214,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/computer-applications/computer-applications.webp",
+    "key": "lp-resources/img/computer-applications/computer-applications.webp",
+    "sha256": "fdca07103ffe3753e0aa103282d09ff172ca92dea00ae9de5eaeacf3d0f90c93",
+    "bytes": 54488,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/cuet/cuet-1024.webp",
+    "key": "lp-resources/img/cuet/cuet-1024.webp",
+    "sha256": "3a94d1d6e4984b576cbfe3bf06b350650d5e49fd1e25ffe655ddad59ee81471f",
+    "bytes": 98118,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/cuet/cuet-1366.webp",
+    "key": "lp-resources/img/cuet/cuet-1366.webp",
+    "sha256": "4c6f1f5bc4c49f99ec8d7d2b5d8a010254da6fec50e4bf269728c2ae6804609c",
+    "bytes": 99856,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/cuet/cuet-top.webp",
+    "key": "lp-resources/img/cuet/cuet-top.webp",
+    "sha256": "171b6f6c1010ba88e4249781bf968a5879ec424cdc0bc1c9b6d0a3f1ea7f6711",
+    "bytes": 5432,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/cuet/cuet.webp",
+    "key": "lp-resources/img/cuet/cuet.webp",
+    "sha256": "b6bbad78685a43ac9f5e9f4fd591c138447c7273f171ee9c0d70613f0b23455b",
+    "bytes": 106292,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/design/design.webp",
+    "key": "lp-resources/img/design/design.webp",
+    "sha256": "768bdfe6db7f63994edda4b9c9ba8cfbf55e10fcdd7c84475296a65195b563ef",
+    "bytes": 38650,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/edu-rev/edu-rev-card-bg.webp",
+    "key": "lp-resources/img/edu-rev/edu-rev-card-bg.webp",
+    "sha256": "9d77009d24dac62521589ad3c08d20ddea4f8b75f7b969546dc64f07f7e21086",
+    "bytes": 940,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/education/education.webp",
+    "key": "lp-resources/img/education/education.webp",
+    "sha256": "acf2a006ea38bb2f5bda81072e830e951ac98d47f150533b71a32fed680e4cd6",
+    "bytes": 42556,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/english-and-foreign-languages/english-and-foreign-languages.webp",
+    "key": "lp-resources/img/english-and-foreign-languages/english-and-foreign-languages.webp",
+    "sha256": "a50d078734c010756dec7006ec30a738d94ff68602dfecdb266ad4b1eb93b86f",
+    "bytes": 100582,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/fashion/fashion.webp",
+    "key": "lp-resources/img/fashion/fashion.webp",
+    "sha256": "5bd766ba2bed47392a0159c1eba3512f9b645bbe8dc9c3f9e725348724907801",
+    "bytes": 55482,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/fine-arts/fine-arts.webp",
+    "key": "lp-resources/img/fine-arts/fine-arts.webp",
+    "sha256": "a46c44a80d9cd2788b9986ba79f363ef831500bacd7ca927d42ab926b67a88d8",
+    "bytes": 46834,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/history/history.webp",
+    "key": "lp-resources/img/history/history.webp",
+    "sha256": "3fe96aca7d3337b76a828b088a1ac8be8da8affe4ba18ac07051f55068d2d3ae",
+    "bytes": 74482,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/hotel-management-and-tourism/hotel-management-and-tourism.webp",
+    "key": "lp-resources/img/hotel-management-and-tourism/hotel-management-and-tourism.webp",
+    "sha256": "85ed39641f7a57b9f30351c95510b1959abf1e2b0fa899b51d60efc62febd0c4",
+    "bytes": 38390,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/icons/arrow-left-w.svg",
+    "key": "lp-resources/img/icons/arrow-left-w.svg",
+    "sha256": "d985f5d734d80afeb4304f74c3e4a89f8df61b7c8d84ffc25cfa3554cdcf182d",
+    "bytes": 301,
+    "content_type": "image/svg+xml"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/icons/arrow-right-w.svg",
+    "key": "lp-resources/img/icons/arrow-right-w.svg",
+    "sha256": "56a802875c8f25182027f830edb6ba979fc517dedd467abd51c9a7370ff50531",
+    "bytes": 300,
+    "content_type": "image/svg+xml"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/icons/icon-highest-package-y.webp",
+    "key": "lp-resources/img/icons/icon-highest-package-y.webp",
+    "sha256": "d8a91d632cdae07bebcfa6171be2b66b7c3b5ab7e28ba0159a895867cfc0284b",
+    "bytes": 4114,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/icons/icon-prestige pay-y.webp",
+    "key": "lp-resources/img/icons/icon-prestige pay-y.webp",
+    "sha256": "b83c51d17e9f1c9567dcfd0db310aacc2a0ed2375bc70e7267c2886c0f29dc85",
+    "bytes": 2054,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/icons/icon-top-perc package-y.webp",
+    "key": "lp-resources/img/icons/icon-top-perc package-y.webp",
+    "sha256": "95b901fa3e68da2237604a5d1c07befedd06521a66bd1027bb8a016447639cda",
+    "bytes": 1822,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/icons/icon-total recruiters-y.webp",
+    "key": "lp-resources/img/icons/icon-total recruiters-y.webp",
+    "sha256": "0fa613786d74246542e8217443264fdff81b559ed561d9c1101204482e873d6c",
+    "bytes": 4938,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/icons/li-list.svg",
+    "key": "lp-resources/img/icons/li-list.svg",
+    "sha256": "31a0264cda89e81ddc9b6ec1b44717042296cc7b006e3b60bfbc59fd6e9f5873",
+    "bytes": 1316,
+    "content_type": "image/svg+xml"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/icons/quote.svg",
+    "key": "lp-resources/img/icons/quote.svg",
+    "sha256": "3e026d393cba7cc41ceb96ac91ec4526f8bd9699269768d10528714fdf87e2c4",
+    "bytes": 1291,
+    "content_type": "image/svg+xml"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/interaction-design/interaction-design.webp",
+    "key": "lp-resources/img/interaction-design/interaction-design.webp",
+    "sha256": "eae61e6ef441a2ecdbbe0af3b49e714240a5a5d50f953222f9de3cafe04faf37",
+    "bytes": 30114,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/international/international.webp",
+    "key": "lp-resources/img/international/international.webp",
+    "sha256": "242e13d9e1d547c0aea4aab3fa7f8d3a12a3b9a1e68640a0eabe26f238fd5430",
+    "bytes": 245046,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/journalism-film-production/journalism-film-production.webp",
+    "key": "lp-resources/img/journalism-film-production/journalism-film-production.webp",
+    "sha256": "0a72a394cf92a0d866f3aa3c921298608764e046a11393efededbc4f8fe2eaaa",
+    "bytes": 45462,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/law/law-mobile.webp",
+    "key": "lp-resources/img/law/law-mobile.webp",
+    "sha256": "89878e28132bd6d73c098392c8b6388b1aac9db4575e5f80902ee6c9f35c6693",
+    "bytes": 23058,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/law/law.webp",
+    "key": "lp-resources/img/law/law.webp",
+    "sha256": "d78c76c500c3e50b7c7e4fb8e5e16da4bab32028aa93790f903235ebd9ceee8e",
+    "bytes": 43826,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/logos/nest-logo.svg",
+    "key": "lp-resources/img/logos/nest-logo.svg",
+    "sha256": "644b5c8b057df1547c2bb0a2ebbfc37b3605c8b757ebf8e841d774b1d68b2156",
+    "bytes": 5804,
+    "content_type": "image/svg+xml"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/lpu-logo/favicon.png",
+    "key": "lp-resources/img/lpu-logo/favicon.png",
+    "sha256": "6b9301a14eb6a6302b01ed751ab1bb159cbbd40411dca62ac591cc798b2c28e5",
+    "bytes": 3052,
+    "content_type": "image/png"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/lpu-logo/footer-logo.webp",
+    "key": "lp-resources/img/lpu-logo/footer-logo.webp",
+    "sha256": "c5bc0422ab40670fadc9fbcaa7fc746f320ec1bc018c208b6247b2ee25de110c",
+    "bytes": 1450,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/lpu-logo/lpu-logo-dark.svg",
+    "key": "lp-resources/img/lpu-logo/lpu-logo-dark.svg",
+    "sha256": "92a5d11d4519e179b1bf11eddb71d0a9f97653c99849f2cb317ad1652b8e8c6a",
+    "bytes": 58539,
+    "content_type": "image/svg+xml"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/lpu-logo/lpu-logo-w.svg",
+    "key": "lp-resources/img/lpu-logo/lpu-logo-w.svg",
+    "sha256": "8ff9cc5d99fe50087990009e43cae3d8f11d46da3ba3d999cc73a4d6bb1bea0c",
+    "bytes": 52407,
+    "content_type": "image/svg+xml"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/lpu-logo/naac-logo-dark.svg",
+    "key": "lp-resources/img/lpu-logo/naac-logo-dark.svg",
+    "sha256": "3c72bdcd26593a6926363467a1fc2d4c8a637c0213e1945a1ecf4c1b48f46366",
+    "bytes": 1946,
+    "content_type": "image/svg+xml"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/lpu-logo/naac-logo-yellow.svg",
+    "key": "lp-resources/img/lpu-logo/naac-logo-yellow.svg",
+    "sha256": "43051d46d5682f0a9798920e800e2a47426701383d238f5f229583f7ad8448e5",
+    "bytes": 2542,
+    "content_type": "image/svg+xml"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/mba/abhinav.webp",
+    "key": "lp-resources/img/mba/abhinav.webp",
+    "sha256": "e93893b2248c1faf3f3c819f09ff6a1316f0df7e05a7de59f021242540120f6c",
+    "bytes": 18754,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/mba/international-credit-transfer-programme.webp",
+    "key": "lp-resources/img/mba/international-credit-transfer-programme.webp",
+    "sha256": "748d7bf3b08761c3497869dbe1c6cf2488507dc3f80788974c902626ecc70327",
+    "bytes": 53428,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/mba/international-student.webp",
+    "key": "lp-resources/img/mba/international-student.webp",
+    "sha256": "c4a32079f0418961ef6dcdb4ae1d3de11e9e82ea854eeffb33fbf8d57278e536",
+    "bytes": 104206,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/mba/management.webp",
+    "key": "lp-resources/img/mba/management.webp",
+    "sha256": "2234106c7592610907b42bf3cfcf5b503f7a61ae35b7f6c06e81561966eeef65",
+    "bytes": 42382,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/mba/semester-exchange-abroad-programme.webp",
+    "key": "lp-resources/img/mba/semester-exchange-abroad-programme.webp",
+    "sha256": "06c0849cc7857ae7cc99e10fa4d4227d423d3e00802d4b05382f4becfcc6ab8c",
+    "bytes": 57694,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/mls/mls.webp",
+    "key": "lp-resources/img/mls/mls.webp",
+    "sha256": "9bda73e08b1c54779658bae1e36ed888d5d57fab0568c6f8cb2113152804f666",
+    "bytes": 35680,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/mtech/mtech.webp",
+    "key": "lp-resources/img/mtech/mtech.webp",
+    "sha256": "fc22fd838c2b97362dc9fb4472bb0efb544595507416b3111cf01a6ecf1f49bb",
+    "bytes": 24328,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/myanmar/myanmar.webp",
+    "key": "lp-resources/img/myanmar/myanmar.webp",
+    "sha256": "ac30ede1f46e73bd3ee68b1327ce16d8c48ececde898d847b4ad3ff0889dd05d",
+    "bytes": 577260,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/pharmaceutical-sciences/pharmaceutical-sciences.webp",
+    "key": "lp-resources/img/pharmaceutical-sciences/pharmaceutical-sciences.webp",
+    "sha256": "60fe013676ccb0c75bc59d03e284806043e3e94f57cbc04a46c0fcd8531a608c",
+    "bytes": 59786,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/phd/phd.webp",
+    "key": "lp-resources/img/phd/phd.webp",
+    "sha256": "0e0581d49ca13e6c4ce40f7c52542ef0f614add1cc431486f84ec5b55e35b708",
+    "bytes": 51896,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/physical-education/physical-education.webp",
+    "key": "lp-resources/img/physical-education/physical-education.webp",
+    "sha256": "9bcf44f5d7d7182e946c74b27af2c258e3edd02016ad6e8d26f9e9b3e0e4e3ea",
+    "bytes": 43488,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/physical-sciences/physical-sciences-v2.webp",
+    "key": "lp-resources/img/physical-sciences/physical-sciences-v2.webp",
+    "sha256": "d7d38e323820682b6a58051025da9df9cf9958550a1985d63dbf900dcb3791ca",
+    "bytes": 91896,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/physical-sciences/physical-sciences.webp",
+    "key": "lp-resources/img/physical-sciences/physical-sciences.webp",
+    "sha256": "896861831633fe019eb662273d0014d1b4f4ccf63309854d463b2a1f9236c2c9",
+    "bytes": 38156,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/physiotherapy/physiotherapy.webp",
+    "key": "lp-resources/img/physiotherapy/physiotherapy.webp",
+    "sha256": "e012e8d1a7310613e0e026c1b202894377fcececa65446102f621b5a9e7881a0",
+    "bytes": 41396,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/polytechnic/polytechnic.webp",
+    "key": "lp-resources/img/polytechnic/polytechnic.webp",
+    "sha256": "c2d068341765a9b78ae3995487fc045edf6ca2f2c7a8547a25e74666862e871f",
+    "bytes": 36852,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/img/sociology/sociology.webp",
+    "key": "lp-resources/img/sociology/sociology.webp",
+    "sha256": "3fe96aca7d3337b76a828b088a1ac8be8da8affe4ba18ac07051f55068d2d3ae",
+    "bytes": 74482,
+    "content_type": "image/webp"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/js/common.js?v=1796712113",
+    "key": "lp-resources/js/common.js",
+    "sha256": "70c7d2a41549e6ea5a0d7e59c5e9b3942ed604a107891d25d13d5df0741e2c79",
+    "bytes": 18146,
+    "content_type": "application/javascript"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/js/jquery-3.7.1.min.js?v=1796712113",
+    "key": "lp-resources/js/jquery-3.7.1.min.js",
+    "sha256": "7aa6b0e08f48a0f95d8df7ea89e4cbfe1ef3d1e8c0f7373f7f25edfb4e4a325e",
+    "bytes": 87535,
+    "content_type": "application/javascript"
+  },
+  {
+    "source": "https://www.lpu.in/landing-pages/lp-resources/js/landing-pages.js?v=1796712113",
+    "key": "lp-resources/js/landing-pages.js",
+    "sha256": "96874de360abb57ba02c90e1b985e078bda91d477938b90c4ecca50a4258e322",
+    "bytes": 20695,
+    "content_type": "application/javascript"
+  },
+  {
+    "source": "https://www.lpu.in/lpu-assets/images/icons/lpu-list-arrow.svg",
+    "key": "lpu-assets/images/icons/lpu-list-arrow.svg",
+    "sha256": "4290ecad2f54be000a05994867e82c58c83932f3fab30976f1b3bd295e71f32a",
+    "bytes": 574,
+    "content_type": "image/svg+xml"
+  }
+]

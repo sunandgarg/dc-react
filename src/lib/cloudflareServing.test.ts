@@ -19,10 +19,18 @@ describe("Cloudflare serving failure classification", () => {
     expect(response.headers.get("location")).toBe("https://dekhocampus.com/news/amity-noida-btech-ai-data-science-2027-eligibility");
   });
   it("routes only indexable document families through the Worker", () => {
-    expect(routeConfig.include).toEqual(["/api/blog-agent-cron", "/sitemap.xml", "/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-files/*", "/news-sitemap.xml", "/news/*", "/colleges/*", "/courses/*", "/exams/*"]);
+    expect(routeConfig.include).toEqual(["/api/blog-agent-cron", "/sitemap.xml", "/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-files/*", "/news-sitemap.xml", "/news/*", "/colleges/*", "/courses/*", "/exams/*", "/lpu", "/lpu/"]);
     expect(readFileSync("public/_redirects", "utf8")).not.toContain("/* /index.html 200");
     expect(readFileSync("public/_headers", "utf8")).toMatch(/\/news\/\*\s+Cache-Control: no-cache, no-store, must-revalidate/);
     expect(routeConfig.exclude).toEqual([]);
+  });
+  it("serves the standalone LPU page at /lpu without the app shell", async () => {
+    const landingHtml = readFileSync("public/lpu/index.html", "utf8");
+    const assetFetch = vi.fn(async (_request: Request) => new Response(landingHtml, { headers: { "content-type": "text/html" } }));
+    const response = await worker.fetch(new Request("https://dekhocampus.com/lpu"), { ASSETS: { fetch: assetFetch } }, context);
+    expect(new URL(assetFetch.mock.calls[0][0].url).pathname).toBe("/lpu/index.html");
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("/storage/v1/object/public/ad-images/lpu/lp-resources/");
   });
   it("recovers valid document routes when Pages has a static 404 fallback", async () => {
     const fallback = shellHtml;
