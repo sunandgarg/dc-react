@@ -435,7 +435,7 @@ function ChapterArticles({ chapterId, chapterSlug }: { chapterId: string; chapte
           <div key={a.id} className="bg-card rounded-xl border border-border p-3 hover:border-primary/40 hover:shadow-sm transition group">
             <div className="flex items-start gap-2.5 mb-2.5">
               {a.featured_image ? (
-                <img src={a.featured_image} alt="" className="w-12 h-12 rounded-lg object-cover shrink-0" loading="lazy" />
+                <img src={a.featured_image} alt={a.title} className="w-12 h-12 rounded-lg object-cover shrink-0" loading="lazy" />
               ) : (
                 <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
                   <BookOpen className="w-5 h-5 text-primary/60" />

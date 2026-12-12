@@ -183,7 +183,7 @@ function LinkedGroup({ type, list, label, Icon }: { type: string; list: Row[]; l
           <Link key={`${type}-${r.entity_slug}`} to={r.href!}
             className="group flex gap-2.5 bg-card border border-border rounded-xl p-2.5 hover:border-primary/40 transition">
             {r.img ? (
-              <img src={r.img} alt="" className="w-12 h-12 rounded-lg object-cover shrink-0" loading="lazy" />
+              <img src={r.img} alt={type === "article" ? r.name || r.entity_slug : ""} className="w-12 h-12 rounded-lg object-cover shrink-0" loading="lazy" />
             ) : (
               <div className="w-12 h-12 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
                 <Icon className="w-5 h-5" />

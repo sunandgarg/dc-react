@@ -261,7 +261,7 @@ export function BlogStudioDialog({ onSaved, siteScope = DEFAULT_SITE_SCOPE, init
             </div>
           </div>
           <div className="space-y-4">
-            {draft.featured_image ? <div className="overflow-hidden rounded-xl border bg-muted"><img alt="Editorial cover" src={draft.featured_image} className="aspect-video w-full object-cover" loading="lazy" /><div className="flex gap-2 p-3 text-xs text-muted-foreground"><ImageIcon className="h-4 w-4" /> Web-optimised editorial cover</div></div> : <div className="rounded-xl border bg-muted p-8 text-center text-sm text-muted-foreground">No cover selected</div>}
+            {draft.featured_image ? <div className="overflow-hidden rounded-xl border bg-muted"><img alt={draft.title || "Editorial cover"} src={draft.featured_image} className="aspect-video w-full object-cover" loading="lazy" /><div className="flex gap-2 p-3 text-xs text-muted-foreground"><ImageIcon className="h-4 w-4" /> Web-optimised editorial cover</div></div> : <div className="rounded-xl border bg-muted p-8 text-center text-sm text-muted-foreground">No cover selected</div>}
             <div className="rounded-xl border p-3 text-sm">
               <div className="flex items-center justify-between gap-3"><span className="font-medium">Generation quality</span><Badge variant={(quality?.score || 0) >= editorial.editorial_quality_target ? "default" : "secondary"}>{quality?.score || 0}/100</Badge></div>
               <p className="mt-2 text-xs text-muted-foreground">Analysis: {analysisModelUsed}. Writing: {textModelLabel(modelUsed || editorial.text_model)}. Private sources checked: {researchSources.length}.</p>
