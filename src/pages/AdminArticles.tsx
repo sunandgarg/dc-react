@@ -686,7 +686,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
               <AdminFormSection title="Featured image and article cover" icon={<Eye className="w-4 h-4 text-primary" />}>
                 {editing.featured_image && (
                   <div className="flex aspect-video max-h-[320px] w-full items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/20">
-                    <img src={editing.featured_image} alt="Article cover preview" className="h-full w-full object-contain" />
+                    <img src={editing.featured_image} alt={editing.title || "Article cover preview"} className="h-full w-full object-contain" />
                   </div>
                 )}
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
@@ -800,7 +800,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
                 <article className="mx-auto w-full max-w-4xl overflow-hidden rounded-lg border border-border bg-background">
                   {editing.featured_image && (
                     <div className="aspect-video w-full border-b border-border bg-muted/20">
-                      <img src={editing.featured_image} alt="" className="h-full w-full object-contain" />
+                      <img src={editing.featured_image} alt={editing.title || "Article cover preview"} className="h-full w-full object-contain" />
                     </div>
                   )}
                   <div className="space-y-3 p-4 sm:p-6">

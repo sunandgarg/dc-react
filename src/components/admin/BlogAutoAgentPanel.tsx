@@ -664,7 +664,7 @@ export function BlogAutoAgentPanel({ onArticlesCreated }: { onArticlesCreated?: 
             {generatedArticles.map((article) => (
               <a key={article.id} href={`/news/${article.slug}`} target="_blank" rel="noreferrer" className="group overflow-hidden rounded-xl border bg-card transition hover:-translate-y-0.5 hover:shadow-md">
                 <div className="aspect-[16/9] bg-muted">
-                  {article.featured_image ? <img src={article.featured_image} alt="" loading="lazy" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><ImageIcon className="h-8 w-8 text-muted-foreground" /></div>}
+                  {article.featured_image ? <img src={article.featured_image} alt={article.title} loading="lazy" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><ImageIcon className="h-8 w-8 text-muted-foreground" /></div>}
                 </div>
                 <div className="p-3">
                   <div className="flex items-start justify-between gap-2"><h4 className="line-clamp-2 text-sm font-semibold">{article.title}</h4><ExternalLink className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary" /></div>

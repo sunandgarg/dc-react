@@ -116,7 +116,7 @@ export function DashboardFavorites() {
               return (
                 <Link key={n.id} to={`/news/${n.slug}`} className="flex items-center gap-3 p-3 hover:bg-muted/40 transition-colors">
                   <div className="w-14 h-14 rounded-lg bg-muted flex-shrink-0 overflow-hidden">
-                    {n.featured_image && <img src={n.featured_image} alt="" className="w-full h-full object-cover" loading="lazy" />}
+                    {n.featured_image && <img src={n.featured_image} alt={n.title} className="w-full h-full object-cover" loading="lazy" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-foreground line-clamp-2">{n.title}</p>

@@ -79,7 +79,7 @@ export function FeaturedRankPanel({ table, detailPath, siteScope = DEFAULT_SITE_
               <span className={`absolute top-1 left-1 w-5 h-5 rounded-full text-white text-[10px] font-bold flex items-center justify-center ${slot === 1 ? "bg-primary" : "bg-amber-500"}`}>{slot}</span>
               {item ? (
                 <>
-                  <img src={item.featured_image || item.image || "/placeholder.svg"} alt="" className="w-12 h-12 rounded object-cover ml-5" />
+                  <img src={item.featured_image || item.image || "/placeholder.svg"} alt={table === "articles" ? item.title || "" : ""} className="w-12 h-12 rounded object-cover ml-5" />
                   <Link to={detailPath(item.slug)} target="_blank" className="flex-1 min-w-0 text-xs font-semibold text-foreground line-clamp-2 hover:text-primary">
                     {item.title || item.name}
                   </Link>
