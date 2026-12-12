@@ -3,6 +3,12 @@ import { describe, expect, it } from "vitest";
 import { RichText } from "./RichText";
 
 describe("RichText", () => {
+  it("fills missing placement image alt text from captions or the page context", () => {
+    const { container } = render(<RichText imageAltFallback="Example University placements" html={'<img src="/chart.png"><img src="/fair.png" title="Campus placement fair"><img src="/logos.png" alt="Recruiter logos">'} />);
+    expect(Array.from(container.querySelectorAll("img")).map((img) => img.alt)).toEqual([
+      "Example University placements", "Campus placement fair", "Recruiter logos",
+    ]);
+  });
   it("removes spreadsheet widths while preserving scholarship table content", () => {
     const cols = "<col style='width:120px'>".repeat(16);
     const { container } = render(<RichText html={`<table style="width:1881px"><colgroup>${cols}</colgroup><tr><td colspan="4" style="width:700px;white-space:nowrap">Eligibility</td><td>90% and above</td></tr></table>`} />);

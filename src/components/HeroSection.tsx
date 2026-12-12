@@ -322,7 +322,7 @@ export function HeroSection({ onOpenChat }: HeroSectionProps) {
                             type={item.type}
                             slug={item.slug}
                             imageUrl={item.logo || item.image}
-                            alt={`${displayText(item.name, item.type)} logo`}
+                            alt={`${displayText(item.name, item.type)} ${item.logo || item.type === "Exam" ? "logo" : "image"}`}
                           />
                           <div className="flex-1 min-w-0">
                             <p className="truncate text-sm font-medium text-foreground md:text-base">{displayText(item.name, "Untitled")}</p>

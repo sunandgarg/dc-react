@@ -10,6 +10,7 @@ interface RichTextProps {
   html?: string | null;
   className?: string;
   demoteH1?: boolean;
+  imageAltFallback?: string;
 }
 
 /**
@@ -39,7 +40,7 @@ const ALLOWED_ATTR = [
   "data-title","data-pdf","data-type","data-latex",
 ];
 
-function postProcess(html: string): string {
+function postProcess(html: string, imageAltFallback = ""): string {
   if (typeof window === "undefined") return html;
   const tpl = document.createElement("template");
   tpl.innerHTML = html;
@@ -125,6 +126,10 @@ function postProcess(html: string): string {
 
   // Images → lazy + decoding async; wrap with figure for caption when title present
   tpl.content.querySelectorAll("img").forEach((img) => {
+    if (imageAltFallback && !img.getAttribute("alt")?.trim()) {
+      const caption = img.closest("figure")?.querySelector("figcaption")?.textContent?.trim();
+      img.setAttribute("alt", img.getAttribute("title")?.trim() || caption || imageAltFallback);
+    }
     img.setAttribute("loading", "lazy");
     img.setAttribute("decoding", "async");
     const rawWidth = Number.parseFloat(img.getAttribute("data-width") || "");
@@ -209,7 +214,7 @@ function markUnclosedAnchorTags(value: string): string {
   return repaired;
 }
 
-export function RichText({ html, className, demoteH1 = false }: RichTextProps) {
+export function RichText({ html, className, demoteH1 = false, imageAltFallback = "" }: RichTextProps) {
   const segments = useMemo(() => splitDocumentViewers(decodeLegacyHtml(html || "")), [html]);
   const safe = useMemo(() => {
     if (!html) return "";
@@ -223,10 +228,10 @@ export function RichText({ html, className, demoteH1 = false }: RichTextProps) {
       FORBID_ATTR: ["onerror","onclick","onload","onmouseover","onfocus","onblur"],
       ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel):|[#./])/i,
     });
-    if (!demoteH1) return postProcess(renderDelimitedArticleMath(renderArticleMath(cleaned)));
+    if (!demoteH1) return postProcess(renderDelimitedArticleMath(renderArticleMath(cleaned)), imageAltFallback);
     const singleHeadlineBody = cleaned.replace(/<h1(\s[^>]*)?>/gi, "<h2$1>").replace(/<\/h1\s*>/gi, "</h2>");
-    return postProcess(renderDelimitedArticleMath(renderArticleMath(singleHeadlineBody)));
-  }, [html, demoteH1]);
+    return postProcess(renderDelimitedArticleMath(renderArticleMath(singleHeadlineBody)), imageAltFallback);
+  }, [html, demoteH1, imageAltFallback]);
 
   if (!html) return null;
   const trimmed = decodeLegacyHtml(html.trim());
@@ -271,7 +276,7 @@ export function RichText({ html, className, demoteH1 = false }: RichTextProps) {
   if (segments.some(segment => segment.type === "doc")) return <div className={className}>
     {segments.map((segment, index) => segment.type === "doc"
       ? <DocumentViewer key={index} title={segment.title} images={segment.images} pdf={segment.pdf} />
-      : <RichText key={index} html={segment.value} demoteH1={demoteH1} />)}
+      : <RichText key={index} html={segment.value} demoteH1={demoteH1} imageAltFallback={imageAltFallback} />)}
   </div>;
 
   if (!safe) {

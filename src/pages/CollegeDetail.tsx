@@ -683,7 +683,7 @@ export default function CollegeDetail() {
                 </div>
               </div>
               {college.placement_content && (
-                <div className="mb-4"><RichText html={college.placement_content} /></div>
+                <div className="mb-4"><RichText html={college.placement_content} imageAltFallback={`${college.name} placements`} /></div>
               )}
               {college.top_recruiters?.length > 0 && (
                 <>
@@ -758,7 +758,7 @@ export default function CollegeDetail() {
                       className="group relative overflow-hidden rounded-xl focus:outline-none focus:ring-2 focus:ring-primary"
                       aria-label={`Open photo ${i + 1}`}
                     >
-                      <img src={img} alt={`${college.name} gallery ${i + 1}`} className="h-32 w-full object-cover transition-transform group-hover:scale-105" loading="lazy" />
+                      <img src={img} alt={`${college.name} gallery photo ${i + 1}`} className="h-32 w-full object-cover transition-transform group-hover:scale-105" loading="lazy" />
                     </button>
                   ))}
                 </div>

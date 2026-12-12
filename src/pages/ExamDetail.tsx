@@ -122,7 +122,7 @@ export default function ExamDetail() {
       name: exam.full_name || exam.name,
       description: (exam as any).page_summary || exam.description || undefined,
       url: absoluteSiteUrl(`${buildExamHref(exam as any)}${strategyIsOwnPage ? "/sample-paper" : detailTab ? `/${detailTab.id}` : ""}`),
-      primaryImageOfPage: resolveExamLogo(exam as any) ? { "@type": "ImageObject", url: absoluteCanonical(resolveExamLogo(exam as any)), contentUrl: absoluteCanonical(resolveExamLogo(exam as any)), caption: `${exam.name} official logo` } : undefined,
+      primaryImageOfPage: resolveExamLogo(exam as any) ? { "@type": "ImageObject", url: absoluteCanonical(resolveExamLogo(exam as any)), contentUrl: absoluteCanonical(resolveExamLogo(exam as any)), caption: `${exam.name} logo` } : undefined,
       about: {
         "@type": "Thing",
         name: exam.full_name || exam.name,
