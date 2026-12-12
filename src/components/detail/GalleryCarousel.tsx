@@ -38,7 +38,7 @@ export function GalleryCarousel({ images, name, startIndex = 0 }: Props) {
         <img
           key={index}
           src={images[index]}
-          alt={`${name} gallery ${index + 1}`}
+          alt={`${name} gallery photo ${index + 1}`}
           className="max-h-full max-w-full object-contain animate-fade-in"
           loading="eager"
         />

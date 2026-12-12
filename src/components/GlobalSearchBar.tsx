@@ -127,7 +127,7 @@ export function GlobalSearchBar({ variant = "header", onAskAI }: GlobalSearchBar
                     type={result.entity_type}
                     slug={result.slug}
                     imageUrl={result.logo_url || result.image_url}
-                    alt={`${displayText(result.name, result.entity_type)} logo`}
+                    alt={`${displayText(result.name, result.entity_type)} ${result.logo_url || result.entity_type === "Exam" ? "logo" : "image"}`}
                   />
                   <span className="min-w-0 flex-1">
                     <strong className="block truncate text-sm text-foreground">{displayText(result.name, "Untitled")}</strong>

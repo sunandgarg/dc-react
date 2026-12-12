@@ -157,7 +157,7 @@ export function UniversalSearch({ onOpenChat }: UniversalSearchProps) {
                             type={item.type}
                             slug={item.slug}
                             imageUrl={item.logo || item.image}
-                            alt={`${displayText(item.name, item.type)} logo`}
+                            alt={`${displayText(item.name, item.type)} ${item.logo || item.type === "Exam" ? "logo" : "image"}`}
                           />
                           <div className="flex-1 min-w-0">
                             <p className="font-medium text-foreground truncate">{displayText(item.name, "Untitled")}</p>

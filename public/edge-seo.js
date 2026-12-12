@@ -260,7 +260,7 @@ function articleSafeUrl(value) {
   } catch { return ""; }
 }
 
-function articlePrerenderBlocks(value) {
+function articlePrerenderBlocks(value, missingImageAlt = "") {
   // Rebuild allowlisted markup; Workers have no DOMParser and cannot trust authored attributes.
   let source = String(value || "");
   // Some older CMS imports encoded the complete HTML fragment more than once.
@@ -315,7 +315,8 @@ function articlePrerenderBlocks(value) {
     if (tag === "img") {
       const src = articleSafeUrl(attributes.get("src") || "");
       if (!src) continue;
-      add("src", src); add("alt", decodeArticleAttribute(attributes.get("alt") || ""));
+      const alt = attributes.get("alt") || (missingImageAlt ? attributes.get("title") || missingImageAlt : "");
+      add("src", src); add("alt", decodeArticleAttribute(alt || ""));
       add("loading", "lazy"); add("decoding", "async");
     }
     for (const key of ["colspan", "rowspan", "width", "height", "start"]) {
@@ -383,19 +384,19 @@ const ENTITY_SEO = {
   colleges: {
     label: "College",
     schemaType: "CollegeOrUniversity",
-    imageAlt: (name) => `${name} campus`,
+    imageAlt: (name, isLogo) => `${name} ${isLogo ? "logo" : "campus"}`,
     fallbackTitle: (name) => `${name} 2027: Courses, Fees, Admissions & Placements`,
   },
   courses: {
     label: "Course",
     schemaType: "Course",
-    imageAlt: (name) => `${name} course guide`,
+    imageAlt: (name) => `${name} course image`,
     fallbackTitle: (name) => `${name} 2027: Eligibility, Fees, Syllabus & Colleges`,
   },
   exams: {
     label: "Exam",
     schemaType: "LearningResource",
-    imageAlt: (name) => `${name} exam guide`,
+    imageAlt: (name, isLogo) => `${name} ${isLogo ? "logo" : "exam image"}`,
     fallbackTitle: (name) => `${name} 2027: Dates, Eligibility, Syllabus & Updates`,
   },
 };
@@ -467,7 +468,7 @@ export function entityEdgeSeo(entity, url, entityType) {
     || articlePlainText(entity.page_summary || entity.meta_description || entity.description)
     || `Explore verified ${config.label.toLowerCase()} information for ${name} on DekhoCampus.`;
   const image = absoluteMediaUrl(entityType === "exams" ? entity.logo || entity.image : entity.image || entity.logo);
-  const imageAlt = config.imageAlt(name);
+  const imageAlt = config.imageAlt(name, entityType === "exams" ? Boolean(entity.logo) : !entity.image && Boolean(entity.logo));
   const modifiedAt = entity.updated_at;
   const videoEmbedUrl = youtubeEmbedUrl(entity.youtube_video_url);
   const imageObject = image ? {
@@ -549,7 +550,7 @@ export function entityEdgeSeo(entity, url, entityType) {
         },
       ],
     },
-    prerenderHtml: `<article data-dc-edge-prerender style="max-width:1180px;margin:24px auto;padding:0 20px;font-family:var(--font-site,sans-serif);line-height:1.6;color:#111827">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(imageAlt)}" width="${entityType === "exams" ? 96 : 1200}" height="${entityType === "exams" ? 96 : 675}" style="display:block;${entityType === "exams" ? "width:96px;height:96px;object-fit:contain" : "width:100%;height:auto;aspect-ratio:16/9;object-fit:cover"}" loading="eager" fetchpriority="high" decoding="async">` : ""}<h1>${escapeHtml(entityType === "exams" && tab ? `${name} ${tab}` : name)}</h1><p>${escapeHtml(description)}</p>${entityType === "exams" ? examPrerenderBody(entity, segments.length > 2 ? segments.at(-1) : "") : (entityType === "colleges" ? ["admission_process", "course_fee_content", "placement_content", "facilities_content"] : ["about_content", "subjects_content", "scope_content", "placements_content"]).map((field) => articlePrerenderBlocks(entity[field])).join("")}</article>`,
+    prerenderHtml: `<article data-dc-edge-prerender style="max-width:1180px;margin:24px auto;padding:0 20px;font-family:var(--font-site,sans-serif);line-height:1.6;color:#111827">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(imageAlt)}" width="${entityType === "exams" ? 96 : 1200}" height="${entityType === "exams" ? 96 : 675}" style="display:block;${entityType === "exams" ? "width:96px;height:96px;aspect-ratio:1;object-fit:contain" : "width:100%;height:auto;aspect-ratio:16/9;object-fit:cover"}" loading="eager" fetchpriority="high" decoding="async">` : ""}<h1>${escapeHtml(entityType === "exams" && tab ? `${name} ${tab}` : name)}</h1><p>${escapeHtml(description)}</p>${entityType === "exams" ? examPrerenderBody(entity, segments.length > 2 ? segments.at(-1) : "") : (entityType === "colleges" ? ["admission_process", "course_fee_content", "placement_content", "facilities_content"] : ["about_content", "subjects_content", "scope_content", "placements_content"]).map((field) => articlePrerenderBlocks(entity[field], /placement/.test(field) ? `${name} placements` : "")).join("")}</article>`,
   };
 }
 

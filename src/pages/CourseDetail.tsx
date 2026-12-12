@@ -600,7 +600,7 @@ export default function CourseDetail() {
                 </div>
               </div>
               {course.placements_content && (
-                <RichText html={course.placements_content} />
+                <RichText html={course.placements_content} imageAltFallback={`${courseName} placements`} />
               )}
               {course.recruiters_content && (
                 <div className="mt-3">

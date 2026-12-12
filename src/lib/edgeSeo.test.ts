@@ -44,7 +44,18 @@ describe("Cloudflare edge SEO", () => {
     const metadata = entityEdgeSeo({ name: "VSAT", logo: "/exam-logo.svg", image: "/exam-banner.webp" }, new URL("https://dekhocampus.com/exams/vsat-30475"), "exams");
     expect(metadata.prerenderHtml).toContain('width="96" height="96"');
     expect(metadata.prerenderHtml).toContain("exam-logo.svg");
+    expect(metadata.prerenderHtml).toContain('alt="VSAT logo"');
+    expect(metadata.structuredData["@graph"].find((item: any) => item["@type"] === "ImageObject")?.caption).toBe("VSAT logo");
     expect(metadata.prerenderHtml).not.toContain("exam-banner.webp");
+  });
+  it("adds contextual alt text to older placement images without replacing authored descriptions", () => {
+    const page = entityEdgeSeo({
+      name: "Example University",
+      placement_content: '<img src="/placement-chart.png"><img src="/recruiters.png" alt="Recruiter logos"><img src="/event.png" title="Placement fair">',
+    }, new URL("https://dekhocampus.com/colleges/example-university"), "colleges");
+    expect(page.prerenderHtml).toContain('alt="Example University placements"');
+    expect(page.prerenderHtml).toContain('alt="Recruiter logos"');
+    expect(page.prerenderHtml).toContain('alt="Placement fair"');
   });
   it("renders the relevant exam subpage content without bypassing the paper lead gate", () => {
     const exam = {
