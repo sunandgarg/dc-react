@@ -377,7 +377,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
               <span className="hidden sm:inline">Refresh</span>
             </Button>
             <Button size="sm" variant="outline" onClick={() => { setRecordQuery(""); setSearchOpen(true); }}><Search className="h-4 w-4" /> Search records</Button>
-            {isAdmin && <DropdownMenu>
+            <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button size="icon" variant="outline" className="h-8 w-8" disabled={revokingSessions} aria-label="Session and sign out options" title="Session and sign out options">
                   <Power className="h-4 w-4" />
@@ -391,7 +391,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
                   <LogOut className="mr-2 h-4 w-4" /> Sign out everywhere
                 </DropdownMenuItem>
               </DropdownMenuContent>
-            </DropdownMenu>}
+            </DropdownMenu>
           </div>
         </header>
 
