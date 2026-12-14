@@ -17,13 +17,12 @@ function accessToken(id = userId) {
   return `${header}.${body}.${signature}`;
 }
 
-function database(admin = true) {
+function database() {
   let user = { id: userId, phone: "+918700602524", provider: "phone", user_metadata: {}, created_at: new Date(), updated_at: new Date() };
   const tokens = ["this-device", "other-device"].map((value) => ({ id: value, user_id: userId, token_hash: hash(value), created_at: new Date(), expires_at: new Date(Date.now() + 3600000), revoked_at: null }));
   const db = {
     get user() { return user; }, tokens,
     $transaction: async (fn) => fn(db),
-    user_roles: { findFirst: async () => admin ? { role: "admin" } : null },
     app_auth_users: {
       findUnique: async ({ where }) => where.id === userId ? user : null,
       update: async ({ data }) => (user = { ...user, ...data }),
@@ -70,8 +69,10 @@ test("sign out everywhere revokes every device", async () => {
   assert.equal(accessTokenIsCurrent(db.user, verifyAccessToken(accessToken())), false);
 });
 
-test("session controls require an admin and the current device refresh token", async () => {
-  await assert.rejects(revokeOwnSessions(request("global"), database(false)), { code: "ADMIN_REQUIRED" });
+test("session controls work for a non-admin role and require the current device refresh token", async () => {
+  const db = database();
+  assert.equal((await revokeOwnSessions(request("global"), db)).status, 204);
+  assert.equal(db.tokens.every((token) => token.revoked_at instanceof Date), true);
   await assert.rejects(revokeOwnSessions(request("others", "other-user-token"), database()), { code: "INVALID_REFRESH_TOKEN" });
   await assert.rejects(revokeOwnSessions(request("global", "this-device", otherId), database()), { code: "ADMIN_SESSION_REQUIRED" });
 });

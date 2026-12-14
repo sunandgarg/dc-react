@@ -165,9 +165,7 @@ async function revokeUserSessions(where, database = prisma) {
 
 export async function revokeOwnSessions(request, database = prisma) {
   const user = await userFromRequest(request, database);
-  if (!user || impersonationFromRequest(request)) throw Object.assign(new Error("Sign in to your admin account"), { status: 401, code: "ADMIN_SESSION_REQUIRED" });
-  const role = await database.user_roles.findFirst({ where: { user_id: user.id, role: "admin" } });
-  if (!role) throw Object.assign(new Error("Administrator access required"), { status: 403, code: "ADMIN_REQUIRED" });
+  if (!user || impersonationFromRequest(request)) throw Object.assign(new Error("Sign in to your account"), { status: 401, code: "ADMIN_SESSION_REQUIRED" });
   const { scope, refresh_token: refreshToken } = await request.json().catch(() => ({}));
   if (scope === "global") {
     await revokeUserSessions({ id: user.id }, database);
