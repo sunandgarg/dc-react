@@ -19,7 +19,7 @@ describe("Cloudflare serving failure classification", () => {
     expect(response.headers.get("location")).toBe("https://dekhocampus.com/news/amity-noida-btech-ai-data-science-2027-eligibility");
   });
   it("routes only indexable document families through the Worker", () => {
-    expect(routeConfig.include).toEqual(["/api/blog-agent-cron", "/sitemap.xml", "/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-files/*", "/news-sitemap.xml", "/news/*", "/colleges/*", "/courses/*", "/exams/*", "/lpu", "/lpu/", "/cucet", "/cucet/", "/cucet-data/*"]);
+    expect(routeConfig.include).toEqual(["/api/blog-agent-cron", "/sitemap.xml", "/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-files/*", "/news-sitemap.xml", "/news/*", "/share-image/*", "/colleges/*", "/courses/*", "/exams/*", "/lpu", "/lpu/", "/cucet", "/cucet/", "/cucet-data/*"]);
     expect(readFileSync("public/_redirects", "utf8")).not.toContain("/* /index.html 200");
     expect(readFileSync("public/_headers", "utf8")).toMatch(/\/news\/\*\s+Cache-Control: no-cache, no-store, must-revalidate/);
     expect(routeConfig.exclude).toEqual([]);
