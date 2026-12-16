@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import worker from "../public/_worker.js";
+
+test("the public social image route reaches the JPEG storage transformer", async () => {
+  const routes = JSON.parse(await readFile(new URL("../public/_routes.json", import.meta.url), "utf8"));
+  assert.ok(routes.include.includes("/share-image/*"));
+
+  const originalFetch = globalThis.fetch;
+  const originalCaches = globalThis.caches;
+  let upstreamUrl;
+  globalThis.fetch = async (request) => {
+    upstreamUrl = request.url;
+    return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), { headers: { "content-type": "image/jpeg" } });
+  };
+  globalThis.caches = { default: { match: async () => undefined, put: async () => undefined } };
+  try {
+    const response = await worker.fetch(
+      new Request("https://dekhocampus.com/share-image/admin-uploads/blog-covers/hammer-success-story.webp.jpg"),
+      {},
+      { waitUntil: () => {} },
+    );
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type"), "image/jpeg");
+    assert.equal(upstreamUrl, "https://aws-origin.dekhocampus.com/storage/v1/object/public/admin-uploads/blog-covers/hammer-success-story.webp?format=jpeg");
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.caches = originalCaches;
+  }
+});

@@ -102,6 +102,7 @@ const ACTIVE_DETAIL_TABLES = new Set(["legal_pages", "authors", "landing_pages"]
 
 function isApiRequest(pathname) {
   return pathname === "/health"
+    || pathname.startsWith("/share-image/")
     || /^\/(?:news-(?:sitemap|feed)|sitemap(?:-index|-\d+)?)\.xml$/.test(pathname)
     || pathname.startsWith("/sitemap-files/")
     || API_PREFIXES.some((prefix) => pathname.startsWith(prefix));
@@ -121,7 +122,13 @@ function withSecurityHeaders(response) {
 
 async function proxyToApi(request) {
   const incomingUrl = new URL(request.url);
-  const upstreamUrl = new URL(`${incomingUrl.pathname}${incomingUrl.search}`, API_ORIGIN);
+  const shareImage = incomingUrl.pathname.match(/^\/share-image\/((?:admin-uploads|ad-images|legacy-public-assets)\/.+\.(?:webp|avif|png))\.jpg$/i);
+  if (incomingUrl.pathname.startsWith("/share-image/") && (!shareImage || decodeURIComponent(shareImage[1]).split("/").includes(".."))) {
+    return new Response("Not Found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+  }
+  const upstreamUrl = shareImage
+    ? new URL(`/storage/v1/object/public/${shareImage[1]}?format=jpeg`, API_ORIGIN)
+    : new URL(`${incomingUrl.pathname}${incomingUrl.search}`, API_ORIGIN);
   const upstreamResponse = await fetch(new Request(upstreamUrl, request));
   if (upstreamResponse.status >= 500) return temporarilyUnavailable(request);
   const headers = new Headers(upstreamResponse.headers);
@@ -174,6 +181,7 @@ async function fetchPublicRows(table, query, cacheTtl = 300) {
 
 function edgeCacheTtl(request, pathname) {
   if (request.method !== "GET" || request.headers.has("authorization")) return 0;
+  if (pathname.startsWith("/share-image/")) return 30 * 24 * 60 * 60;
   if (PUBLIC_STORAGE_PATH.test(pathname)) return 30 * 24 * 60 * 60;
   if (pathname === "/v1/functions/bootstrap") return 5 * 60;
   if (pathname === "/news-sitemap.xml" || pathname === "/sitemap-0.xml") return 30;

@@ -11,6 +11,7 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import sharp from "sharp";
 
 export const JEE_PAPERS_ZIP_PATH = "jee-main/2017-2026/DekhoCampus_JEE_Main_2017_2026_All_171_Papers.zip";
 export const LEGACY_JEE_PAPERS_ZIP_PATH = "jee-main/2022-2026/DekhoCampus_JEE_Main_2022_2026_All_106_Papers.zip";
@@ -273,6 +274,14 @@ function objectReadCommand(method, bucket, key, range) {
   return new GetObjectCommand({ Bucket: bucket, Key: key, Range: range || undefined });
 }
 
+export async function renderSocialJpeg(bytes) {
+  return sharp(bytes, { limitInputPixels: 30_000_000 })
+    .flatten({ background: "#ffffff" })
+    .resize(1200, 675, { fit: "contain", background: "#ffffff" })
+    .jpeg({ quality: 82, mozjpeg: true })
+    .toBuffer();
+}
+
 async function s3Storage(request, route, config) {
   const key = route.objectPath ? storageObjectKey(route.bucket, route.objectPath) : "";
   if (["POST", "PUT"].includes(request.method) && route.modifier === null && route.objectPath) {
@@ -333,16 +342,32 @@ async function s3Storage(request, route, config) {
   }
   if (["GET", "HEAD"].includes(request.method) && key) {
     const result = await config.client.send(objectReadCommand(request.method, config.bucket, key, request.headers.get("range")));
+    const socialJpeg = route.modifier === "public"
+      && request.headers.get("range") === null
+      && new URL(request.url).searchParams.get("format") === "jpeg"
+      && /\.(?:webp|avif|png)$/i.test(route.objectPath);
+    if (socialJpeg && result.ContentLength > 20 * 1024 * 1024) {
+      throw Object.assign(new Error("Image is too large for a social preview"), { status: 413, code: "SOCIAL_IMAGE_TOO_LARGE" });
+    }
     const headers = new Headers({
-      "content-type": result.ContentType || "application/octet-stream",
-      "cache-control": result.CacheControl || "private,max-age=60",
-      etag: result.ETag || "",
-      "accept-ranges": "bytes",
+      "content-type": socialJpeg ? "image/jpeg" : result.ContentType || "application/octet-stream",
+      "cache-control": socialJpeg ? "public,max-age=31536000,immutable" : result.CacheControl || "private,max-age=60",
       "x-content-type-options": "nosniff",
     });
-    if (result.ContentLength !== undefined) headers.set("content-length", String(result.ContentLength));
-    if (result.ContentRange) headers.set("content-range", result.ContentRange);
+    if (!socialJpeg) {
+      headers.set("etag", result.ETag || "");
+      headers.set("accept-ranges", "bytes");
+      if (result.ContentLength !== undefined) headers.set("content-length", String(result.ContentLength));
+      if (result.ContentRange) headers.set("content-range", result.ContentRange);
+    }
     if (route.bucket === "study-material" && /^(?:jee-main\/(?:2017-2021|2022-2026)|uceed\/2015-2026)\/[^/]+\.pdf$/i.test(route.objectPath)) headers.set("content-disposition", "attachment");
+    if (socialJpeg && request.method === "GET") {
+      const bytes = Buffer.from(await result.Body.transformToByteArray());
+      if (bytes.byteLength > 20 * 1024 * 1024) throw Object.assign(new Error("Image is too large for a social preview"), { status: 413, code: "SOCIAL_IMAGE_TOO_LARGE" });
+      const image = await renderSocialJpeg(bytes);
+      headers.set("content-length", String(image.byteLength));
+      return new Response(image, { status: 200, headers });
+    }
     return new Response(request.method === "HEAD" ? null : result.Body?.transformToWebStream(), { status: result.ContentRange ? 206 : 200, headers });
   }
   return jsonResponse(405, { message: "Storage method is not supported" });
