@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { absoluteCanonical } from "@/lib/constant";
+import { absoluteCanonical, socialPreviewUrl } from "@/lib/constant";
 
 interface SEOProps {
   title?: string;
@@ -29,7 +29,7 @@ export function SEO({
 
   useEffect(() => {
     const canonicalUrl = absoluteCanonical(canonical || window.location.pathname);
-    const ogImageUrl = absoluteCanonical(ogImage);
+    const ogImageUrl = socialPreviewUrl(ogImage);
     if (title) document.title = title;
 
     const setNameMeta = (name: string, content?: string) => {
