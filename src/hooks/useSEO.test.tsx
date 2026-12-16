@@ -36,4 +36,15 @@ describe("useSEO structured data", () => {
     expect(document.title).toBe("JEE Main 2027 Registration Dates");
     expect(document.querySelector('meta[name="description"]')).toHaveAttribute("content", "The saved article summary | DekhoCampus");
   });
+
+  it("keeps the social preview on the JPEG share route after hydration", () => {
+    renderHook(() => useSEO({
+      title: "Hammer Success Story",
+      canonical: "/news/hammer-success-story",
+      ogImage: "https://aws-origin.dekhocampus.com/storage/v1/object/public/admin-uploads/covers/hammer.webp",
+    }));
+    const expected = "https://dekhocampus.com/share-image/admin-uploads/covers/hammer.webp.jpg";
+    expect(document.querySelector('meta[property="og:image"]')).toHaveAttribute("content", expected);
+    expect(document.querySelector('meta[name="twitter:image"]')).toHaveAttribute("content", expected);
+  });
 });

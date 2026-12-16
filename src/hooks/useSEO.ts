@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { absoluteCanonical } from "@/lib/constant";
+import { absoluteCanonical, socialPreviewUrl } from "@/lib/constant";
 
 type SEOOptions = {
   title?: string;
@@ -68,7 +68,7 @@ export function useSEO({
     };
 
     const canonicalUrl = absoluteCanonical(canonical || window.location.pathname);
-    const imageUrl = absoluteCanonical(ogImage);
+    const imageUrl = socialPreviewUrl(ogImage);
     setNameMeta("description", description);
     setNameMeta("keywords", keywords);
     setNameMeta("robots", robots);

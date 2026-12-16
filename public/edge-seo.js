@@ -364,6 +364,16 @@ function absoluteMediaUrl(value) {
   }
 }
 
+function socialImageUrl(value) {
+  const image = absoluteMediaUrl(value);
+  if (!image) return `${SITE_URL}/og-image.jpg`;
+  const url = new URL(image);
+  if (url.origin === SITE_URL && /^\/storage\/v1\/object\/public\/(?:admin-uploads|ad-images|legacy-public-assets)\/.+\.(?:webp|avif|png|jpe?g)$/i.test(url.pathname)) {
+    return `${SITE_URL}/share-image/${url.pathname.slice("/storage/v1/object/public/".length)}.jpg`;
+  }
+  return image;
+}
+
 function youtubeEmbedUrl(value) {
   const raw = String(value || "").trim();
   if (!raw) return "";
@@ -561,7 +571,8 @@ export function articleEdgeSeo(article, url) {
   const canonical = `${SITE_URL}${cleanPath(url.pathname)}`;
   const title = String(article.meta_title || article.title || "Education News").trim();
   const description = articlePlainText(article.meta_description || article.description || "");
-  const image = absoluteMediaUrl(article.featured_image);
+  const coverImage = absoluteMediaUrl(article.featured_image).replace(`${SITE_URL}/storage/v1/object/public/`, "https://aws-origin.dekhocampus.com/storage/v1/object/public/");
+  const image = socialImageUrl(article.featured_image);
   const imageAlt = String(article.title || title);
   const excerpt = (articlePlainText(article.description) || description).slice(0, 240);
   const publishedAt = article.published_at || article.created_at;
@@ -580,6 +591,10 @@ export function articleEdgeSeo(article, url) {
     description,
     image,
     imageAlt,
+    ogType: "article",
+    imageWidth: image.includes("/share-image/") ? 1200 : undefined,
+    imageHeight: image.includes("/share-image/") ? 675 : undefined,
+    imageType: image.includes("/share-image/") ? "image/jpeg" : undefined,
     indexable: true,
     title: title.includes("DekhoCampus") ? title : `${title} | DekhoCampus`,
     structuredData: {
@@ -628,7 +643,7 @@ export function articleEdgeSeo(article, url) {
         },
       ],
     },
-    prerenderHtml: `<article data-dc-edge-prerender style="max-width:860px;margin:32px auto;padding:0 20px;font-family:var(--font-site,sans-serif);line-height:1.65;color:#111827"><p>By ${authorSlug ? `<a href="/author/${encodeURIComponent(authorSlug)}">${escapeHtml(authorName)}</a>` : escapeHtml(authorName)}${publicationLabel ? ` · <time datetime="${escapeHtml(publishedAt)}">${escapeHtml(publicationLabel)} IST</time>` : ""}</p><h1>${escapeHtml(article.title || title)}</h1>${languageVersions.length > 1 ? `<nav aria-label="Article languages">${languageVersions.map((version) => `<a href="/news/${escapeHtml(version.slug)}" hreflang="${escapeHtml(version.language_code || "en")}" lang="${escapeHtml(version.language_code || "en")}">${escapeHtml(articleLanguage(version.language_code).label)}</a>`).join(" · ")}</nav>` : ""}${excerpt ? `<p>${escapeHtml(excerpt)}</p>` : ""}${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(imageAlt)}" width="1600" height="870" style="display:block;width:100%;height:auto;aspect-ratio:1600/870;object-fit:cover" loading="eager" fetchpriority="high" decoding="async">` : ""}${articlePrerenderBlocks(addCbseSamplePaperLinks(article.title, article.content))}</article>`,
+    prerenderHtml: `<article data-dc-edge-prerender style="max-width:860px;margin:32px auto;padding:0 20px;font-family:var(--font-site,sans-serif);line-height:1.65;color:#111827"><p>By ${authorSlug ? `<a href="/author/${encodeURIComponent(authorSlug)}">${escapeHtml(authorName)}</a>` : escapeHtml(authorName)}${publicationLabel ? ` · <time datetime="${escapeHtml(publishedAt)}">${escapeHtml(publicationLabel)} IST</time>` : ""}</p><h1>${escapeHtml(article.title || title)}</h1>${languageVersions.length > 1 ? `<nav aria-label="Article languages">${languageVersions.map((version) => `<a href="/news/${escapeHtml(version.slug)}" hreflang="${escapeHtml(version.language_code || "en")}" lang="${escapeHtml(version.language_code || "en")}">${escapeHtml(articleLanguage(version.language_code).label)}</a>`).join(" · ")}</nav>` : ""}${excerpt ? `<p>${escapeHtml(excerpt)}</p>` : ""}${coverImage ? `<img src="${escapeHtml(coverImage)}" alt="${escapeHtml(imageAlt)}" width="1600" height="870" style="display:block;width:100%;height:auto;aspect-ratio:1600/870;object-fit:cover" loading="eager" fetchpriority="high" decoding="async">` : ""}${articlePrerenderBlocks(addCbseSamplePaperLinks(article.title, article.content))}</article>`,
   };
 }
 
@@ -651,6 +666,7 @@ export function applyEdgeSeo(html, metadata) {
   output = replaceOrInsert(output, /<meta\s+property=["']og:title["'][^>]*>/i, `<meta property="og:title" content="${title}">`);
   output = replaceOrInsert(output, /<meta\s+property=["']og:description["'][^>]*>/i, `<meta property="og:description" content="${description}">`);
   output = replaceOrInsert(output, /<meta\s+property=["']og:url["'][^>]*>/i, `<meta property="og:url" content="${canonical}">`);
+  output = replaceOrInsert(output, /<meta\s+property=["']og:type["'][^>]*>/i, `<meta property="og:type" content="${escapeHtml(metadata.ogType || "website")}">`);
   output = replaceOrInsert(output, /<meta\s+name=["']twitter:title["'][^>]*>/i, `<meta name="twitter:title" content="${title}">`);
   output = replaceOrInsert(output, /<meta\s+name=["']twitter:description["'][^>]*>/i, `<meta name="twitter:description" content="${description}">`);
   output = replaceOrInsert(output, /<meta\s+name=["']twitter:url["'][^>]*>/i, `<meta name="twitter:url" content="${canonical}">`);
@@ -659,6 +675,9 @@ export function applyEdgeSeo(html, metadata) {
     const imageAlt = escapeHtml(metadata.imageAlt || metadata.title);
     output = replaceOrInsert(output, /<meta\s+property=["']og:image["'][^>]*>/i, `<meta property="og:image" content="${image}">`);
     output = replaceOrInsert(output, /<meta\s+property=["']og:image:alt["'][^>]*>/i, `<meta property="og:image:alt" content="${imageAlt}">`);
+    if (metadata.imageType) output = replaceOrInsert(output, /<meta\s+property=["']og:image:type["'][^>]*>/i, `<meta property="og:image:type" content="${escapeHtml(metadata.imageType)}">`);
+    if (metadata.imageWidth) output = replaceOrInsert(output, /<meta\s+property=["']og:image:width["'][^>]*>/i, `<meta property="og:image:width" content="${Number(metadata.imageWidth)}">`);
+    if (metadata.imageHeight) output = replaceOrInsert(output, /<meta\s+property=["']og:image:height["'][^>]*>/i, `<meta property="og:image:height" content="${Number(metadata.imageHeight)}">`);
     output = replaceOrInsert(output, /<meta\s+name=["']twitter:image["'][^>]*>/i, `<meta name="twitter:image" content="${image}">`);
     output = replaceOrInsert(output, /<meta\s+name=["']twitter:image:alt["'][^>]*>/i, `<meta name="twitter:image:alt" content="${imageAlt}">`);
   }

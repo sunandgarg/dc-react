@@ -21,3 +21,14 @@ export function absoluteCanonical(urlOrPath?: string) {
   if (/^https?:\/\//i.test(urlOrPath)) return urlOrPath;
   return absoluteSiteUrl(urlOrPath);
 }
+
+export function socialPreviewUrl(urlOrPath?: string) {
+  const absolute = absoluteCanonical(urlOrPath);
+  if (!absolute) return undefined;
+  const url = new URL(absolute);
+  if ([SITE_URL, "https://aws-origin.dekhocampus.com"].includes(url.origin)
+    && /^\/storage\/v1\/object\/public\/(?:admin-uploads|ad-images|legacy-public-assets)\/.+\.(?:webp|avif|png|jpe?g)$/i.test(url.pathname)) {
+    return `${SITE_URL}/share-image/${url.pathname.slice("/storage/v1/object/public/".length)}.jpg`;
+  }
+  return url.href;
+}

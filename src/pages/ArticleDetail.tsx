@@ -193,7 +193,7 @@ export default function ArticleDetail() {
         excerpt: (dbArticle.description || "").replace(/<[^>]+>/g, " ").slice(0, 240) || text.slice(0, 240),
         content: addCbseSamplePaperLinks(dbArticle.title, prepareArticleContent(dbArticle.content || dbArticle.description || "")),
         category: dbArticle.category || "General",
-        image: dbArticle.featured_image || "/placeholder.svg",
+        image: dbArticle.featured_image || "/og-image.jpg",
         readTime: `${mins} min read`,
         author: dbArticle.author || "DekhoCampus",
         publishedAt: new Date(dbArticle.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }),
