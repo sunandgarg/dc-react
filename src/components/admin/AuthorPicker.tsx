@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { backendClient } from "@/integrations/backend/client";
 import { Link } from "react-router-dom";
+import { sortArticleAuthors } from "@/lib/adminArticleFilters";
 
 interface Props {
   value?: string | null;
@@ -12,13 +13,8 @@ interface Props {
 export function AuthorPicker({ value, onChange, label = "Author" }: Props) {
   const [authors, setAuthors] = useState<{ id: string; name: string; designation: string }[]>([]);
   useEffect(() => {
-    (backendClient as any).from("authors").select("id,name,designation").eq("is_active", true).order("display_order")
-      .then(({ data }: any) => {
-        // Keep the configured display order, but surface Neha first in content forms.
-        const options = data || [];
-        const isNeha = (author: { name: string }) => /^neha\b/i.test(author.name.trim());
-        setAuthors([...options.filter(isNeha), ...options.filter((author: { name: string }) => !isNeha(author))]);
-      });
+    (backendClient as any).from("authors").select("id,name,designation").eq("is_active", true).order("name")
+      .then(({ data }: any) => setAuthors(sortArticleAuthors(data || [])));
   }, []);
   return (
     <div>

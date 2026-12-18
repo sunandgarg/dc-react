@@ -8,15 +8,8 @@ export interface AdminArticleFilters {
   category?: string;
 }
 
-export function sortArticleAuthors(authors: ArticleAuthorOption[]) {
-  const rank = (name: string) => {
-    const normalized = name.trim().toLowerCase();
-    if (/^manav\b/.test(normalized)) return 0;
-    if (/^neha\b/.test(normalized)) return 1;
-    if (/^geethika\s+reddy\b/.test(normalized)) return 2;
-    return 3;
-  };
-  return [...authors].sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
+export function sortArticleAuthors<T extends ArticleAuthorOption>(authors: T[]): T[] {
+  return [...authors].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 }
 
 export function articleCreatedSince(days: string, now = Date.now()) {
