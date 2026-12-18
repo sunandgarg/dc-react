@@ -4,6 +4,8 @@ import { normalizeArticleSlug, validateArticleSave, visibleArticleText } from ".
 describe("article editor save contract", () => {
   it("normalizes an editor-entered slug before persistence", () => {
     expect(normalizeArticleSlug("  CAT 2027: Dates & Pattern!  ")).toBe("cat-2027-dates-and-pattern");
+    expect(normalizeArticleSlug(`cat-${"preparation-".repeat(6)}guide`)).toBe(`cat-${"preparation-".repeat(6)}guide`);
+    expect(validateArticleSave({ title: "Long slug", slug: "a".repeat(101), status: "Draft" }, true)).toMatch(/100 characters/);
   });
 
   it("treats visually empty rich text as empty", () => {
