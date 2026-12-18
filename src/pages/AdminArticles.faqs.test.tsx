@@ -90,6 +90,20 @@ describe("article FAQ workflow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
     await waitFor(() => expect(mocks.writes[0]).toMatchObject({ title: "Working admission draft", status: "Draft", is_active: false }));
   });
+  it("keeps a manually entered slug when the title changes and saves its full value", async () => {
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Add Article" }));
+    const title = screen.getByRole("textbox", { name: /title/i });
+    const slug = screen.getByPlaceholderText("my-article-slug");
+    fireEvent.change(title, { target: { value: "Initial title" } });
+    const chosenSlug = `custom-${"admissions-".repeat(6)}guide`;
+    fireEvent.change(slug, { target: { value: chosenSlug } });
+    fireEvent.change(title, { target: { value: "Updated title" } });
+    expect(slug).toHaveValue(chosenSlug);
+    fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
+    await waitFor(() => expect(mocks.writes[0]).toMatchObject({ title: "Updated title", slug: chosenSlug }));
+    expect(mocks.writes[0]).not.toHaveProperty("slugManuallyEdited");
+  });
   it("shows the daily published count without opening editorial tools", async () => {
     mount();
     expect(screen.getByText("Published today (IST)")).toBeInTheDocument();

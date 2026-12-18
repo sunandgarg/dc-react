@@ -10,7 +10,7 @@
  * - Appends a 4-char base36 suffix to avoid collisions while keeping it short
  */
 
-function normalizedSlug(input: string): string {
+export function normalizedSlug(input: string): string {
   return (input || "")
     .toString()
     .normalize("NFKD")

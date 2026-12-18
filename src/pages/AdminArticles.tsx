@@ -57,7 +57,7 @@ const SARKARI_VERTICALS = ["Government Jobs", "Central Government", "State Gover
 const SARKARI_CATEGORIES = ["Latest Jobs", "Results", "Admit Card", "Answer Key", "Admissions", "Syllabus", "Scholarships"]
   .map((name) => ({ slug: name.toLowerCase().replace(/\s+/g, "-"), name }));
 
-type ArticleDraft = Partial<DbArticle> & { faqs?: ArticleFaqDraft[]; entity_links?: EntityLinkDraft[] };
+type ArticleDraft = Partial<DbArticle> & { faqs?: ArticleFaqDraft[]; entity_links?: EntityLinkDraft[]; slugManuallyEdited?: boolean };
 const emptyArticle: ArticleDraft = {
   slug: "", title: "", description: "", content: "", vertical: "", category: "", author: "",
   featured_image: "", source_logo: "", views: 0, tags: [], meta_title: "", meta_description: "", meta_keywords: "",
@@ -329,7 +329,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
       toast.error("Featured slot must be empty or between #1 and #4.");
       return;
     }
-    const { featured_rank: _omit, ...payload } = {
+    const { featured_rank: _omit, slugManuallyEdited: _manualSlug, ...payload } = {
       ...editing, faqs: editorFaqs, slug: normalizedSlug,
       is_active: editing.status === "Published" ? true : false,
     } as any;
@@ -365,7 +365,8 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
   const update = (field: string, value: any) => setEditing((prev) => {
     if (!prev) return prev;
     const next = { ...prev, [field]: value };
-    if (field === "title" && !(prev as any).id) next.slug = syncArticleAutoSlug(prev.slug, prev.title, value);
+    if (field === "slug") next.slugManuallyEdited = true;
+    if (field === "title" && !(prev as any).id && !prev.slugManuallyEdited) next.slug = syncArticleAutoSlug(prev.slug, prev.title, value);
     if (field === "status") next.is_active = value === "Published";
     return next;
   });
