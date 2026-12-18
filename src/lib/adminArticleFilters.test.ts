@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { articleAuthorFilter, articleCreatedSince, excludedArticleAuthorsFilter, sortArticleAuthors } from "./adminArticleFilters";
 
 describe("admin article filters", () => {
-  it("prioritizes the requested authors, then sorts remaining names alphabetically", () => {
+  it("sorts author names alphabetically", () => {
     const authors = ["Zoya", "Geethika Reddy", "Neha Sharma", "Amit", "Manav Gupta"].map((name) => ({ id: name, name }));
-    expect(sortArticleAuthors(authors).map((author) => author.name)).toEqual(["Manav Gupta", "Neha Sharma", "Geethika Reddy", "Amit", "Zoya"]);
+    expect(sortArticleAuthors(authors).map((author) => author.name)).toEqual(["Amit", "Geethika Reddy", "Manav Gupta", "Neha Sharma", "Zoya"]);
     expect(authors[0].name).toBe("Zoya");
   });
   it("uses rolling 1, 2 and 7 day creation cutoffs and no cutoff for all dates", () => {

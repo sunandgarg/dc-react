@@ -8,6 +8,7 @@ import { CircleDot, Loader2, CheckCircle2, PlusCircle, RefreshCw, ShieldCheck, C
 import { toast } from "sonner";
 import { backendClient } from "@/integrations/backend/client";
 import { slugify } from "@/lib/slugify";
+import { sortArticleAuthors } from "@/lib/adminArticleFilters";
 
 type EntityType = "colleges" | "courses" | "exams" | "scholarships" | "careers" | "articles"
   | "promoted_programs" | "companies" | "approval_bodies" | "faqs" | "landing_pages"
@@ -83,8 +84,8 @@ export function AIGenerateDialog({ entityType, table, upsertKey = "slug", onDone
 
   useEffect(() => {
     if (!open) return;
-    (backendClient as any).from("authors").select("id,name,designation").eq("is_active", true).order("display_order")
-      .then(({ data }: any) => setAuthors(data || []));
+    (backendClient as any).from("authors").select("id,name,designation").eq("is_active", true).order("name")
+      .then(({ data }: any) => setAuthors(sortArticleAuthors(data || [])));
     // Load saved provider keys → append direct-key options at the front
     (backendClient as any).from("ai_providers").select("provider_name,display_name,api_key_encrypted,default_model,icon_emoji")
       .then(({ data }: any) => {

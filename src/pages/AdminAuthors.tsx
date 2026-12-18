@@ -11,6 +11,7 @@ import { RichTextEditor } from "@/components/RichTextEditor";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { slugify, syncAutoSlug } from "@/lib/slugify";
+import { sortArticleAuthors } from "@/lib/adminArticleFilters";
 import { UserPicker } from "@/components/admin/UserPicker";
 import { AUTHOR_AVATAR_EMOJIS, AuthorAvatar, type AuthorAvatarStyle } from "@/components/AuthorAvatar";
 
@@ -49,8 +50,8 @@ export default function AdminAuthors() {
 
   const load = async () => {
     setLoading(true);
-    const { data } = await (backendClient as any).from("authors").select("*").order("display_order");
-    setAuthors((data as Author[]) || []);
+    const { data } = await (backendClient as any).from("authors").select("*").order("name");
+    setAuthors(sortArticleAuthors((data as Author[]) || []));
     setLoading(false);
   };
   useEffect(() => { load(); }, []);

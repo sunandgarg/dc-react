@@ -9,17 +9,18 @@ vi.mock("@/integrations/backend/client", () => ({
       { id: "manav", name: "Manav", designation: "Writer" },
       { id: "geethika", name: "Geethika Reddy", designation: "Senior writer" },
       { id: "neha", name: "Neha", designation: "Content writer" },
+      { id: "abhishek", name: "Abhishek Yadav", designation: "" },
     ] }) }) }) }),
   },
 }));
 
 describe("AuthorPicker", () => {
-  it("puts Neha first without reordering other authors or changing the selected byline", async () => {
+  it("sorts authors A to Z without changing the selected byline", async () => {
     const onChange = vi.fn();
     render(<MemoryRouter><AuthorPicker value="geethika" onChange={onChange} /></MemoryRouter>);
-    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(5));
     expect(screen.getAllByRole("option").map((option) => (option as HTMLOptionElement).value))
-      .toEqual(["", "neha", "manav", "geethika"]);
+      .toEqual(["", "abhishek", "geethika", "manav", "neha"]);
     expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("geethika");
     expect(onChange).not.toHaveBeenCalled();
   });
