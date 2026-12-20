@@ -90,9 +90,11 @@ jobs:
             --instance-name "$INSTANCE_NAME" --protocol ssh \
             --output json > /tmp/lightsail-sitemap-access.json
           jq -r '.accessDetails.privateKey' /tmp/lightsail-sitemap-access.json > /tmp/sitemap-tempkey
+          jq -r '.accessDetails.certKey' /tmp/lightsail-sitemap-access.json > /tmp/sitemap-tempkey-cert.pub
           SSH_USER=$(jq -r '.accessDetails.username' /tmp/lightsail-sitemap-access.json)
           SSH_IP=$(jq -r '.accessDetails.ipAddress' /tmp/lightsail-sitemap-access.json)
           chmod 600 /tmp/sitemap-tempkey
+          chmod 644 /tmp/sitemap-tempkey-cert.pub
           rm -f /tmp/lightsail-sitemap-access.json
           test -n "$SSH_USER" && test "$SSH_USER" != null
           test -n "$SSH_IP" && test "$SSH_IP" != null
@@ -178,7 +180,7 @@ jobs:
         if: ${{ always() && steps.aws_credentials.outcome == 'success' }}
         run: |
           set -euo pipefail
-          rm -f /tmp/sitemap-tempkey /tmp/dc-sitemap-seed.tar.gz /tmp/lightsail-sitemap-access.json
+          rm -f /tmp/sitemap-tempkey /tmp/sitemap-tempkey-cert.pub /tmp/dc-sitemap-seed.tar.gz /tmp/lightsail-sitemap-access.json
           if [ "${SITEMAP_SSH_OPEN_ATTEMPTED:-0}" != 1 ]; then exit 0; fi
           PORT_INFOS=$(jq -nc '[
             {fromPort:80,toPort:80,protocol:"tcp",cidrs:["0.0.0.0/0"],ipv6Cidrs:["::/0"]},
