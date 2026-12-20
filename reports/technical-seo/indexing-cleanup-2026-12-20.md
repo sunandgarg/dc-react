@@ -40,6 +40,8 @@ There is a separate confirmed tag-filter mismatch: the sitemap converts a stored
 
 These changes are **not deployed**. They were isolated in a clean branch based on current `origin/main` because the original working tree contains unrelated uncommitted access, article-editor, and social-image changes. The production responses in the table remain the before state until this scoped release is deployed and verified.
 
+Release branch: `seo-indexing-cleanup-2026-12-20` (commit `7313ea1`). The branch was pushed. GitHub's PR connector returned HTTP 403 (integration cannot access PR creation), and the available Chrome GitHub page is signed out; no PR or production deployment was made.
+
 ## Verification
 
 - Edge serving and tag test files: 126/126 passed, including invalid and valid tabs plus a tag archive with matching initial-HTML links.
