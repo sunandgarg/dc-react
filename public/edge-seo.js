@@ -24,6 +24,18 @@ const LISTING_QUERY_KEYS = {
 };
 
 const STATIC_METADATA = new Map([
+  ["/scholarships", {
+    title: "Scholarships for Students in India | DekhoCampus",
+    description: "Browse scholarships for Indian students by level and category. Compare eligibility, awards, deadlines and official application details on each programme page.",
+  }],
+  ["/study-material", {
+    title: "Class 8 to 12 Study Material, Notes and Papers | DekhoCampus",
+    description: "Find Class 8 to 12 study material by board and subject, including notes, sample papers and previous year questions where available.",
+  }],
+  ["/college-study-material", {
+    title: "College Study Material by Course and Semester | DekhoCampus",
+    description: "Browse college study material by programme, university and semester to find available subjects and learning resources.",
+  }],
   ["/apply", {
     title: "Top Universities in India by State | Official Links | DekhoCampus",
     description: "Explore handpicked universities on an interactive India map. Browse Delhi NCR by city and open each university's official website.",

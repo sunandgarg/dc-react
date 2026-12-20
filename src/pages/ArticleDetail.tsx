@@ -38,6 +38,7 @@ import { resolveArticleSourceLogo } from "@/lib/articleSourceLogo";
 import { splitAtEditorialBoundary } from "@/lib/articleEditorialSplit";
 import { useArticleCategories } from "@/hooks/useArticleCategories";
 import { AMITY_NOIDA_ARTICLE_URL, isAmityNoidaArticle } from "@/lib/amityNoida";
+import { newsTagSlug } from "../../public/news-tag-slugs.js";
 
 // Heavy below-the-fold components - lazy loaded for faster initial paint
 const AlsoCheckSection = lazyRetry(() => import("@/components/AlsoCheckSection").then(m => ({ default: m.AlsoCheckSection })), "AlsoCheckSection");
@@ -933,13 +934,13 @@ function ArticleTagCloud({ tags }: { tags: string[] }) {
         <span className="text-[11px] text-muted-foreground">{tags.length} topics</span>
       </div>
       <div className="flex flex-wrap gap-1.5">
-        {visible.map((tag) => (
-          <Link key={tag} to={`/news/tag/${encodeURIComponent(tag)}`}>
-            <Badge variant="outline" className="text-[11px] font-medium px-2 py-0.5 rounded-full hover:bg-primary hover:text-primary-foreground hover:border-primary transition">
-              <Tag className="w-2.5 h-2.5 mr-1 opacity-60" />{tag}
-            </Badge>
-          </Link>
-        ))}
+        {visible.map((tag) => {
+          const slug = newsTagSlug(tag);
+          const chip = <Badge variant="outline" className="text-[11px] font-medium px-2 py-0.5 rounded-full hover:bg-primary hover:text-primary-foreground hover:border-primary transition">
+            <Tag className="w-2.5 h-2.5 mr-1 opacity-60" />{tag}
+          </Badge>;
+          return slug ? <Link key={tag} to={`/news/tag/${slug}`}>{chip}</Link> : <span key={tag}>{chip}</span>;
+        })}
         {hidden > 0 && !expanded && (
           <button
             onClick={() => setExpanded(true)}

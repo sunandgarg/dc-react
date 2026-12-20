@@ -1,14 +1,9 @@
 import { applyEdgeSeo, entityEdgeSeo } from "../../public/edge-seo.js";
+import { isKnownEntityTab } from "../../public/entity-tabs.js";
 
 const SITE_URL = "https://dekhocampus.com";
 const SHELL_URL = "https://dekhocampus-aws-candidate.pages.dev/";
 const SHELL_TTL_MS = 5 * 60_000;
-const DETAIL_TABS = {
-  colleges: new Set(["overview", "highlights", "courses", "admissions", "placements", "cutoff", "rankings", "infrastructure", "gallery", "faculty", "recruiters", "scholarships", "hostel", "compare", "faq", "news"]),
-  courses: new Set(["overview", "highlights", "eligibility", "syllabus", "fees", "admission", "career", "placements", "specializations", "top-exams", "top-colleges", "cutoff", "faq"]),
-  exams: new Set(["overview", "highlights", "dates", "application", "eligibility", "syllabus", "pattern", "preparation", "admit-card", "answer-key", "results", "counselling", "cutoff", "colleges", "faq", "sample-paper"]),
-};
-
 let shellCache;
 let shellPromise;
 
@@ -34,7 +29,7 @@ function parseEntityPath(pathname) {
   const match = pathname.match(/^\/(colleges|courses|exams)\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?\/?$/i);
   if (!match) return null;
   const [, type, publicSlug, tab] = match;
-  if (tab && !DETAIL_TABS[type].has(tab)) return { missing: true };
+  if (tab && !isKnownEntityTab(type, tab)) return { missing: true };
   const withId = publicSlug.match(/^(.*)-(\d+)$/);
   return { type, publicSlug, tab, slug: withId ? withId[1] : publicSlug, shortId: withId ? Number(withId[2]) : null };
 }

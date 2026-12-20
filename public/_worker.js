@@ -1,5 +1,7 @@
 import { articleNewsLanguage } from "./article-languages.js";
 import { applyEdgeSeo, applyHomeCriticalCssDelivery, articleEdgeSeo, edgeSeoFor, entityEdgeSeo, newsListingEdgeSeo } from "./edge-seo.js";
+import { isKnownEntityTab } from "./entity-tabs.js";
+import { newsTagFilter, newsTagLabel, newsTagSlug } from "./news-tag-slugs.js";
 
 const API_ORIGIN = "https://aws-origin.dekhocampus.com";
 const PUBLIC_LOOKUP_TIMEOUT_MS = 8_000;
@@ -268,6 +270,39 @@ async function curatedListingMetadata(url, metadata, entityType, filters) {
   };
 }
 
+async function tagArchiveMetadata(url, metadata, rawTag) {
+  const slug = newsTagSlug(rawTag);
+  if (!slug) return { ...metadata, indexable: false, notFound: true };
+  const label = newsTagLabel(slug);
+  const language = articleNewsLanguage(url.searchParams.get("category"), url.searchParams.get("language"));
+  const page = Math.max(1, Math.min(1000, Number(url.searchParams.get("page")) || 1));
+  const query = new URLSearchParams({
+    select: "slug,title,created_at",
+    site_scope: "eq.dekhocampus",
+    status: "eq.Published",
+    is_active: "eq.true",
+    language_code: language ? `eq.${language}` : "neq.en",
+    or: newsTagFilter(rawTag),
+    order: "created_at.desc,id.asc",
+    offset: String((page - 1) * 10),
+    limit: "11",
+  });
+  const articles = await fetchPublicRows("articles", query, 30);
+  const escape = (value) => String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const items = articles.slice(0, 10).map((article) => `<li><a href="/news/${encodeURIComponent(article.slug)}">${escape(article.title)}</a></li>`).join("");
+  const tagPath = `/news/tag/${slug}`;
+  const pageLink = (number) => number === 1 ? tagPath : `${tagPath}?page=${number}`;
+  const previous = page > 1 ? `<a href="${pageLink(page - 1)}">Newer articles</a>` : "";
+  const next = articles.length > 10 ? `<a href="${pageLink(page + 1)}">Older articles</a>` : "";
+  return {
+    ...metadata,
+    canonical: `https://dekhocampus.com${tagPath}${page > 1 && metadata.indexable ? `?page=${page}` : ""}`,
+    title: `${label} News & Updates | DekhoCampus`,
+    description: `Read the latest DekhoCampus articles about ${label}.`,
+    prerenderHtml: `<main data-dc-edge-prerender style="max-width:1000px;margin:32px auto;padding:0 20px;font-family:var(--font-site,sans-serif);line-height:1.6;color:#111827"><nav aria-label="News sections"><a href="/news">All News</a></nav><h1>${escape(label)} News and Updates${page > 1 ? ` - Page ${page}` : ""}</h1><p>Articles tagged ${escape(label)}.</p>${items ? `<ul>${items}</ul>` : "<p>No matching articles are currently available.</p>"}<nav aria-label="Tag archive pages">${previous}${previous && next ? " | " : ""}${next}</nav></main>`,
+  };
+}
+
 function missingPageMetadata(metadata) {
   return {
     ...metadata,
@@ -317,6 +352,12 @@ async function serveAsset(request, env) {
       if (page > 1 && articles.length === 0) metadata = { ...metadata, indexable: false, notFound: true };
       else metadata = newsListingEdgeSeo(articles.slice(0, 12), url, page, articles.length > 12);
     }
+    const tagMatch = url.pathname.match(/^\/news\/tag\/([^/]+)\/?$/);
+    if (tagMatch && !metadata.notFound) {
+      let tag;
+      try { tag = decodeURIComponent(tagMatch[1]); } catch { tag = ""; }
+      metadata = await tagArchiveMetadata(url, metadata, tag);
+    }
     if (articleMatch && articleMatch[1] !== "tag") {
       const query = new URLSearchParams({
         select: "*",
@@ -350,21 +391,25 @@ async function serveAsset(request, env) {
       if (article) metadata.initialData = { table: "articles", routeSlug: decodeURIComponent(articleMatch[1]), row: article };
     }
     const entityMatch = metadata.indexable
-      ? url.pathname.match(/^\/(colleges|courses|exams)\/([^/]+)(?:\/[^/]+)?\/?$/)
+      ? url.pathname.match(/^\/(colleges|courses|exams)\/([^/]+)(?:\/([^/]+))?\/?$/)
       : null;
     if (entityMatch) {
-      const [, entityType, publicSlug] = entityMatch;
-      const decodedSlug = decodeURIComponent(publicSlug);
-      const listingFilters = Object.hasOwn(CURATED_LISTINGS[entityType], decodedSlug) ? CURATED_LISTINGS[entityType][decodedSlug] : null;
-      if (listingFilters && /^\/(colleges|courses|exams)\/[^/]+\/?$/.test(url.pathname)) {
-        metadata = await curatedListingMetadata(url, metadata, entityType, listingFilters);
+      const [, entityType, publicSlug, tab] = entityMatch;
+      if (tab && !isKnownEntityTab(entityType, tab)) {
+        metadata = { ...metadata, indexable: false, notFound: true };
       } else {
-        const entity = await fetchPublicEntity(entityType, decodedSlug);
-        if (entity) {
-          metadata = entityEdgeSeo(entity, url, entityType);
-          metadata.initialData = { table: entityType, routeSlug: decodedSlug, row: entity };
+        const decodedSlug = decodeURIComponent(publicSlug);
+        const listingFilters = Object.hasOwn(CURATED_LISTINGS[entityType], decodedSlug) ? CURATED_LISTINGS[entityType][decodedSlug] : null;
+        if (listingFilters && /^\/(colleges|courses|exams)\/[^/]+\/?$/.test(url.pathname)) {
+          metadata = await curatedListingMetadata(url, metadata, entityType, listingFilters);
+        } else {
+          const entity = await fetchPublicEntity(entityType, decodedSlug);
+          if (entity) {
+            metadata = entityEdgeSeo(entity, url, entityType);
+            metadata.initialData = { table: entityType, routeSlug: decodedSlug, row: entity };
+          }
+          else metadata = { ...metadata, indexable: false, notFound: true };
         }
-        else metadata = { ...metadata, indexable: false, notFound: true };
       }
     }
     const detailMatch = metadata.indexable

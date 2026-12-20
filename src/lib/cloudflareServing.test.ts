@@ -79,10 +79,54 @@ describe("Cloudflare serving failure classification", () => {
     expect(html).toContain("<footer");
     expect(html).not.toContain("Discover Your Ideal Path");
   });
+  it.each([
+    "/colleges/existing-college-12345/not-a-tab",
+    "/courses/existing-course-12345/not-a-tab",
+    "/exams/existing-exam-12345/not-a-tab",
+  ])("returns a real noindex 404 for an unknown entity tab: %s", async (route) => {
+    const api = vi.spyOn(globalThis, "fetch");
+    const response = await serve(route);
+    const html = await response.text();
+    expect(response.status).toBe(404);
+    expect(html).toContain('content="noindex, follow, noarchive"');
+    expect(html).toContain("<h1>Oops! Page not found</h1>");
+    expect(api).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["/colleges/existing-college-12345/gallery", "/colleges/existing-college-12345"],
+    ["/courses/existing-course-12345/fees", "/courses/existing-course-12345"],
+    ["/exams/existing-exam-12345/syllabus", "/exams/existing-exam-12345/syllabus"],
+  ])("keeps a valid entity tab and its preferred canonical: %s", async (route, canonicalPath) => {
+    const slug = route.split("/")[2].replace(/-12345$/, "");
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => rowsResponse([{
+      slug, short_id: 12345, name: "Existing entity", description: "Specific details for the existing page.",
+    }]));
+    const response = await serve(route);
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain(`rel="canonical" href="https://dekhocampus.com${canonicalPath}"`);
+    expect(html).toContain('content="index, follow');
+  });
   it("keeps a real static deep link live", async () => {
     const response = await serve("/about-us");
     expect(response.status).toBe(200);
     expect(await response.text()).toContain('content="index, follow');
+  });
+  it("serves a tag archive with matching article links in initial HTML", async () => {
+    const api = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const query = new URL(String(input)).searchParams;
+      return rowsResponse(query.get("or")?.includes('tags.cs.["admissions calendar"]')
+        ? [{ slug: "admissions-story", title: "Admissions story", created_at: "2026-12-20T00:00:00Z" }]
+        : []);
+    });
+    const response = await serve("/news/tag/admissions-calendar");
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain('<h1>Admissions Calendar News and Updates</h1>');
+    expect(html).toContain('<a href="/news/admissions-story">Admissions story</a>');
+    expect(html).toContain('rel="canonical" href="https://dekhocampus.com/news/tag/admissions-calendar"');
+    expect(html).not.toContain("Discover Your Ideal Path");
+    expect(new URL(String(api.mock.calls[0][0])).searchParams.get("limit")).toBe("11");
   });
   it.each(["/scholarships", "/author", "/premium-programs", "/careers", "/jobs", "/vacancies", "/legal", "/landing"])("checks database-backed detail pages before choosing 404: %s", async (root) => {
     const api = vi.spyOn(globalThis, "fetch").mockImplementation(async () => rowsResponse([]));

@@ -66,4 +66,20 @@ describe("public news categories", () => {
     expect(query.get("category")).toBeNull();
     expect(query.get("offset")).toBe("0");
   });
+
+  it("matches the spaced tag stored for a sitemap slug before pagination", async () => {
+    const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify([{
+      id: "tag-1", slug: "admissions-story", title: "Admissions story", tags: ["admissions calendar"],
+    }]), { headers: { "content-type": "application/json", "content-range": "0-0/1" } }));
+    render(<MemoryRouter initialEntries={["/news/tag/admissions-calendar"]}>
+      <Routes><Route path="/news/tag/:tag" element={<News />} /></Routes>
+    </MemoryRouter>);
+    const latestQuery = queries.find(({ queryKey }) => queryKey[0] === "news-latest")!;
+    const result = await latestQuery.queryFn({ pageParam: 1 }) as { rows: Array<{ slug: string }> };
+    const query = new URL(String(fetcher.mock.calls.at(-1)![0])).searchParams;
+    expect(query.get("or")).toContain('tags.cs.["admissions calendar"]');
+    expect(query.get("or")).toContain('tags.cs.["Admissions Calendar"]');
+    expect(query.get("limit")).toBe("10");
+    expect(result.rows[0].slug).toBe("admissions-story");
+  });
 });

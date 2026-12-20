@@ -33,6 +33,16 @@ test("college tab consolidates to the full entity page", async () => {
   assert.match(await response.text(), /rel="canonical" href="https:\/\/dekhocampus.com\/colleges\/sample-colleges-12345"/);
 });
 
+for (const type of ["colleges", "courses", "exams"]) {
+  test(`${type} unknown tab is a real 404 before a record lookup`, async () => {
+    const response = await serveEntityPage(new Request(`https://dekhocampus.com/${type}/sample-${type}-12345/not-a-tab`), {
+      prismaClient: { [type]: { findFirst: async () => { throw new Error("Unexpected lookup"); } } }, fetchImpl,
+    });
+    assert.equal(response.status, 404);
+    assert.equal(response.headers.get("x-robots-tag"), "noindex");
+  });
+}
+
 test("missing and renamed records do not return homepage HTML", async () => {
   const prismaClient = { colleges: { findFirst: async () => null } };
   const missing = await serveEntityPage(new Request("https://dekhocampus.com/colleges/missing-12345"), { prismaClient, fetchImpl });

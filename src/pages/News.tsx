@@ -20,6 +20,7 @@ import { isArticlePublishedToday, LiveNewsBadge } from "@/components/LiveNewsBad
 import { ARTICLE_LANGUAGES, VERNACULAR_CATEGORY, articleNewsLanguage, articleNewsCategories } from "../../public/article-languages.js";
 import { useArticleCategories } from "@/hooks/useArticleCategories";
 import { initialNewsListingData } from "@/lib/initialPageData";
+import { newsTagFilter, newsTagLabel, newsTagSlug } from "../../public/news-tag-slugs.js";
 
 const categoryIcons = {
   admission: GraduationCap, trending: TrendingUp, "college-reviews": Building2,
@@ -196,7 +197,8 @@ export default function News() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { tag: tagFromPath } = useParams<{ tag?: string }>();
   const navigate = useNavigate();
-  const queryTag = (searchParams.get("tag") || "").toLowerCase().trim();
+  const queryTagRaw = searchParams.get("tag") || "";
+  const queryTag = newsTagSlug(queryTagRaw) || "";
 
   useEffect(() => {
     if (queryTag && !tagFromPath) {
@@ -207,7 +209,8 @@ export default function News() {
     }
   }, [queryTag, tagFromPath, navigate, searchParams]);
 
-  const tagParam = (tagFromPath || queryTag || "").toLowerCase().trim();
+  const tagParam = newsTagSlug(tagFromPath || queryTag) || "";
+  const tagLabel = newsTagLabel(tagParam);
   const [activeCategory, setActiveCategory] = useState(() => searchParams.get("category") || "");
   const vernacular = activeCategory === VERNACULAR_CATEGORY;
   const selectedLanguage = articleNewsLanguage(activeCategory, searchParams.get("language") || "");
@@ -312,7 +315,9 @@ export default function News() {
         .eq("is_active", true)
         .order("created_at", { ascending: false }).order("id");
 
-      if (tagParam) q = q.contains("tags", [tagParam]);
+      // Stored tags are free text while public tag URLs are slugs. Match a
+      // small set of exact originals in the database before pagination.
+      if (tagParam) q = q.or(newsTagFilter(tagFromPath || queryTagRaw)!);
       q = selectedLanguage ? q.eq("language_code", selectedLanguage) : q.neq("language_code", "en");
       if (activeCategory && !vernacular) q = q.eq("category", activeCategory);
       if (debouncedSearch) q = q.or(`title.ilike.%${debouncedSearch}%,description.ilike.%${debouncedSearch}%`);
@@ -416,9 +421,11 @@ export default function News() {
   const pageTitle = vernacular
     ? `Vernacular Education News${selectedLanguage ? ` · ${ARTICLE_LANGUAGES.find(({ code }) => code === selectedLanguage)?.label}` : ""} | DekhoCampus`
     : tagParam
-    ? `${tagParam.replace(/-/g, " ")} News & Updates | DekhoCampus`
+    ? `${tagLabel} News & Updates | DekhoCampus`
     : "Education News - Admissions, Exams & Career Updates | DekhoCampus";
-  const canonicalPath = newsPageHref(page);
+  const canonicalPath = tagParam
+    ? `/news/tag/${tagParam}${page > 1 ? `?page=${page}` : ""}`
+    : newsPageHref(page);
 
   const showSkeleton = isLoading && latest.length === 0;
   const empty = !isLoading && latest.length === 0 && (!showPinnedHero || pinned.length === 0);
@@ -427,7 +434,7 @@ export default function News() {
     <div className="min-h-screen bg-background">
       <SEO
         title={page > 1 ? `${pageTitle} - Page ${page}` : pageTitle}
-        description={vernacular ? "Read education, admission and exam updates in Hindi, Tamil, Telugu, Kannada, Malayalam, Gujarati, Marathi, Bengali and Punjabi." : tagParam ? `Latest articles tagged ${tagParam} - admissions, tips, results, and updates.` : "Daily updates on admissions, entrance exams, results, scholarships and career opportunities."}
+        description={vernacular ? "Read education, admission and exam updates in Hindi, Tamil, Telugu, Kannada, Malayalam, Gujarati, Marathi, Bengali and Punjabi." : tagParam ? `Latest DekhoCampus articles about ${tagLabel}.` : "Daily updates on admissions, entrance exams, results, scholarships and career opportunities."}
         canonical={canonicalPath}
       />
       {/* Preload the LCP image so the hero paints fast */}
@@ -438,7 +445,7 @@ export default function News() {
       <main className="container py-8 md:py-12">
         <div className="text-center mb-8">
           <h1 className="text-3xl md:text-5xl font-extrabold text-black dark:text-white">
-            {vernacular ? "Vernacular Education News" : tagParam ? `${tagParam.replace(/-/g, " ")}` : "DekhoCampus News"}
+            {vernacular ? "Vernacular Education News" : tagParam ? `${tagLabel} News and Updates` : "DekhoCampus News"}
           </h1>
           <p className="text-muted-foreground mt-2 max-w-2xl mx-auto">
             {vernacular ? "Choose your language for exam, admission and college updates." : tagParam ? `Showing articles tagged with this topic.` : "Updates on the Latest Career Opportunities, Online Education, Online Universities, & more."}
@@ -451,7 +458,7 @@ export default function News() {
           <div className="flex justify-center mb-4">
             <button onClick={clearTag} className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-semibold border border-primary/30 hover:bg-primary/15">
               <TagIcon className="w-3.5 h-3.5" />
-              Tag: <span className="font-bold">{tagParam}</span>
+              Tag: <span className="font-bold">{tagLabel}</span>
               <X className="w-3.5 h-3.5" />
             </button>
           </div>

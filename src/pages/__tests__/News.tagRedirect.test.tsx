@@ -13,7 +13,7 @@ vi.mock("@tanstack/react-query", async () => {
   const actual = await vi.importActual<any>("@tanstack/react-query");
   return {
     ...actual,
-    useInfiniteQuery: () => ({ data: { pages: [] } }),
+    useInfiniteQuery: () => ({ data: { pages: [{ rows: [], total: 20 }] } }),
     useQuery: () => ({ data: { rows: [], count: 0 }, isLoading: false }),
     keepPreviousData: undefined,
   };
@@ -61,5 +61,16 @@ describe("News page tag redirect", () => {
       expect(getByTestId("probe").getAttribute("data-path")).toBe("/news/tag/admissions-2026");
     });
     expect(getByTestId("seo-canonical").getAttribute("data-canonical")).toBe("/news/tag/admissions-2026");
+  });
+
+  it("keeps tag archive filters out of the canonical while retaining pagination", () => {
+    const { getByTestId } = render(
+      <MemoryRouter initialEntries={["/news/tag/admissions-calendar?category=Admissions&page=2"]}>
+        <Routes>
+          <Route path="/news/tag/:tag" element={<News />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    expect(getByTestId("seo-canonical").getAttribute("data-canonical")).toBe("/news/tag/admissions-calendar?page=2");
   });
 });
