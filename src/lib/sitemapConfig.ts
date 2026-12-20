@@ -2,6 +2,7 @@ export type SitemapChangefreq = "always" | "hourly" | "daily" | "weekly" | "mont
 
 export interface SitemapRoute {
   path: string;
+  lastmod?: string;
   changefreq: SitemapChangefreq;
   priority: string;
 }
@@ -24,9 +25,9 @@ export const STATIC_SITEMAP_ROUTES: SitemapRoute[] = [
   { path: "/careers", changefreq: "weekly", priority: "0.8" },
   { path: "/jobs", changefreq: "daily", priority: "0.8" },
   { path: "/vacancies", changefreq: "daily", priority: "0.8" },
-  { path: "/scholarships", changefreq: "weekly", priority: "0.8" },
-  { path: "/study-material", changefreq: "weekly", priority: "0.75" },
-  { path: "/college-study-material", changefreq: "weekly", priority: "0.75" },
+  { path: "/scholarships", lastmod: "2026-12-20", changefreq: "weekly", priority: "0.8" },
+  { path: "/study-material", lastmod: "2026-12-20", changefreq: "weekly", priority: "0.75" },
+  { path: "/college-study-material", lastmod: "2026-12-20", changefreq: "weekly", priority: "0.75" },
   { path: "/resources", changefreq: "weekly", priority: "0.7" },
   { path: "/tools", changefreq: "weekly", priority: "0.7" },
   { path: "/cat-universe", changefreq: "daily", priority: "0.8" },

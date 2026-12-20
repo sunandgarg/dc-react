@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { SEO } from "@/components/SEO";
@@ -21,12 +21,16 @@ export default function CollegeSubject() {
   const { programSlug, universitySlug, semSlug, subjectSlug } = useParams<{
     programSlug: string; universitySlug: string; semSlug: string; subjectSlug: string;
   }>();
-  const semNum = Number(semSlug?.match(/semester-(\d+)/)?.[1]);
+  const semNum = Number(semSlug?.match(/^semester-(\d+)$/)?.[1]);
 
   const { data: program } = useCollegeProgram(programSlug);
   const { data: uni } = useCollegeUniversity(programSlug, universitySlug);
   const { data: subject } = useCollegeSubject(programSlug, universitySlug, semNum, subjectSlug);
   const { data: resources = [], isLoading } = useCollegeResources(subject?.id);
+
+  if (!Number.isInteger(semNum) || semNum < 1) {
+    return <Navigate to={`/college-study-material/${programSlug}/${universitySlug}`} replace />;
+  }
 
   const grouped = resources.reduce<Record<string, any[]>>((acc, r) => {
     const k = r.resource_type || "notes";

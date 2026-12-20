@@ -75,7 +75,7 @@ export function LinkedSyllabus({ classes = [], subjectIds = [], title }: Props) 
             {subjects.map((s) => (
               <Link
                 key={s.id}
-                to={`/college-study-material/${s.program_slug}/${s.university_slug}/sem-${s.semester_num}/${s.slug}`}
+                to={`/college-study-material/${s.program_slug}/${s.university_slug}/semester-${s.semester_num}/${s.slug}`}
                 className="group flex items-center justify-between gap-2 rounded-xl border border-border bg-card hover:bg-muted hover:border-primary/40 px-3 py-2.5 transition shadow-sm"
               >
                 <div className="min-w-0">

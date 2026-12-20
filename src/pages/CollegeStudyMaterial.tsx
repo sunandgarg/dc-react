@@ -11,8 +11,8 @@ export default function CollegeStudyMaterial() {
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title="College Study Material - BTech, BCA, MBA Notes, PYQs & Syllabus | DekhoCampus"
-        description="Free university-wise notes, syllabus PDFs, previous year papers and important questions for BTech, BCA, MBA, M.Tech and more. AKTU, VTU, RGPV, GTU and Anna University covered."
+        title="College Study Material by Course and Semester | DekhoCampus"
+        description="Browse college study material by programme, university and semester to find available subjects and learning resources."
         canonical="/college-study-material"
       />
       <Navbar />
