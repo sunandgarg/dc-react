@@ -4,9 +4,11 @@ import { Footer } from "@/components/Footer";
 import { SEO } from "@/components/SEO";
 import { ArrowRight, GraduationCap, ShieldCheck } from "lucide-react";
 import { useCollegePrograms } from "@/hooks/useCollegeStudy";
+import { isGeneratedStudyPlaceholderSlug } from "@/lib/studyMaterialVisibility";
 
 export default function CollegeStudyMaterial() {
   const { data: programs = [], isLoading } = useCollegePrograms();
+  const availablePrograms = programs.filter((program) => !isGeneratedStudyPlaceholderSlug(program.slug));
 
   return (
     <div className="min-h-screen bg-background">
@@ -20,13 +22,13 @@ export default function CollegeStudyMaterial() {
         <section className="bg-gradient-to-br from-primary/5 via-background to-background border-b border-border">
           <div className="container py-10 md:py-14 text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold mb-4">
-              <ShieldCheck className="w-3.5 h-3.5" /> 100% FREE • University-wise PDFs
+              <ShieldCheck className="w-3.5 h-3.5" /> University-wise study resources
             </div>
             <h1 className="text-3xl md:text-5xl font-bold text-foreground mb-3">
               College <span className="text-primary">Study Material</span>
             </h1>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              Pick your program, then your university. Semester-wise notes, syllabus, PYQs and important questions - verified and free.
+              Pick a programme and university to explore the semester-wise notes, syllabus and previous year papers available for it.
             </p>
           </div>
         </section>
@@ -39,7 +41,7 @@ export default function CollegeStudyMaterial() {
             </div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
-              {programs.map((p) => (
+              {availablePrograms.map((p) => (
                 <Link
                   key={p.slug}
                   to={`/college-study-material/${p.slug}`}

@@ -97,6 +97,31 @@ describe("Cloudflare edge SEO", () => {
     expect(edgeSeoFor("https://dekhocampus.com/study-material/class-12/cbse/physics/chapter-1").notFound).toBe(false);
   });
 
+  it("keeps duplicate study navigation URLs on their real parent canonical", () => {
+    expect(edgeSeoFor("https://dekhocampus.com/study-material/class-12/cbse/physics/electricity").canonical)
+      .toBe("https://dekhocampus.com/study-material/class-12/cbse/physics");
+    expect(edgeSeoFor("https://dekhocampus.com/college-study-material/btech/aktu/semester-1").canonical)
+      .toBe("https://dekhocampus.com/college-study-material/btech/aktu");
+    expect(edgeSeoFor("https://dekhocampus.com/college-study-material/btech/aktu/semester-1/physics").canonical)
+      .toBe("https://dekhocampus.com/college-study-material/btech/aktu/semester-1/physics");
+    expect(edgeSeoFor("https://dekhocampus.com/college-study-material/seed-prog-mtech-4/seed-univ-238/semester-6/seed-subj-238").indexable)
+      .toBe(false);
+  });
+
+  it.each([
+    "/study-material/class-13",
+    "/study-material/%ZZ",
+    "/study-material/class-12/cbse/physics/electricity/extra",
+    "/college-study-material/btech/aktu/semester-NaN/physics",
+    "/college-study-material/%ZZ",
+    "/college-study-material/btech/aktu/sem-1/physics",
+    "/college-study-material/btech/aktu/semester-1/physics/extra",
+  ])("rejects malformed study route grammar: %s", (path) => {
+    const seo = edgeSeoFor(`https://dekhocampus.com${path}`);
+    expect(seo.notFound).toBe(true);
+    expect(seo.indexable).toBe(false);
+  });
+
   it("does not treat public author pages as auth routes", () => {
     const seo = edgeSeoFor("https://dekhocampus.com/author/vartika");
     expect(seo.indexable).toBe(true);

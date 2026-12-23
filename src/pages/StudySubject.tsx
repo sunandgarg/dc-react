@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { SEO } from "@/components/SEO";
-import { useStudySubject, useStudyChapters, useStudyResources, useAllSubjectResources } from "@/hooks/useStudyMaterial";
+import { useStudyBoards, useStudySubject, useStudyChapters, useStudyResources, useAllSubjectResources } from "@/hooks/useStudyMaterial";
 import { Button } from "@/components/ui/button";
 import { ChevronRight, FileDown, CircleDot, Package, ArrowUp, BookOpen, Lightbulb, NotebookPen, CalendarDays } from "lucide-react";
 import { DownloadGate } from "@/components/study/DownloadGate";
@@ -18,6 +18,8 @@ import { clearStudyBundleProof, getStudyBundleProof, requestStudyBundleDownload 
 export default function StudySubject() {
   const { classSlug, boardSlug, subjectSlug, chapterSlug } = useParams<{ classSlug: string; boardSlug: string; subjectSlug: string; chapterSlug?: string }>();
   const classNum = Number((classSlug || "").replace(/\D/g, ""));
+  const { data: boards = [] } = useStudyBoards();
+  const boardName = boards.find((board) => board.slug === boardSlug)?.name || boardSlug?.toUpperCase() || "Board";
   const { data: subject } = useStudySubject(classNum, boardSlug, subjectSlug);
   const { data: chapters = [] } = useStudyChapters(subject?.id);
   const { data: subjectResources = [] } = useStudyResources({ subjectId: subject?.id });
@@ -83,8 +85,8 @@ export default function StudySubject() {
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title={`Class ${classNum} ${subject?.name || "Subject"} - Chapter Notes & PYQs | DekhoCampus`}
-        description={`Class ${classNum} ${subject?.name || ""} chapter-wise notes and last 10 year question papers - download free.`}
+        title={`Class ${classNum} ${subject?.name || "Subject"} Study Material for ${boardName} | DekhoCampus`}
+        description={`Browse Class ${classNum} ${subject?.name || subjectSlug || "subject"} chapters and available notes, sample papers or previous year questions for ${boardName}.`}
         canonical={`/study-material/class-${classNum}/${boardSlug}/${subjectSlug}`}
       />
       <div className="fixed top-0 left-0 right-0 h-1 z-[60] bg-transparent">

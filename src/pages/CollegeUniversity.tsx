@@ -14,6 +14,7 @@ import {
   useCollegeFewLinks,
   useCollegeToppers,
 } from "@/hooks/useCollegeStudy";
+import { isGeneratedStudyPlaceholderSlug } from "@/lib/studyMaterialVisibility";
 
 export default function CollegeUniversity() {
   const { programSlug, universitySlug, semSlug } = useParams<{ programSlug: string; universitySlug: string; semSlug?: string }>();
@@ -34,6 +35,7 @@ export default function CollegeUniversity() {
   }, [initialSem]);
 
   const { data: subjects = [], isLoading: subjectsLoading } = useCollegeSubjects(programSlug, universitySlug, activeSem ?? undefined);
+  const availableSubjects = subjects.filter((subject) => !isGeneratedStudyPlaceholderSlug(subject.slug));
   const { data: semQuickLinks = [] } = useCollegeQuickLinks(programSlug, universitySlug, activeSem ?? undefined);
 
   const handleSem = (n: number) => {
@@ -45,9 +47,10 @@ export default function CollegeUniversity() {
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title={`${uni?.short_name || uni?.name || "University"} ${program?.name || ""} Notes, Syllabus & PYQs | DekhoCampus`}
-        description={`${uni?.name || ""} ${program?.name || ""} semester-wise study material - syllabus PDFs, previous year question papers, important questions and reference books. Free downloads.`}
+        title={`${uni?.short_name || uni?.name || "University"} ${program?.name || ""} Study Material by Semester | DekhoCampus`}
+        description={`${uni?.name || "University"} ${program?.name || "programme"} study material by semester. Open a semester to browse its listed subjects and resources.`}
         canonical={`/college-study-material/${programSlug}/${universitySlug}`}
+        robots={isGeneratedStudyPlaceholderSlug(programSlug) || isGeneratedStudyPlaceholderSlug(universitySlug) ? "noindex, follow" : undefined}
       />
       <Navbar />
       <main>
@@ -196,14 +199,14 @@ export default function CollegeUniversity() {
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                 {[...Array(6)].map((_, i) => <div key={i} className="h-24 rounded-2xl bg-muted animate-pulse" />)}
               </div>
-            ) : subjects.length === 0 ? (
+            ) : availableSubjects.length === 0 ? (
               <div className="text-center py-12 text-muted-foreground bg-muted/30 rounded-2xl">
                 <BookOpen className="w-8 h-8 mx-auto mb-2 opacity-50" />
                 Subjects for Semester {activeSem} will be added soon.
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                {subjects.map((s) => (
+                {availableSubjects.map((s) => (
                   <Link
                     key={s.id}
                     to={`/college-study-material/${programSlug}/${universitySlug}/semester-${activeSem}/${s.slug}`}

@@ -4,6 +4,7 @@ import { Footer } from "@/components/Footer";
 import { SEO } from "@/components/SEO";
 import { FileDown, ExternalLink, BookOpen } from "lucide-react";
 import { useCollegeProgram, useCollegeUniversity, useCollegeSubject, useCollegeResources } from "@/hooks/useCollegeStudy";
+import { isGeneratedStudyPlaceholderSlug } from "@/lib/studyMaterialVisibility";
 
 const TYPE_META: Record<string, { label: string; emoji: string }> = {
   notes: { label: "Notes", emoji: "📓" },
@@ -41,9 +42,10 @@ export default function CollegeSubject() {
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title={`${subject?.name || "Subject"} - ${uni?.short_name || ""} ${program?.name || ""} Sem ${semNum} Notes & PYQs | DekhoCampus`}
-        description={`${subject?.name || ""} (${subject?.code || ""}) for ${uni?.short_name || ""} ${program?.name || ""} Semester ${semNum}. Download notes, previous year papers, lab manuals, important questions and reference books - all free.`}
+        title={`${subject?.name || "Subject"} - ${uni?.short_name || uni?.name || "University"} ${program?.name || ""} Semester ${semNum} | DekhoCampus`}
+        description={`${subject?.name || subjectSlug || "Subject"}${subject?.code ? ` (${subject.code})` : ""} for ${uni?.short_name || uni?.name || "University"} ${program?.name || "programme"} Semester ${semNum}. Browse available notes, papers and other resources.`}
         canonical={`/college-study-material/${programSlug}/${universitySlug}/semester-${semNum}/${subjectSlug}`}
+        robots={[programSlug, universitySlug, subjectSlug].some(isGeneratedStudyPlaceholderSlug) ? "noindex, follow" : undefined}
       />
       <Navbar />
       <main>

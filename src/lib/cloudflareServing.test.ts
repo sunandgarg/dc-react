@@ -19,7 +19,7 @@ describe("Cloudflare serving failure classification", () => {
     expect(response.headers.get("location")).toBe("https://dekhocampus.com/news/amity-noida-btech-ai-data-science-2027-eligibility");
   });
   it("routes only indexable document families through the Worker", () => {
-    expect(routeConfig.include).toEqual(["/api/blog-agent-cron", "/sitemap.xml", "/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-files/*", "/news-sitemap.xml", "/news/*", "/share-image/*", "/colleges/*", "/courses/*", "/exams/*", "/lpu", "/lpu/", "/cucet", "/cucet/", "/cucet-data/*"]);
+    expect(routeConfig.include).toEqual(["/api/blog-agent-cron", "/sitemap.xml", "/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-files/*", "/news-sitemap.xml", "/news/*", "/share-image/*", "/colleges/*", "/courses/*", "/exams/*", "/study-material/*", "/college-study-material/*", "/lpu", "/lpu/", "/cucet", "/cucet/", "/cucet-data/*"]);
     expect(readFileSync("public/_redirects", "utf8")).not.toContain("/* /index.html 200");
     expect(readFileSync("public/_headers", "utf8")).toMatch(/\/news\/\*\s+Cache-Control: no-cache, no-store, must-revalidate/);
     expect(routeConfig.exclude).toEqual([]);
@@ -127,6 +127,105 @@ describe("Cloudflare serving failure classification", () => {
     expect(html).toContain('rel="canonical" href="https://dekhocampus.com/news/tag/admissions-calendar"');
     expect(html).not.toContain("Discover Your Ideal Path");
     expect(new URL(String(api.mock.calls[0][0])).searchParams.get("limit")).toBe("11");
+  });
+  it("returns a real 404 for a tag archive without matching articles", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(rowsResponse([]));
+    const response = await serve("/news/tag/no-matching-stories");
+    const html = await response.text();
+    expect(response.status).toBe(404);
+    expect(html).toContain('content="noindex, follow, noarchive"');
+    expect(html).not.toContain("Articles tagged No Matching Stories");
+  });
+
+  it("prerenders school subject and chapter paths with the subject canonical", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const { pathname } = new URL(String(input));
+      const rows = pathname.endsWith("/study_boards") ? [{ slug: "cbse", name: "CBSE" }]
+        : pathname.endsWith("/study_subjects") ? [{ id: "subject-1", slug: "physics", name: "Physics", description: "Electricity and optics preparation." }]
+          : pathname.endsWith("/study_chapters") ? [{ slug: "electricity", name: "Current Electricity", description: "Circuit problems." }]
+            : pathname.endsWith("/study_resources") ? [{ title: "CBSE Physics sample paper", chapter_id: null }] : [];
+      return rowsResponse(rows);
+    });
+    const response = await serve("/study-material/class-12/cbse/physics/electricity");
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain('rel="canonical" href="https://dekhocampus.com/study-material/class-12/cbse/physics"');
+    expect(html).toContain("<h1>Class 12 Physics</h1>");
+    expect(html).toContain("Current Electricity");
+    expect(html).toContain("CBSE Physics sample paper");
+    expect(html).not.toContain("Discover Your Ideal Path");
+    expect(html).toContain("Class 12 Physics Study Material for CBSE | DekhoCampus");
+    expect(html).not.toContain("Last 10 Year Papers");
+    expect((html.match(/rel="canonical"/g) || []).length).toBe(1);
+  });
+
+  it("validates college study records and keeps semester navigation on the university canonical", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const { pathname } = new URL(String(input));
+      const rows = pathname.endsWith("/college_programs") ? [{ slug: "btech", name: "B.Tech", short_description: "Engineering subjects" }]
+        : pathname.endsWith("/college_universities") ? [{ slug: "aktu", name: "Dr A.P.J. Abdul Kalam Technical University", short_name: "AKTU", description: "Engineering university" }]
+          : pathname.endsWith("/college_semesters") ? [{ semester_num: 1, title: "Semester 1", description: "Foundational subjects" }]
+            : pathname.endsWith("/college_subjects") ? [{ id: "subject-1", slug: "physics", name: "Engineering Physics", code: "BAS-101", description: "Core concepts" }]
+              : pathname.endsWith("/college_resources") ? [{ title: "Physics notes", description: "Unit 1" }] : [];
+      return rowsResponse(rows);
+    });
+    const semester = await serve("/college-study-material/btech/aktu/semester-1");
+    const semesterHtml = await semester.text();
+    expect(semester.status).toBe(200);
+    expect(semesterHtml).toContain('rel="canonical" href="https://dekhocampus.com/college-study-material/btech/aktu"');
+    expect(semesterHtml).toContain("Engineering Physics");
+    expect(semesterHtml).toContain("Foundational subjects");
+    const subject = await serve("/college-study-material/btech/aktu/semester-1/physics");
+    const subjectHtml = await subject.text();
+    expect(subject.status).toBe(200);
+    expect(subjectHtml).toContain('rel="canonical" href="https://dekhocampus.com/college-study-material/btech/aktu/semester-1/physics"');
+    expect(subjectHtml).toContain("<h1>Engineering Physics</h1>");
+    expect(subjectHtml).toContain("Physics notes");
+    expect(subjectHtml).toContain("Engineering Physics - AKTU B.Tech Semester 1 | DekhoCampus");
+    expect(subjectHtml).not.toContain("Notes & PYQs | DekhoCampus");
+    expect((subjectHtml.match(/rel="canonical"/g) || []).length).toBe(1);
+  });
+
+  it("does not make fabricated seed study records indexable", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const pathname = new URL(String(input)).pathname;
+      if (pathname.endsWith("/college_programs")) return rowsResponse([{ slug: "seed-prog-1", name: "Seed Programme" }]);
+      if (pathname.endsWith("/college_universities")) return rowsResponse([{ slug: "seed-univ-1", name: "Seed University" }]);
+      if (pathname.endsWith("/college_semesters")) return rowsResponse([{ semester_num: 1, title: "Semester 1" }]);
+      if (pathname.endsWith("/college_subjects")) return rowsResponse([{ id: "seed-id", slug: "seed-subj-1", name: "Seed Subject" }]);
+      return rowsResponse([]);
+    });
+    const response = await serve("/college-study-material/seed-prog-1/seed-univ-1/semester-1/seed-subj-1");
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('content="noindex, follow, noarchive"');
+  });
+
+  it("returns noindex 404 without database requests for malformed study paths", async () => {
+    const api = vi.spyOn(globalThis, "fetch");
+    for (const path of [
+      "/college-study-material/btech/aktu/semester-NaN/physics",
+      "/college-study-material/btech/aktu/sem-1/physics",
+      "/college-study-material/%ZZ",
+      "/study-material/class-13/cbse/physics",
+    ]) {
+      const response = await serve(path);
+      expect(response.status).toBe(404);
+      expect(await response.text()).toContain('content="noindex, follow, noarchive"');
+    }
+    expect(api).not.toHaveBeenCalled();
+  });
+  it("distinguishes a missing study record from a temporary origin failure", async () => {
+    const api = vi.spyOn(globalThis, "fetch").mockImplementation(async () => rowsResponse([]));
+    const missing = await serve("/college-study-material/missing-program");
+    expect(missing.status).toBe(404);
+    expect(await missing.text()).toContain('content="noindex, follow, noarchive"');
+    expect(api).toHaveBeenCalled();
+    api.mockImplementation(async () => new Response("Unavailable", { status: 503 }));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const unavailable = await serve("/college-study-material/btech");
+    expect(unavailable.status).toBe(503);
+    expect(unavailable.headers.get("retry-after")).toBe("60");
+    expect(await unavailable.text()).not.toContain("noindex");
   });
   it.each(["/scholarships", "/author", "/premium-programs", "/careers", "/jobs", "/vacancies", "/legal", "/landing"])("checks database-backed detail pages before choosing 404: %s", async (root) => {
     const api = vi.spyOn(globalThis, "fetch").mockImplementation(async () => rowsResponse([]));

@@ -85,6 +85,28 @@ function cleanPath(pathname) {
   return value || "/";
 }
 
+const STUDY_SLUG = /^[a-z0-9][a-z0-9-]{0,99}$/;
+
+// These are the actual React routes, not every path with a study-material prefix.
+// Expose the parsed route so the Worker can check the corresponding public row.
+export function studyRouteFor(pathname) {
+  const parts = cleanPath(pathname).split("/").filter(Boolean);
+  const [root, first, second, third, fourth] = parts;
+  if (root === "study-material") {
+    const classNum = /^class-(?:8|9|10|11|12)$/.test(first || "") ? Number(first.slice(6)) : 0;
+    if (!classNum || parts.length < 2 || parts.length > 5 || parts.slice(2).some((part) => !STUDY_SLUG.test(part))) return null;
+    return { kind: "school", classNum, boardSlug: second, subjectSlug: third, chapterSlug: fourth };
+  }
+  if (root === "college-study-material") {
+    if (parts.length < 2 || parts.length > 5 || !STUDY_SLUG.test(first) || (second && !STUDY_SLUG.test(second))) return null;
+    const semesterNum = third && /^semester-([1-9]\d?)$/.test(third) ? Number(third.slice(9)) : 0;
+    if (third && !semesterNum) return null;
+    if (fourth && !STUDY_SLUG.test(fourth)) return null;
+    return { kind: "college", programSlug: first, universitySlug: second, semesterNum, subjectSlug: fourth };
+  }
+  return null;
+}
+
 function titleCase(value) {
   return String(value || "")
     .replace(/-(?:\d{5,})$/, "")
@@ -128,7 +150,9 @@ function detailMetadata(pathname) {
     "premium-programs": "Program", author: "Author", legal: "DekhoCampus",
   };
   const raw = root === "news" && segments[1] === "tag" ? segments[2] : segments[1];
-  const name = titleCase(decodeURIComponent(raw || root));
+  let decodedName = raw || root;
+  try { decodedName = decodeURIComponent(decodedName); } catch { /* An invalid encoded path is handled as a 404. */ }
+  const name = titleCase(decodedName);
   const section = labels[root] || "DekhoCampus";
   const tab = segments.length > 2 && !(root === "news" && segments[1] === "tag") ? titleCase(segments.at(-1)) : "";
   const title = `${name}${tab ? ` - ${tab}` : ""} | ${section} | DekhoCampus`;
@@ -142,7 +166,7 @@ function isPublicPath(pathname) {
   if (!PUBLIC_ROOTS.includes(root)) return false;
   if (parts.length === 1) return !["/landing", "/author", "/legal"].includes(root);
   if (root === "/news") return parts.length === 2 || (parts.length === 3 && parts[1] === "tag");
-  if (root === "/study-material" || root === "/college-study-material") return parts.length <= 5;
+  if (root === "/study-material" || root === "/college-study-material") return Boolean(studyRouteFor(pathname));
   if (root === "/pyq-pdfs") return /^\/pyq-pdfs\/past-years\/(?:year-wise\/)?(?:jee|medical|gate|civil-services|defence|ssc|cbse)\/[a-z0-9-]+$/.test(pathname);
   if (["/colleges", "/courses", "/exams"].includes(root)) return parts.length <= 3;
   return parts.length === 2 && [
@@ -179,13 +203,20 @@ export function edgeSeoFor(input) {
   const examAdPath = /^\/ad\/(?:jee-main|jee-advanced|srmjeee|clat|cuet|viteee)-2027$/.test(landingPath);
   const privatePath = examAdPath || landingPath === "/ad/jee-main-2027-hi" || landingPath === "/ad/design" || PRIVATE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   const publicPath = isPublicPath(pathname);
-  const indexable = !privatePath && publicPath && isIndexableQuery(url, pathname) && (!pathname.startsWith("/pyq-pdfs/") || pathname === "/pyq-pdfs/past-years/year-wise/jee/jee-main");
+  const seedStudyPath = /^\/(?:college-study-material|study-material)\//.test(pathname)
+    && pathname.split("/").some((segment) => /^seed-(?:prog|univ|subj)-/.test(segment));
+  const indexable = !privatePath && !seedStudyPath && publicPath && isIndexableQuery(url, pathname) && (!pathname.startsWith("/pyq-pdfs/") || pathname === "/pyq-pdfs/past-years/year-wise/jee/jee-main");
   const fullPageAlias = pathname.match(/^\/(colleges|courses)\/([^/]+)\/[^/]+$/);
   const examStrategyRoute = pathname.match(/^\/exams\/([^/]+)\/([^/]+)$/);
   const examStrategyBase = examStrategyRoute && EXAM_GENERATED_STRATEGY_SLUGS.has(examStrategyRoute[2])
     ? `/exams/${examStrategyRoute[1]}` : "";
   const tagAlias = pathname.match(/^\/news\/tag\/([^/]+)$/);
-  const canonicalBase = fullPageAlias ? `/${fullPageAlias[1]}/${fullPageAlias[2]}` : examStrategyBase || (tagAlias ? `/news/tag/${tagAlias[1].toLowerCase()}` : landingPath);
+  const studyRoute = studyRouteFor(pathname);
+  const studyParent = studyRoute?.kind === "school" && studyRoute.chapterSlug
+    ? pathname.slice(0, pathname.lastIndexOf("/"))
+    : studyRoute?.kind === "college" && studyRoute.semesterNum && !studyRoute.subjectSlug
+      ? `/college-study-material/${studyRoute.programSlug}/${studyRoute.universitySlug}` : "";
+  const canonicalBase = fullPageAlias ? `/${fullPageAlias[1]}/${fullPageAlias[2]}` : examStrategyBase || studyParent || (tagAlias ? `/news/tag/${tagAlias[1].toLowerCase()}` : landingPath);
   const canonicalPath = indexable && url.search ? `${canonicalBase}${url.search}` : canonicalBase;
   const canonical = `${SITE_URL}${canonicalPath === "/" ? "" : canonicalPath}`;
 

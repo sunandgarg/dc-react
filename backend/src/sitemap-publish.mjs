@@ -172,6 +172,13 @@ function tagSlug(value) {
   return slug && slug.length <= 80 ? slug : null;
 }
 
+function generatedCollegeStudyPlaceholder(row) {
+  // These explicit seed markers belong to generated demo records. Do not
+  // submit their empty subject pages while preserving every real programme.
+  return [row.slug, row.program_slug, row.university_slug]
+    .some((part) => /^seed-(?:prog|univ|subj)-[a-z0-9-]+$/.test(String(part || "")));
+}
+
 function canonicalPath(value) {
   try {
     const url = new URL(decodeXml(value), PUBLISH_TARGET);
@@ -588,7 +595,7 @@ async function currentSeedEntries(repository, buildSeedSha) {
 }
 
 async function rows(prismaClient, table, columns, requireSlug = true, extraWhere = "") {
-  return prismaClient.$queryRawUnsafe(`SELECT ${columns.map((column) => `\`${column}\``).join(",")} FROM \`${table}\` WHERE \`is_active\` = 1${requireSlug ? " AND `slug` IS NOT NULL" : ""}${extraWhere}`);
+  return prismaClient.$queryRawUnsafe(`SELECT ${columns.map((column) => `\`${column}\``).join(",")} FROM \`${table}\` WHERE \`is_active\` = 1${requireSlug ? " AND `slug` IS NOT NULL AND TRIM(`slug`) <> ''" : ""}${extraWhere}`);
 }
 
 function canonicalEntity(prefix, row, priority, imageFields = [], tabs = []) {
@@ -786,27 +793,31 @@ async function dynamicEntries(prismaClient, now = Date.now()) {
     () => rows(prismaClient, "authors", ["slug", "updated_at", "photo"]),
     () => rows(prismaClient, "legal_pages", ["slug", "updated_at"]),
     () => rows(prismaClient, "study_subjects", ["id", "slug", "class_num", "board_slug", "updated_at"]),
-    () => rows(prismaClient, "study_chapters", ["slug", "subject_id", "updated_at"]),
     () => rows(prismaClient, "college_programs", ["slug", "updated_at"]),
     () => rows(prismaClient, "college_universities", ["slug", "program_slug", "updated_at"]),
-    () => rows(prismaClient, "college_semesters", ["semester_num", "program_slug", "university_slug", "updated_at"], false),
     () => rows(prismaClient, "college_subjects", ["slug", "semester_num", "program_slug", "university_slug", "updated_at"]),
     () => prismaClient.$queryRawUnsafe("SELECT `college_slug`,`course_slug`,`course_group`,`specialization` FROM `course_fees` WHERE (`course_group` IS NOT NULL AND TRIM(`course_group`) <> '') OR (`specialization` IS NOT NULL AND TRIM(`specialization`) <> '')"),
   ];
-  const [colleges, courses, exams, articles, careers, scholarships, landing, catModules, programs, jobs, authors, legal, subjects, chapters, collegePrograms, universities, semesters, collegeSubjects, courseFees] = await boundedMap(
+  const [colleges, courses, exams, articles, careers, scholarships, landing, catModules, programs, jobs, authors, legal, subjects, collegePrograms, universities, collegeSubjects, courseFees] = await boundedMap(
     queryLoaders,
     DB_QUERY_CONCURRENCY,
     (load) => load(),
   );
-  const subjectById = new Map(subjects.map((subject) => [subject.id, subject]));
   const classBoards = new Map();
   for (const subject of subjects) classBoards.set(`${subject.class_num}/${subject.board_slug}`, { path: `/study-material/class-${subject.class_num}/${subject.board_slug}`, lastmod: dateOnly(subject.updated_at), changefreq: "weekly", priority: "0.62" });
-  const tags = new Set();
+  // A tag archive with only one English article repeats the article's answer.
+  // Leave that live page intact, but submit only archives with at least two
+  // distinct articles as independent discovery URLs.
+  const tagArticles = new Map();
   for (const article of articles) {
-    const values = Array.isArray(article.tags) ? article.tags : (() => { try { return JSON.parse(article.tags || "[]"); } catch { return []; } })();
+    if (article.language_code && article.language_code !== "en") continue;
+    const parsed = Array.isArray(article.tags) ? article.tags : (() => { try { return JSON.parse(article.tags || "[]"); } catch { return []; } })();
+    const values = Array.isArray(parsed) ? parsed : [];
     for (const tag of values) {
       const slug = tagSlug(tag);
-      if (slug) tags.add(slug);
+      if (!slug) continue;
+      if (!tagArticles.has(slug)) tagArticles.set(slug, new Set());
+      tagArticles.get(slug).add(article.slug);
     }
   }
   const entries = [
@@ -822,7 +833,7 @@ async function dynamicEntries(prismaClient, now = Date.now()) {
       }] : []),
     ]),
     ...simpleEntities("/news", articles, "0.7", ["featured_image", "content"]),
-    ...[...tags].map((tag) => ({ path: `/news/tag/${encodeURIComponent(tag)}`, changefreq: "daily", priority: "0.62" })),
+    ...[...tagArticles].filter(([, slugs]) => slugs.size >= 2).map(([tag]) => ({ path: `/news/tag/${encodeURIComponent(tag)}`, changefreq: "daily", priority: "0.62" })),
     ...simpleEntities("/careers", careers, "0.72", ["image"]),
     ...simpleEntities("/scholarships", scholarships, "0.72", ["image"]),
     ...simpleEntities("/landing", landing, "0.65", ["logo_url", "og_image"]),
@@ -836,11 +847,9 @@ async function dynamicEntries(prismaClient, now = Date.now()) {
     ...simpleEntities("/legal", legal, "0.45"),
     ...classBoards.values(),
     ...subjects.map((row) => ({ path: `/study-material/class-${row.class_num}/${row.board_slug}/${row.slug}`, lastmod: dateOnly(row.updated_at), changefreq: "weekly", priority: "0.58" })),
-    ...chapters.flatMap((row) => { const subject = subjectById.get(row.subject_id); return subject ? [{ path: `/study-material/class-${subject.class_num}/${subject.board_slug}/${subject.slug}/${row.slug}`, lastmod: dateOnly(row.updated_at), changefreq: "weekly", priority: "0.55" }] : []; }),
-    ...simpleEntities("/college-study-material", collegePrograms, "0.62"),
-    ...universities.map((row) => ({ path: `/college-study-material/${row.program_slug}/${row.slug}`, lastmod: dateOnly(row.updated_at), changefreq: "weekly", priority: "0.58" })),
-    ...semesters.map((row) => ({ path: `/college-study-material/${row.program_slug}/${row.university_slug}/semester-${row.semester_num}`, lastmod: dateOnly(row.updated_at), changefreq: "weekly", priority: "0.55" })),
-    ...collegeSubjects.map((row) => ({ path: `/college-study-material/${row.program_slug}/${row.university_slug}/semester-${row.semester_num}/${row.slug}`, lastmod: dateOnly(row.updated_at), changefreq: "weekly", priority: "0.52" })),
+    ...simpleEntities("/college-study-material", collegePrograms.filter((row) => !generatedCollegeStudyPlaceholder(row)), "0.62"),
+    ...universities.filter((row) => !generatedCollegeStudyPlaceholder(row)).map((row) => ({ path: `/college-study-material/${row.program_slug}/${row.slug}`, lastmod: dateOnly(row.updated_at), changefreq: "weekly", priority: "0.58" })),
+    ...collegeSubjects.filter((row) => !generatedCollegeStudyPlaceholder(row)).map((row) => ({ path: `/college-study-material/${row.program_slug}/${row.university_slug}/semester-${row.semester_num}/${row.slug}`, lastmod: dateOnly(row.updated_at), changefreq: "weekly", priority: "0.52" })),
     ...filterEntries(colleges, courses, exams, courseFees),
   ];
   return {
