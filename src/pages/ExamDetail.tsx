@@ -1,6 +1,6 @@
 import { lazyRetry } from "@/lib/lazyRetry";
 import { DeferUntilVisible } from "@/components/DeferUntilVisible";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { buildExamHref } from "@/lib/entityUrls";
 import { useSEO } from "@/hooks/useSEO";
@@ -25,7 +25,7 @@ import { YouTubeVideoButton } from "@/components/YouTubeVideoButton";
 import { LatestNewsSection } from "@/components/detail/LatestNewsSection";
 import { DownloadGate } from "@/components/study/DownloadGate";
 import { findStrategyBySlug, EXAM_STRATEGIES } from "@/lib/examStrategies";
-import { hasExamPapers } from "@/lib/sitemapConfig";
+import { isSubstantiveExamTab } from "@/lib/examTabIndexability";
 import { RichText } from "@/components/detail/RichText";
 import { RichSection } from "@/components/detail/RichSection";
 import { PageSummary } from "@/components/detail/PageSummary";
@@ -73,9 +73,15 @@ export default function ExamDetail() {
   const navigate = useNavigate();
   const location = useLocation();
   const { data: exam, isLoading } = useDbExam(slug);
+  const initialSeo = useRef({
+    path: typeof window === "undefined" ? "" : window.location.pathname,
+    canonical: typeof document === "undefined" ? undefined : (document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null)?.href,
+    robots: typeof document === "undefined" ? undefined : document.querySelector('meta[name="robots"]')?.getAttribute("content") || undefined,
+  });
+  const keepInitialSeo = !exam && location.pathname === initialSeo.current.path;
   const strategy = findStrategyBySlug(tab);
   const detailTab = EXAM_SECTIONS.find((section) => section.id === tab);
-  const strategyIsOwnPage = strategy?.slug === "sample-paper" && !!exam && hasExamPapers(exam);
+  const tabIsOwnPage = !tab || (!!exam && isSubstantiveExamTab(exam as unknown as Record<string, unknown>, tab));
 
   // Canonicalize to slug-with-id URL once exam resolves
   useEffect(() => {
@@ -114,14 +120,17 @@ export default function ExamDetail() {
       : (exam.meta_description || `${exam.name} ${year} exam dates, syllabus, preparation tips, cutoff`)
     ) : undefined,
     keywords: exam?.meta_keywords || undefined,
-    canonical: exam ? `${buildExamHref(exam as any)}${strategyIsOwnPage ? "/sample-paper" : detailTab ? `/${detailTab.id}` : ""}` : undefined,
+    canonical: exam ? `${buildExamHref(exam as any)}${tabIsOwnPage && tab ? `/${tab}` : ""}` : keepInitialSeo ? initialSeo.current.canonical : undefined,
+    robots: exam
+      ? (tabIsOwnPage ? "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" : "noindex, follow, noarchive")
+      : (keepInitialSeo ? initialSeo.current.robots : "noindex, follow, noarchive"),
     ogImage: exam ? (resolveExamLogo(exam as any) || undefined) : undefined,
     jsonLd: exam ? {
       "@context": "https://schema.org",
       "@type": "WebPage",
       name: exam.full_name || exam.name,
       description: (exam as any).page_summary || exam.description || undefined,
-      url: absoluteSiteUrl(`${buildExamHref(exam as any)}${strategyIsOwnPage ? "/sample-paper" : detailTab ? `/${detailTab.id}` : ""}`),
+      url: absoluteSiteUrl(`${buildExamHref(exam as any)}${tabIsOwnPage && tab ? `/${tab}` : ""}`),
       primaryImageOfPage: resolveExamLogo(exam as any) ? { "@type": "ImageObject", url: absoluteCanonical(resolveExamLogo(exam as any)), contentUrl: absoluteCanonical(resolveExamLogo(exam as any)), caption: `${exam.name} logo` } : undefined,
       about: {
         "@type": "Thing",

@@ -173,7 +173,7 @@ describe("Cloudflare edge SEO", () => {
   it("keeps real exam section canonicals distinct and handles entities without numeric IDs", () => {
     const examUrl = new URL("https://dekhocampus.com/exams/jee-main-30001/syllabus");
     expect(edgeSeoFor(examUrl).canonical).toBe(examUrl.href);
-    const exam = entityEdgeSeo({ name: "JEE Main", slug: "jee-main", short_id: 30001 }, examUrl, "exams");
+    const exam = entityEdgeSeo({ name: "JEE Main", slug: "jee-main", short_id: 30001, syllabus: ["Physics, Chemistry and Mathematics topics in the official syllabus"] }, examUrl, "exams");
     expect(exam.canonical).toBe(examUrl.href);
     expect(exam.structuredData["@graph"].find(x => x["@type"] === "BreadcrumbList").itemListElement).toHaveLength(4);
     expect(entityEdgeSeo({ name: "Legacy course", slug: "legacy-course" }, new URL("https://dekhocampus.com/courses/legacy-course/fees"), "courses").canonical)

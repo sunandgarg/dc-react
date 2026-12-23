@@ -8,7 +8,11 @@ const fetchImpl = async () => new Response(shell, { headers: { "content-type": "
 
 for (const type of ["colleges", "courses", "exams"]) {
   test(`${type} detail serves page-specific initial HTML and one canonical`, async () => {
-    const entity = { ...row(`sample-${type}`), short_id: type === "colleges" ? 12345n : 12345 };
+    const entity = {
+      ...row(`sample-${type}`),
+      ...(type === "exams" ? { syllabus: ["Mathematics, reasoning and subject-specific topics listed in the exam syllabus"] } : {}),
+      short_id: type === "colleges" ? 12345n : 12345,
+    };
     const prismaClient = { [type]: { findFirst: async ({ where }) => {
       assert.equal(String(where.short_id), "12345");
       assert.equal(where.is_active, true);

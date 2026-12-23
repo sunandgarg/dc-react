@@ -18,7 +18,7 @@ import { useInfiniteData } from "@/hooks/useInfiniteData";
 import { getExamHeading, examSeoRoutes } from "@/lib/seoSlugs";
 import { useSEO } from "@/hooks/useSEO";
 import { parseExamSlug } from "@/lib/seoSlugRoutes";
-import { useCanonical } from "@/hooks/useCanonical";
+import { absoluteCanonical } from "@/lib/constant";
 import { lastSelected, normalizeCollegeCourseGroup, readMultiParam, sameStringList, uniqueValues, writeMultiParam } from "@/lib/listingFilters";
 import { useSearchParams, Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -27,6 +27,23 @@ import {
 
 const topSearches = ["JEE Main", "NEET", "CAT", "GATE", "CLAT", "CUET", "JEE Advanced", "NEET PG"];
 const examScopes = ["National", "State", "University"];
+const examListingQueryKeys = new Set(["category", "stream", "group", "level"]);
+const examCategoryHeadings: Record<string, string> = {
+  Entrance: "Top Entrance Exams in India",
+  Board: "Top Board Exams in India",
+  Sarkari: "Top Sarkari Exams in India",
+  "Study Abroad": "Top Study Abroad Exams in India",
+};
+
+function supportedCategoryQuery(search: string) {
+  const entries = [...new URLSearchParams(search).entries()];
+  return entries.length === 1 && entries[0][0] === "category" && examCategories.includes(entries[0][1]);
+}
+
+function listingQueryHasCanonical(search: string) {
+  const entries = [...new URLSearchParams(search).entries()];
+  return entries.length > 0 && entries.every(([key, value]) => examListingQueryKeys.has(key) && Boolean(value.trim()));
+}
 
 export default function AllExams() {
   const [searchParams] = useSearchParams();
@@ -82,7 +99,19 @@ export default function AllExams() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname, location.search]);
 
-  useCanonical(undefined, true);
+  const keepListingQueryCanonical = location.pathname !== "/exams" || listingQueryHasCanonical(location.search);
+  const initialDirectorySeo = useRef<{ locationKey: string; robots: string } | null>(null);
+  if (!initialDirectorySeo.current && location.pathname === "/exams" && supportedCategoryQuery(location.search) && typeof document !== "undefined") {
+    const path = `${location.pathname}${location.search}`;
+    const edgeRobots = document.querySelector<HTMLMetaElement>('meta[name="robots"]')?.content;
+    const edgeCanonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href;
+    if (`${window.location.pathname}${window.location.search}` === path
+      && document.querySelector("#dc-edge-fallback > main[data-dc-edge-prerender]")
+      && edgeCanonical === absoluteCanonical(path)
+      && edgeRobots && /^(?:noindex|index)\b/i.test(edgeRobots)) {
+      initialDirectorySeo.current = { locationKey: location.key, robots: edgeRobots };
+    }
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
@@ -153,14 +182,33 @@ export default function AllExams() {
     return exams;
   }, [exams]);
 
-  const heading = useMemo(() => getExamHeading({
-    category: selectedCategories[0],
-    stream: selectedStreams[0],
-    courseGroup: selectedCourseGroups[0],
-    level: selectedScopes[0] || selectedLevels[0],
-  }), [selectedStreams, selectedCategories, selectedCourseGroups, selectedLevels, selectedScopes]);
+  const heading = useMemo(() => {
+    const categoryOnly = selectedCategories.length === 1 && selectedStreams.length === 0
+      && selectedCourseGroups.length === 0 && selectedLevels.length === 0 && selectedScopes.length === 0;
+    if (categoryOnly && examCategoryHeadings[selectedCategories[0]]) return examCategoryHeadings[selectedCategories[0]];
+    return getExamHeading({
+      category: selectedCategories[0],
+      stream: selectedStreams[0],
+      courseGroup: selectedCourseGroups[0],
+      level: selectedScopes[0] || selectedLevels[0],
+    });
+  }, [selectedStreams, selectedCategories, selectedCourseGroups, selectedLevels, selectedScopes]);
 
-  useSEO({ title: heading, description: `${heading} - dates, eligibility, syllabus, application steps and previous year papers.`, canonical: seoLandingMatches ? location.pathname : `/exams${searchParams.toString() ? `?${searchParams.toString()}` : ""}` });
+  const queryMatchesFilters = selectedCategories.length === 1 && selectedCategories[0] === searchParams.get("category")
+    && selectedStreams.length === 0 && selectedCourseGroups.length === 0
+    && selectedLevels.length === 0 && selectedScopes.length === 0 && !debouncedSearch;
+  const matchingEdgeRobots = initialDirectorySeo.current?.locationKey === location.key
+    ? initialDirectorySeo.current.robots : undefined;
+  const directoryRobots = location.pathname !== "/exams" || !location.search ? undefined
+    : !supportedCategoryQuery(location.search) ? "noindex, follow"
+    : matchingEdgeRobots && /^noindex\b/i.test(matchingEdgeRobots) ? matchingEdgeRobots
+    : !queryMatchesFilters || isLoading || examsError
+      ? matchingEdgeRobots || "noindex, follow"
+      : filtered.some((exam: any) => exam.listing_category === selectedCategories[0]) ? undefined : "noindex, follow";
+  const canonical = seoLandingMatches ? location.pathname
+    : location.pathname === "/exams" && location.search && !keepListingQueryCanonical
+      ? "/exams" : `/exams${searchParams.toString() ? `?${searchParams.toString()}` : ""}`;
+  useSEO({ title: heading, description: `${heading} - dates, eligibility, syllabus, application steps and previous year papers.`, canonical, robots: directoryRobots });
 
   const clearAll = () => {
     setSelectedCategories([]); setSelectedStreams([]);

@@ -18,7 +18,7 @@ import { useInfiniteData } from "@/hooks/useInfiniteData";
 import { getCourseHeading, courseSeoRoutes } from "@/lib/seoSlugs";
 import { useSEO } from "@/hooks/useSEO";
 import { parseCourseSlug } from "@/lib/seoSlugRoutes";
-import { useCanonical } from "@/hooks/useCanonical";
+import { absoluteCanonical } from "@/lib/constant";
 import { getCourseGroupSearchTerms, lastSelected, normalizeCourseGroup, readMultiParam, resolveFacetCategories, sameStringList, uniqueValues, writeMultiParam } from "@/lib/listingFilters";
 import { useSearchParams, Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -27,6 +27,17 @@ import {
 } from "@/data/indianLocations";
 
 const topSearches = ["B.Tech", "MBA", "MBBS", "B.Sc", "BBA", "MCA", "B.Com", "LLB"];
+const courseListingQueryKeys = new Set(["stream", "group", "specialization", "mode", "duration"]);
+
+function supportedStreamQuery(search: string) {
+  const entries = [...new URLSearchParams(search).entries()];
+  return entries.length === 1 && entries[0][0] === "stream" && courseStreams.includes(entries[0][1]);
+}
+
+function listingQueryHasCanonical(search: string) {
+  const entries = [...new URLSearchParams(search).entries()];
+  return entries.length > 0 && entries.every(([key, value]) => courseListingQueryKeys.has(key) && Boolean(value.trim()));
+}
 
 export default function AllCourses() {
   const [searchParams] = useSearchParams();
@@ -82,7 +93,21 @@ export default function AllCourses() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname, location.search]);
 
-  useCanonical(undefined, true);
+  const keepListingQueryCanonical = location.pathname !== "/courses" || listingQueryHasCanonical(location.search);
+  // A direct visit can carry a record-aware edge noindex. Keep that decision
+  // while the client request loads, and never upgrade a zero-result response.
+  const initialDirectorySeo = useRef<{ locationKey: string; robots: string } | null>(null);
+  if (!initialDirectorySeo.current && location.pathname === "/courses" && supportedStreamQuery(location.search) && typeof document !== "undefined") {
+    const path = `${location.pathname}${location.search}`;
+    const edgeRobots = document.querySelector<HTMLMetaElement>('meta[name="robots"]')?.content;
+    const edgeCanonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href;
+    if (`${window.location.pathname}${window.location.search}` === path
+      && document.querySelector("#dc-edge-fallback > main[data-dc-edge-prerender]")
+      && edgeCanonical === absoluteCanonical(path)
+      && edgeRobots && /^(?:noindex|index)\b/i.test(edgeRobots)) {
+      initialDirectorySeo.current = { locationKey: location.key, robots: edgeRobots };
+    }
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
@@ -164,7 +189,21 @@ export default function AllCourses() {
   }), [selectedStreams, selectedCourseGroups, selectedModes, selectedDurations]);
   const heading = selectedLevels[0] ? `${selectedLevels[0]} ${baseHeading}` : baseHeading;
 
-  useSEO({ title: heading, description: `Browse ${heading.toLowerCase()} - eligibility, duration, fees, top colleges and career options.`, canonical: seoLandingMatches ? location.pathname : `/courses${searchParams.toString() ? `?${searchParams.toString()}` : ""}` });
+  const queryMatchesFilters = selectedStreams.length === 1 && selectedStreams[0] === searchParams.get("stream")
+    && selectedCourseGroups.length === 0 && selectedSpecializations.length === 0
+    && selectedLevels.length === 0 && selectedModes.length === 0 && selectedDurations.length === 0;
+  const matchingEdgeRobots = initialDirectorySeo.current?.locationKey === location.key
+    ? initialDirectorySeo.current.robots : undefined;
+  const directoryRobots = location.pathname !== "/courses" || !location.search ? undefined
+    : !supportedStreamQuery(location.search) ? "noindex, follow"
+    : matchingEdgeRobots && /^noindex\b/i.test(matchingEdgeRobots) ? matchingEdgeRobots
+    : !queryMatchesFilters || isLoading || coursesError
+      ? matchingEdgeRobots || "noindex, follow"
+      : filtered.some((course: any) => course.category === selectedStreams[0]) ? undefined : "noindex, follow";
+  const canonical = seoLandingMatches ? location.pathname
+    : location.pathname === "/courses" && location.search && !keepListingQueryCanonical
+      ? "/courses" : `/courses${searchParams.toString() ? `?${searchParams.toString()}` : ""}`;
+  useSEO({ title: heading, description: `Browse ${heading.toLowerCase()} - eligibility, duration, fees, top colleges and career options.`, canonical, robots: directoryRobots });
 
   const clearAll = () => {
     setSelectedStreams([]); setSelectedCourseGroups([]);

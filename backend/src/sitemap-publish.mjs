@@ -3,6 +3,7 @@ import { DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, PutObject
 import { prisma } from "./db.mjs";
 import { storageConfig } from "./storage.mjs";
 import { queueIndexNowUrls } from "./indexnow.mjs";
+import { isSubstantiveExamTab } from "../../public/edge-seo.js";
 
 const PUBLISH_TARGET = "https://dekhocampus.com";
 const SITEMAP_PREFIX = "system-sitemaps";
@@ -27,14 +28,6 @@ const RECENT_ENTITY_SOURCES = [
   { table: "authors", prefix: "/author" },
 ];
 const EXAM_TABS = ["overview", "highlights", "dates", "application", "eligibility", "syllabus", "pattern", "preparation", "admit-card", "answer-key", "results", "counselling", "cutoff", "colleges", "faq"];
-// Strategy routes reuse the full exam page with generated advice. Do not submit
-// every variant as an independent page; a real paper collection can stand alone.
-function hasExamPapers(row) {
-  const direct = String(row.sample_paper_url || "").trim();
-  if (direct && direct !== "#") return true;
-  const papers = typeof row.question_papers === "string" ? (() => { try { return JSON.parse(row.question_papers); } catch { return []; } })() : row.question_papers;
-  return Array.isArray(papers) && papers.some((paper) => paper && typeof paper.label === "string" && paper.label.trim() && typeof paper.url === "string" && paper.url.trim() && paper.url.trim() !== "#");
-}
 const REBUILT_ROOTS = [
   "/colleges/", "/courses/", "/exams/", "/news/", "/careers/", "/scholarships/", "/landing/",
   "/cat-universe/", "/premium-programs/", "/jobs/", "/vacancies/", "/author/", "/legal/",
@@ -599,7 +592,7 @@ async function dynamicEntries(prismaClient, now = Date.now()) {
   const queryLoaders = [
     () => rows(prismaClient, "colleges", ["slug", "short_id", "updated_at", "image", "logo", "carousel_images", "gallery_images"]),
     () => rows(prismaClient, "courses", ["slug", "short_id", "updated_at", "image"]),
-    () => rows(prismaClient, "exams", ["slug", "short_id", "updated_at", "image", "logo", "sample_paper_url", "question_papers"]),
+    () => rows(prismaClient, "exams", ["slug", "short_id", "updated_at", "image", "logo", "sample_paper_url", "question_papers", "summary_content", "description", "page_summary", "dates_content", "important_dates", "application_start_date", "application_end_date", "exam_date", "result_date", "application_process", "eligibility", "syllabus", "exam_pattern", "preparation_tips", "center_content", "question_paper", "result_content", "counselling_content", "cutoff_content"]),
     () => rows(prismaClient, "articles", ["slug", "title", "language_code", "created_at", "updated_at", "tags", "featured_image", "content"], true, " AND LOWER(TRIM(`status`)) = 'published' AND `site_scope` = 'dekhocampus'"),
     () => rows(prismaClient, "career_profiles", ["slug", "updated_at", "image"]),
     () => rows(prismaClient, "scholarships", ["slug", "updated_at", "image"]),
@@ -647,8 +640,8 @@ async function dynamicEntries(prismaClient, now = Date.now()) {
     ...colleges.flatMap((row) => canonicalEntity("/colleges", row, "0.88", ["image", "logo", "carousel_images", "gallery_images"])),
     ...courses.flatMap((row) => canonicalEntity("/courses", row, "0.85", ["image"])),
     ...exams.flatMap((row) => [
-      ...canonicalEntity("/exams", row, "0.85", ["image", "logo"], EXAM_TABS),
-      ...(hasExamPapers(row) ? [{
+      ...canonicalEntity("/exams", row, "0.85", ["image", "logo"], EXAM_TABS.filter((tab) => isSubstantiveExamTab(row, tab))),
+      ...(isSubstantiveExamTab(row, "sample-paper") ? [{
         path: `${canonicalEntity("/exams", row, "0.85")[0].path}/sample-paper`,
         lastmod: dateOnly(row.updated_at),
         changefreq: "weekly",
