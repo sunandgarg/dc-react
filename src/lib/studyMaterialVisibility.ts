@@ -4,8 +4,9 @@ export function isGeneratedStudyPlaceholderSlug(value?: string) {
   return /^seed-(?:prog|univ|subj)-[a-z0-9-]+$/.test(value || "");
 }
 
-type SchoolChapter = { slug?: string | null; name?: string | null };
+type SchoolChapter = { id?: string | null; slug?: string | null; name?: string | null; description?: string | null };
 type SchoolResource = {
+  chapter_id?: string | null;
   title?: string | null;
   file_url?: string | null;
   description?: string | null;
@@ -57,4 +58,13 @@ export function hasMeaningfulSchoolResource(resource: SchoolResource) {
     || hasSubstantiveStudyDescription(resource.description)
     || hasSubstantiveStudyDescription(resource.content_html)
   );
+}
+
+// A chapter needs its own explanation or a usable resource assigned to that
+// chapter. Subject-wide resources cannot substantiate every listed chapter.
+export function isMeaningfulSchoolChapter(chapter: SchoolChapter, resources: SchoolResource[], subjectSlug?: string) {
+  if (isGeneratedSchoolChapter(chapter, subjectSlug)) return false;
+  if (hasSubstantiveStudyDescription(chapter.description)) return true;
+  return Boolean(chapter.id && resources.some((resource) => resource.chapter_id === chapter.id
+    && hasMeaningfulSchoolResource(resource)));
 }

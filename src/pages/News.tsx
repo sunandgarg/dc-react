@@ -7,7 +7,7 @@ import { Footer } from "@/components/Footer";
 import { SEO } from "@/components/SEO";
 import { LeadCaptureForm } from "@/components/LeadCaptureForm";
 import { AlsoCheckSection } from "@/components/AlsoCheckSection";
-import { Link, useSearchParams, useParams, useNavigate } from "react-router-dom";
+import { Link, useSearchParams, useParams, useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { backendClient } from "@/integrations/backend/client";
 import { DynamicAdBanner } from "@/components/DynamicAdBanner";
@@ -21,6 +21,7 @@ import { ARTICLE_LANGUAGES, VERNACULAR_CATEGORY, articleNewsLanguage, articleNew
 import { useArticleCategories } from "@/hooks/useArticleCategories";
 import { initialNewsListingData } from "@/lib/initialPageData";
 import { newsTagFilter, newsTagLabel, newsTagSlug } from "../../public/news-tag-slugs.js";
+import { absoluteCanonical } from "@/lib/constant";
 
 const categoryIcons = {
   admission: GraduationCap, trending: TrendingUp, "college-reviews": Building2,
@@ -195,6 +196,7 @@ export default function News() {
     })),
   ];
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
   const { tag: tagFromPath } = useParams<{ tag?: string }>();
   const navigate = useNavigate();
   const queryTagRaw = searchParams.get("tag") || "";
@@ -211,6 +213,18 @@ export default function News() {
 
   const tagParam = newsTagSlug(tagFromPath || queryTag) || "";
   const tagLabel = newsTagLabel(tagParam);
+  const initialTagSeo = useRef<{ locationKey: string; tag: string; robots: string } | null>(null);
+  if (!initialTagSeo.current && tagParam && !searchParams.toString() && typeof document !== "undefined") {
+    const tagPath = `/news/tag/${tagParam}`;
+    const edgeCanonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href;
+    const edgeRobots = document.querySelector<HTMLMetaElement>('meta[name="robots"]')?.content;
+    if (window.location.pathname === tagPath
+      && document.querySelector("#dc-edge-fallback > main[data-dc-edge-prerender]")
+      && edgeCanonical === absoluteCanonical(tagPath)
+      && edgeRobots && /^(?:noindex|index)\b/i.test(edgeRobots)) {
+      initialTagSeo.current = { locationKey: location.key, tag: tagParam, robots: edgeRobots };
+    }
+  }
   const [activeCategory, setActiveCategory] = useState(() => searchParams.get("category") || "");
   const vernacular = activeCategory === VERNACULAR_CATEGORY;
   const selectedLanguage = articleNewsLanguage(activeCategory, searchParams.get("language") || "");
@@ -295,7 +309,7 @@ export default function News() {
   const hasFilters = !!(tagParam || activeCategory || debouncedSearch);
 
   // Latest list uses an exact count so numbered pages remain stable and linkable.
-  const { data: latestData, isLoading, isFetching, fetchNextPage, hasNextPage, isFetchNextPageError } = useInfiniteQuery({
+  const { data: latestData, isLoading, isError, isFetching, fetchNextPage, hasNextPage, isFetchNextPageError } = useInfiniteQuery({
     queryKey: ["news-latest", { tagParam, activeCategory, selectedLanguage, debouncedSearch, page, excl: hasFilters ? [] : pinnedIds }],
     initialData: !hasFilters && page === 1 && initialNews ? { pages: [{ page: 1, rows: initialNews.latest, total: initialNews.total }], pageParams: [1] } : undefined,
     initialDataUpdatedAt: 0,
@@ -318,7 +332,11 @@ export default function News() {
       // Stored tags are free text while public tag URLs are slugs. Match a
       // small set of exact originals in the database before pagination.
       if (tagParam) q = q.or(newsTagFilter(tagFromPath || queryTagRaw)!);
-      q = selectedLanguage ? q.eq("language_code", selectedLanguage) : q.neq("language_code", "en");
+      // Legacy English rows can have a null language code. Match the sitemap
+      // and edge tag archive without including those rows in vernacular views.
+      q = tagParam && selectedLanguage === "en"
+        ? q.or("(language_code.eq.en,language_code.is.null)")
+        : selectedLanguage ? q.eq("language_code", selectedLanguage) : q.neq("language_code", "en");
       if (activeCategory && !vernacular) q = q.eq("category", activeCategory);
       if (debouncedSearch) q = q.or(`title.ilike.%${debouncedSearch}%,description.ilike.%${debouncedSearch}%`);
       // Exclude pinned IDs from the "latest" stream only on the unfiltered home view,
@@ -423,8 +441,17 @@ export default function News() {
     : tagParam
     ? `${tagLabel} News & Updates | DekhoCampus`
     : "Education News - Admissions, Exams & Career Updates | DekhoCampus";
+  // A tag with one article repeats that article's answer. Query variants and
+  // later archive pages also consolidate on the clean first-page URL.
+  const matchingEdgeRobots = initialTagSeo.current?.locationKey === location.key
+    && initialTagSeo.current.tag === tagParam ? initialTagSeo.current.robots : undefined;
+  const tagRobots = !tagParam ? undefined : searchParams.toString() ? "noindex, follow"
+    : matchingEdgeRobots && /^noindex\b/i.test(matchingEdgeRobots) ? matchingEdgeRobots
+    : latestData && !isError
+      ? new Set(latest.map((article) => article.slug).filter(Boolean)).size >= 2 ? undefined : "noindex, follow"
+      : matchingEdgeRobots || "noindex, follow";
   const canonicalPath = tagParam
-    ? `/news/tag/${tagParam}${page > 1 ? `?page=${page}` : ""}`
+    ? `/news/tag/${tagParam}`
     : newsPageHref(page);
 
   const showSkeleton = isLoading && latest.length === 0;
@@ -436,6 +463,7 @@ export default function News() {
         title={page > 1 ? `${pageTitle} - Page ${page}` : pageTitle}
         description={vernacular ? "Read education, admission and exam updates in Hindi, Tamil, Telugu, Kannada, Malayalam, Gujarati, Marathi, Bengali and Punjabi." : tagParam ? `Latest DekhoCampus articles about ${tagLabel}.` : "Daily updates on admissions, entrance exams, results, scholarships and career opportunities."}
         canonical={canonicalPath}
+        robots={tagRobots}
       />
       {/* Preload the LCP image so the hero paints fast */}
       {featured?.featured_image && (
