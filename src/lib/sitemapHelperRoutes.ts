@@ -12,6 +12,7 @@ export const NON_INDEXABLE_HELPER_ROOTS = [
 export const NON_INDEXABLE_HELPER_DETAIL_ROOTS = [
   "/lock-target",
   ...NON_INDEXABLE_HELPER_ROOTS,
+  "/resources",
   "/eligibility-checker",
   "/college-predictor",
 ] as const;

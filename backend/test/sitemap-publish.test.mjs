@@ -10,12 +10,13 @@ test("daily sitemap refresh runs at 02:30 IST", () => {
 
 test("live sitemap drops nonindexable helper presets from an older seed", async () => {
   const repository = memoryRepository();
-  const kept = ["/lock-target", "/eligibility-checker", "/college-predictor", "/tools/compare-colleges"];
+  const kept = ["/lock-target", "/eligibility-checker", "/college-predictor", "/resources", "/tools/compare-colleges"];
   const excluded = [
     "/tools/lock-target", "/achieve-target", "/roadmap", "/dream-college-roadmap",
     "/lock-target/iit-bombay-cse", "/achieve-target/iit-bombay-cse",
     "/roadmap/iit-bombay-cse", "/dream-college-roadmap/iit-bombay-cse",
     "/eligibility-checker/obc-jee-above-90", "/college-predictor/jee-main-rank-under-1000",
+    "/resources/cbse-class-12-physics-pyq",
   ];
   repository.objects.set("system-sitemaps/public/sitemap.xml", {
     body: `<?xml version="1.0"?><urlset>${[...kept, ...excluded].map((path) => `<url><loc>https://dekhocampus.com${path}</loc></url>`).join("")}</urlset>`,

@@ -218,7 +218,7 @@ function isNonIndexableHelperSitemapPath(rawPath) {
   const path = String(rawPath || "").split(/[?#]/, 1)[0].replace(/\/+$/, "") || "/";
   if (path === "/tools/lock-target") return true;
   if (["/achieve-target", "/roadmap", "/dream-college-roadmap"].includes(path)) return true;
-  return ["/lock-target", "/achieve-target", "/roadmap", "/dream-college-roadmap", "/eligibility-checker", "/college-predictor"]
+  return ["/lock-target", "/achieve-target", "/roadmap", "/dream-college-roadmap", "/resources", "/eligibility-checker", "/college-predictor"]
     .some((root) => path.startsWith(`${root}/`));
 }
 

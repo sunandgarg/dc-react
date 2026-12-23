@@ -23,10 +23,10 @@ describe("helper sitemap quality gate", () => {
   });
 
   it("retains only preferred helper landing pages", () => {
-    for (const path of ["/lock-target", "/eligibility-checker", "/college-predictor", "/tools/compare-colleges"]) {
+    for (const path of ["/lock-target", "/eligibility-checker", "/college-predictor", "/resources", "/tools/compare-colleges"]) {
       expect(isNonIndexableHelperSitemapPath(path)).toBe(false);
     }
-    for (const path of ["/achieve-target", "/roadmap", "/dream-college-roadmap", "/lock-target/student-created-goal"]) {
+    for (const path of ["/achieve-target", "/roadmap", "/dream-college-roadmap", "/lock-target/student-created-goal", "/resources/cbse-class-12-physics-pyq"]) {
       expect(isNonIndexableHelperSitemapPath(path)).toBe(true);
     }
   });
