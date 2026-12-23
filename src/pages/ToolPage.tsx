@@ -42,7 +42,12 @@ export default function ToolPage() {
   const navigate = useNavigate();
   const tool = slug ? toolRegistry[slug] : null;
   const isPsychometric = slug === "psychometric-test";
-  useSEO({ title: tool ? tool.title : "Tool Not Found", description: tool?.description });
+  useSEO({
+    title: tool ? tool.title : "Tool Not Found",
+    description: tool?.description,
+    canonical: tool ? `/tools/${slug}` : "/tools",
+    robots: tool ? undefined : "noindex, follow",
+  });
 
   if (!tool) {
     return (
