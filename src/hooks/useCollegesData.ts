@@ -266,55 +266,39 @@ export function useAdminCollegeStats() {
   });
 }
 
-/**
- * Sensible defaults so a freshly-created college (just slug + name) still
- * renders a complete-looking detail page. Admin-entered values always win.
- */
-function applyCollegeFallbacks(c: DbCollege | null): DbCollege | null {
+/** Keep optional record fields safe for the detail UI without inventing facts. */
+export function normalizeCollegeForDetail(c: DbCollege | null): DbCollege | null {
   if (!c) return c;
-  const shortName = c.short_name || c.name;
   return {
     ...c,
-    short_name: shortName,
-    location: c.location || [c.city, c.state].filter(Boolean).join(", ") || "India",
-    city: c.city || "-",
-    state: c.state || "India",
-    type: c.type || "Private",
-    category: c.category || "General",
-    rating: c.rating ?? 4.2,
+    short_name: c.short_name || c.name,
+    location: c.location || [c.city, c.state].filter(Boolean).join(", "),
+    city: c.city || "",
+    state: c.state || "",
+    type: c.type || "",
+    category: c.category || "",
+    rating: c.rating ?? 0,
     reviews: c.reviews ?? 0,
     courses_count: c.courses_count ?? 0,
-    fees: c.fees || "₹50,000 - ₹2,50,000 / year (approx.)",
+    fees: c.fees || "",
     placement: c.placement || "",
-    ranking: c.ranking || "Emerging",
+    ranking: c.ranking || "",
     image: c.image || "/placeholder.svg",
-    tags: c.tags?.length ? c.tags : [],
-    established: c.established || 2000,
-    description:
-      c.description ||
-      `<p>Explore courses, fees, placements and admission information for ${shortName}. Confirm current application dates and eligibility with the college before applying.</p>`,
-    highlights: c.highlights?.length
-      ? c.highlights
-      : [
-          `Recognised ${c.type || "Private"} institution`,
-          `Multiple UG & PG programs`,
-          `Modern campus & infrastructure`,
-          `Active placement cell`,
-          `Scholarships available for eligible students`,
-        ],
-    facilities: c.facilities?.length ? c.facilities : ["Library", "Hostel", "Wi-Fi Campus", "Cafeteria", "Sports Complex", "Labs"],
-    approvals: c.approvals?.length ? c.approvals : [],
+    tags: c.tags ?? [],
+    established: c.established || 0,
+    description: c.description || "",
+    highlights: c.highlights ?? [],
+    facilities: c.facilities ?? [],
+    approvals: c.approvals ?? [],
     naac_grade: c.naac_grade || "",
-    top_recruiters: c.top_recruiters?.length
-      ? c.top_recruiters
-      : ["TCS", "Infosys", "Wipro", "Accenture", "Cognizant", "HCL"],
+    top_recruiters: c.top_recruiters ?? [],
   };
 }
 
 export function useDbCollege(slugOrSlugId: string | undefined) {
   return useQuery({
     queryKey: ["db-college", slugOrSlugId],
-    initialData: () => applyCollegeFallbacks(initialPageData<DbCollege>("colleges", slugOrSlugId) ?? null) ?? undefined,
+    initialData: () => normalizeCollegeForDetail(initialPageData<DbCollege>("colleges", slugOrSlugId) ?? null) ?? undefined,
     queryFn: async () => {
       if (!slugOrSlugId) return null;
       // Parse trailing -<id>
@@ -325,7 +309,7 @@ export function useDbCollege(slugOrSlugId: string | undefined) {
       // Try id first (canonical), then slug fallback.
       if (id) {
         const { data } = await backendClient.from("colleges").select("*").eq("short_id", id).maybeSingle();
-        if (data) return applyCollegeFallbacks(data as DbCollege);
+        if (data) return normalizeCollegeForDetail(data as DbCollege);
       }
       const { data, error } = await backendClient
         .from("colleges")
@@ -333,7 +317,7 @@ export function useDbCollege(slugOrSlugId: string | undefined) {
         .eq("slug", slug)
         .maybeSingle();
       if (error) throw error;
-      return applyCollegeFallbacks(data as DbCollege | null);
+      return normalizeCollegeForDetail(data as DbCollege | null);
     },
     enabled: !!slugOrSlugId,
     staleTime: 5 * 60 * 1000,

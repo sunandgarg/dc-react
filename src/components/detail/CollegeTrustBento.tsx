@@ -21,11 +21,13 @@ function displayInstitutionType(college: any): string {
 export function CollegeTrustBento({ college }: Props) {
   const carouselRef = useRef<HTMLDivElement>(null);
   const [activeCard, setActiveCard] = useState(0);
+  const rating = Number(college.rating);
+  const hasRating = Number.isFinite(rating) && rating > 0 && rating <= 5;
   const items = [
     {
       icon: Star,
       label: "DekhoCampus Rating",
-      value: `${displayRating(college.rating)}/5`,
+      value: hasRating ? `${displayRating(rating)}/5` : "Not published",
       iconClassName: "text-amber-500",
     },
     {

@@ -346,7 +346,11 @@ export default function CollegeDetail() {
                     ? "max-h-[11.5rem] overflow-hidden [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:7]"
                     : undefined}
                 >
-                  <RichText html={college.description} />
+                  {college.description ? (
+                    <RichText html={college.description} />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">An overview is not available for this college. See the recorded details below.</p>
+                  )}
                 </div>
                 {!aboutExpanded && aboutCanExpand && (
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-card via-card/90 to-transparent" aria-hidden="true" />
@@ -360,7 +364,7 @@ export default function CollegeDetail() {
                   aria-controls="college-about-extra"
                   className="group inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/[0.06] px-4 py-2 text-sm font-semibold text-primary transition-colors hover:border-primary/45 hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                 >
-                  <span>{aboutExpanded ? "Show less" : "Show more"}</span>
+                  <span>{aboutExpanded ? "Show less" : college.description ? "Show more" : "College details"}</span>
                   <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${aboutExpanded ? "rotate-180" : "group-hover:translate-y-0.5"}`} aria-hidden="true" />
                 </button>
               </div>
@@ -368,7 +372,7 @@ export default function CollegeDetail() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   {[
                     { label: "Type", value: college.type },
-                    { label: "Established", value: String(college.established) },
+                    { label: "Established", value: college.established ? String(college.established) : "" },
                     { label: "NAAC Grade", value: college.naac_grade },
                     { label: "Fees", value: college.fees },
                     { label: "Avg. Package", value: college.placement },
@@ -668,22 +672,27 @@ export default function CollegeDetail() {
               id="placements"
               title={<>Placements {currentYear()}</>}
             >
-              <div className="grid grid-cols-3 gap-3 mb-5">
-                <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-center">
-                  <p className="text-lg md:text-xl font-extrabold text-primary">{college.placement}</p>
-                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold mt-0.5">Avg Package</p>
+              {(college.placement || college.top_recruiters?.length > 0) && (
+                <div className="grid grid-cols-2 gap-3 mb-5">
+                  {college.placement && (
+                    <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-center">
+                      <p className="text-lg md:text-xl font-extrabold text-primary">{college.placement}</p>
+                      <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold mt-0.5">Avg Package</p>
+                    </div>
+                  )}
+                  {college.top_recruiters?.length > 0 && (
+                    <div className="rounded-xl border border-border bg-muted/40 p-3 text-center">
+                      <p className="text-lg md:text-xl font-extrabold text-foreground">{college.top_recruiters.length}</p>
+                      <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold mt-0.5">Recruiters Listed</p>
+                    </div>
+                  )}
                 </div>
-                <div className="rounded-xl border border-border bg-muted/40 p-3 text-center">
-                  <p className="text-lg md:text-xl font-extrabold text-foreground">95%+</p>
-                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold mt-0.5">Placed</p>
-                </div>
-                <div className="rounded-xl border border-border bg-muted/40 p-3 text-center">
-                  <p className="text-lg md:text-xl font-extrabold text-foreground">{college.top_recruiters.length > 0 ? `${college.top_recruiters.length}+` : "200+"}</p>
-                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold mt-0.5">Recruiters</p>
-                </div>
-              </div>
+              )}
               {college.placement_content && (
                 <div className="mb-4"><RichText html={college.placement_content} imageAltFallback={`${college.name} placements`} /></div>
+              )}
+              {!college.placement && !college.placement_content && !college.top_recruiters?.length && (
+                <p className="text-sm text-muted-foreground">Placement figures are not available on this page. Check the college's official placement information for current outcomes.</p>
               )}
               {college.top_recruiters?.length > 0 && (
                 <>
@@ -715,17 +724,22 @@ export default function CollegeDetail() {
               id="rankings"
               title={<>Rankings</>}
             >
-              <div className="flex items-center gap-4 rounded-xl border border-primary/20 bg-primary/5 p-4">
-                <div className="w-14 h-14 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center shrink-0">
-                  <Award className="w-7 h-7" />
+              {college.ranking && (
+                <div className="flex items-center gap-4 rounded-xl border border-primary/20 bg-primary/5 p-4">
+                  <div className="w-14 h-14 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+                    <Award className="w-7 h-7" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-extrabold text-foreground leading-tight">{college.ranking}</p>
+                    <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">Overall Ranking</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-2xl font-extrabold text-foreground leading-tight">{college.ranking}</p>
-                  <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">Overall Ranking</p>
-                </div>
-              </div>
+              )}
               {college.rankings_content && (
                 <div className="mt-4"><RichText html={college.rankings_content} /></div>
+              )}
+              {!college.ranking && !college.rankings_content && (
+                <p className="text-sm text-muted-foreground">Ranking information is not available on this page.</p>
               )}
             </RichSection>
 
@@ -819,8 +833,8 @@ export default function CollegeDetail() {
                         <p className="text-sm font-semibold text-foreground truncate">{c.name}</p>
                         <p className="text-xs text-muted-foreground">{c.location}</p>
                         <div className="flex items-center gap-2 mt-1">
-                          <Badge variant="outline" className="text-[10px]">{c.ranking}</Badge>
-                          <span className="text-xs text-success font-medium">{c.placement}</span>
+                          {c.ranking && <Badge variant="outline" className="text-[10px]">{c.ranking}</Badge>}
+                          {c.placement && <span className="text-xs text-success font-medium">{c.placement}</span>}
                         </div>
                       </div>
                     </div>
