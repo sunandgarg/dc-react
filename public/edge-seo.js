@@ -52,6 +52,15 @@ const STATIC_METADATA = new Map([
     title: "B.Des After Class 12: Free Design Stream Guide and UCEED Papers",
     description: "Explore five design streams, try a project in each, and get a free DekhoCampus guide with links to official UCEED previous papers.",
   }],
+  ["/ad/aviation-after-12", {
+    title: "Aviation Careers After Class 12 | Explore Courses | DekhoCampus",
+    description: "Compare cabin crew, airport ground services and travel career paths after Class 12. Explore aviation courses and ask DekhoCampus for guidance.",
+    image: `${SITE_URL}/assets/aviation-careers-after-12.webp`,
+    imageAlt: "DekhoCampus aviation careers creative showing a cabin crew member welcoming a student aboard an aircraft",
+    imageWidth: 1200,
+    imageHeight: 1200,
+    imageType: "image/webp",
+  }],
   ["/ad/jee-main-2027-hi", {
     title: "JEE Main 2027 आवेदन: तारीखें और आधिकारिक फॉर्म",
     description: "JEE Main 2027 Session 1 का आवेदन केवल NTA पोर्टल पर करें। अंतिम तारीख, फीस, पुष्टि पृष्ठ और सुधार के नियम समझें।",
@@ -201,7 +210,7 @@ export function edgeSeoFor(input) {
   const pathname = cleanPath(url.pathname);
   const landingPath = pathname === "/ad/jee-main-2027-application" ? "/ad/jee-main-2027" : pathname;
   const examAdPath = /^\/ad\/(?:jee-main|jee-advanced|srmjeee|clat|cuet|viteee)-2027$/.test(landingPath);
-  const privatePath = examAdPath || landingPath === "/ad/jee-main-2027-hi" || landingPath === "/ad/design" || PRIVATE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  const privatePath = examAdPath || landingPath === "/ad/jee-main-2027-hi" || landingPath === "/ad/design" || landingPath === "/ad/aviation-after-12" || PRIVATE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   const publicPath = isPublicPath(pathname);
   const seedStudyPath = /^\/(?:college-study-material|study-material)\//.test(pathname)
     && pathname.split("/").some((segment) => /^seed-(?:prog|univ|subj)-/.test(segment));

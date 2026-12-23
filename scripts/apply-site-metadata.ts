@@ -154,11 +154,37 @@ mkdirSync(distDir, { recursive: true });
 updateIndexHtml();
 // Real HTML files keep these routes available when Pages Functions fail open.
 const shell = readFileSync(indexPath, "utf8");
-for (const route of ["/ad/jee-main-2027", "/ad/jee-main-2027-application", "/ad/design", "/about-us", "/questions", "/pyq-pdfs/past-years/year-wise/jee/jee-main"]) {
+const aviationPrerenderHtml = `<main data-dc-edge-prerender style="max-width:1000px;margin:32px auto;padding:0 20px;line-height:1.6;color:#172033">
+  <nav aria-label="Breadcrumb"><a href="/">Home</a> / Aviation careers after Class 12</nav>
+  <h1>Aviation careers after Class 12</h1>
+  <p>Interested in life around airports? Compare cabin crew, ground services and travel roles, then choose a course that fits the work you actually want to do.</p>
+  <img src="/assets/aviation-careers-after-12.webp" alt="DekhoCampus aviation careers creative showing a cabin crew member welcoming a student aboard an aircraft" width="1200" height="1200" style="display:block;max-width:100%;height:auto" loading="eager">
+  <section aria-labelledby="aviation-paths"><h2 id="aviation-paths">Which aviation path interests you?</h2>
+    <h3>Cabin crew</h3><p>Explore passenger service and in-flight safety roles. Check each employer's eligibility and training requirements before applying.</p>
+    <h3>Airport ground services</h3><p>Consider check-in, passenger assistance and airport operations if you prefer working at the terminal.</p>
+    <h3>Hospitality and travel</h3><p>Look at guest experience, travel support and customer-facing roles that use similar service skills.</p>
+    <p>Course names and job titles can sound similar. Compare what the training covers, who provides it, the total fee and the role it prepares you for.</p>
+  </section>
+  <section aria-labelledby="aviation-next-step"><h2 id="aviation-next-step">Choose a course with a clear destination</h2>
+    <ol><li>Pick the role: in-flight service, terminal operations or travel support.</li><li>Check practical training, eligibility, fees and placement support in writing.</li><li>Shortlist institutes and confirm the current admission process directly with each one.</li></ol>
+    <p><a href="/courses?stream=Aviation">Browse aviation courses</a></p>
+  </section>
+  <section id="aviation-guidance-form"><h2>Get aviation course guidance</h2><p>DekhoCampus can help you compare course options. An enquiry here is not an airline job application or a college admission form.</p></section>
+  <section aria-labelledby="aviation-faqs"><h2 id="aviation-faqs">Questions students ask</h2>
+    <h3>Can I explore aviation careers after Class 12?</h3><p>Yes. Start by comparing the entry requirements of the course and role you want. Requirements vary by institute and employer.</p>
+    <h3>Do I need to choose cabin crew now?</h3><p>No. You can compare cabin crew, airport services and travel or hospitality routes before choosing training.</p>
+    <h3>Does this page apply for an airline job?</h3><p>No. Apply for jobs or admissions through the relevant employer or institute.</p>
+  </section>
+</main>`;
+for (const route of ["/ad/jee-main-2027", "/ad/jee-main-2027-application", "/ad/design", "/ad/aviation-after-12", "/about-us", "/questions", "/pyq-pdfs/past-years/year-wise/jee/jee-main"]) {
   const output = resolve(distDir, `.${route}.html`);
   mkdirSync(resolve(output, ".."), { recursive: true });
-  const html = applyEdgeSeo(shell, edgeSeoFor(new URL(route, SITE_URL)));
+  const metadata = edgeSeoFor(new URL(route, SITE_URL));
+  const html = applyEdgeSeo(shell, route === "/ad/aviation-after-12" ? { ...metadata, prerenderHtml: aviationPrerenderHtml } : metadata);
   if (!html.includes('type="module"') || !html.includes('rel="canonical"')) throw new Error(`Missing application shell for ${route}`);
+  if (route === "/ad/aviation-after-12" && (!html.includes("<h1>Aviation careers after Class 12</h1>") || !html.includes('name="robots" content="noindex, follow, noarchive"'))) {
+    throw new Error("Missing crawlable aviation content or noindex directive");
+  }
   writeFileSync(output, html);
 }
 writeRobots();
