@@ -567,12 +567,51 @@ describe("Curated listing discovery", () => {
     expect(query.get("limit")).toBe("18");
   });
 
-  it("leaves filtered directory URLs unchanged until a record-aware renderer exists", async () => {
-    const api = vi.spyOn(globalThis, "fetch");
-    const response = await serve("/colleges?stream=Medical&state=Telangana");
+  it("renders matching state and city college records in the initial HTML", async () => {
+    const api = vi.spyOn(globalThis, "fetch").mockResolvedValue(rowsResponse([
+      { name: "Gurgaon & Delhi College", slug: "gurgaon-delhi-college", short_id: 12345, city: "Gurgaon", state: "Delhi NCR" },
+    ]));
+    const response = await serve("/colleges?state=Delhi+NCR&city=Gurgaon");
     const html = await response.text();
     expect(response.status).toBe(200);
-    expect(html).toContain('rel="canonical" href="https://dekhocampus.com/colleges?stream=Medical&amp;state=Telangana"');
+    expect(html).toContain('rel="canonical" href="https://dekhocampus.com/colleges?state=Delhi+NCR&amp;city=Gurgaon"');
+    expect(html).toContain('content="index, follow');
+    expect(html).toContain('<h1>Colleges in Gurgaon, Delhi NCR</h1>');
+    expect(html).toContain('href="/colleges/gurgaon-delhi-college-12345"');
+    expect(html).toContain('Gurgaon &amp; Delhi College');
+    expect(html).not.toContain("Discover Your Ideal Path");
+    expect((html.match(/<h1\b/g) || []).length).toBe(1);
+    expect(api).toHaveBeenCalledOnce();
+    const query = new URL(String(api.mock.calls[0][0])).searchParams;
+    expect(query.get("state")).toBe("eq.Delhi NCR");
+    expect(query.get("city")).toBe("eq.Gurgaon");
+    expect(query.get("is_active")).toBe("eq.true");
+  });
+
+  it("keeps empty state and city combinations visible but out of the index", async () => {
+    const api = vi.spyOn(globalThis, "fetch").mockResolvedValue(rowsResponse([]));
+    const response = await serve("/colleges?state=Delhi+NCR&city=Gurgaon");
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain('content="noindex, follow, noarchive"');
+    expect(html).toContain('<h1>Colleges in Gurgaon, Delhi NCR</h1>');
+    expect(html).toContain("No matching active entries are currently available.");
+    expect(html).not.toContain("Discover Your Ideal Path");
+    expect(api).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    "/colleges?stream=Medical&state=Telangana",
+    "/colleges?state=Delhi+NCR&state=Telangana",
+    "/colleges?state=%20Delhi+NCR%20",
+  ])("noindexes unsupported filters without claiming they have matching records: %s", async (route) => {
+    const api = vi.spyOn(globalThis, "fetch");
+    const response = await serve(route);
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain('content="noindex, follow, noarchive"');
+    expect(html).toContain('<h1>Filter colleges</h1>');
+    expect(html).not.toContain("Discover Your Ideal Path");
     expect(api).not.toHaveBeenCalled();
   });
 
