@@ -433,8 +433,12 @@ async function curatedListingMetadata(url, metadata, entityType, filters, headin
   const rows = await fetchPublicRows(entityType, query);
   const escape = (value) => String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const heading = headingOverride || metadata.title.split(" | ")[0];
+  const collegePlace = entityType === "colleges" && url.search
+    ? [url.searchParams.get("city"), url.searchParams.get("state")].filter(Boolean).join(", ") : "";
   const description = entityType === "colleges"
-    ? "Explore colleges and compare their courses, fees and admission information. Open a college to check its available details."
+    ? collegePlace
+      ? `Explore active colleges in ${collegePlace}. Open a college to check its courses, fees and admission details.`
+      : "Explore colleges and compare their courses, fees and admission information. Open a college to check its available details."
     : entityType === "courses"
       ? "Explore courses and compare eligibility, duration, fees and career information. Open a course to check its available details."
       : "Explore entrance exams and compare eligibility, applications and preparation resources. Open an exam to check its available details.";
@@ -447,8 +451,37 @@ async function curatedListingMetadata(url, metadata, entityType, filters, headin
     ...metadata,
     title: metadata.title,
     description,
-    prerenderHtml: `<main data-dc-edge-prerender><h1>${escape(heading)}</h1><p>${description}</p>${items ? `<ul>${items}</ul>` : "<p>No matching active entries are currently available.</p>"}<p><a href="/${entityType}">Explore all ${entityType}</a></p></main>`,
+    // An empty filtered result is a useful search state, not an indexable landing page.
+    indexable: url.search && !rows.length ? false : metadata.indexable,
+    prerenderHtml: `<main data-dc-edge-prerender><h1>${escape(heading)}</h1><p>${escape(description)}</p>${items ? `<ul>${items}</ul>` : "<p>No matching active entries are currently available.</p>"}<p><a href="/${entityType}">Explore all ${entityType}</a></p></main>`,
   };
+}
+
+function unsupportedCollegeFilterMetadata(metadata) {
+  return {
+    ...metadata,
+    indexable: false,
+    description: "Use the college directory to choose filters and compare available institutions.",
+    prerenderHtml: '<main data-dc-edge-prerender><h1>Filter colleges</h1><p>Choose a location or browse the college directory to see available institutions.</p><p><a href="/colleges">Explore all colleges</a></p></main>',
+  };
+}
+
+async function filteredCollegeMetadata(url, metadata) {
+  const entries = [...url.searchParams.entries()];
+  const validPlace = (value) => /^[A-Za-z][A-Za-z .&'-]{0,79}$/.test(value) && value === value.trim();
+  const supported = entries.length > 0
+    && new Set(entries.map(([key]) => key)).size === entries.length
+    && entries.every(([key, value]) => (key === "state" || key === "city") && validPlace(value));
+  if (!supported || !metadata.indexable) return unsupportedCollegeFilterMetadata(metadata);
+
+  const state = url.searchParams.get("state");
+  const city = url.searchParams.get("city");
+  const filters = {
+    ...(state ? { state: `eq.${state}` } : {}),
+    ...(city ? { city: `eq.${city}` } : {}),
+  };
+  const place = [city, state].filter(Boolean).join(", ");
+  return curatedListingMetadata(url, metadata, "colleges", filters, `Colleges in ${place}`);
 }
 
 async function tagArchiveMetadata(url, metadata, rawTag) {
@@ -728,7 +761,9 @@ async function serveAsset(request, env) {
     // Only the unfiltered directory roots have a stable, independently useful
     // listing here. Query filters need their own record-aware renderer before
     // their first HTML can claim to represent that combination.
-    if (!url.search && metadata.indexable && ["/colleges", "/courses", "/exams"].includes(cleanHelperPath)) {
+    if (url.search && cleanHelperPath === "/colleges") {
+      metadata = await filteredCollegeMetadata(url, metadata);
+    } else if (!url.search && metadata.indexable && ["/colleges", "/courses", "/exams"].includes(cleanHelperPath)) {
       const rootHeadings = {
         "/colleges": "Top Colleges in India",
         "/courses": "Top Courses in India",

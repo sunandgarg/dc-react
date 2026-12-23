@@ -19,6 +19,7 @@ import { getCollegeHeading, collegeSeoRoutes } from "@/lib/seoSlugs";
 import { useSEO } from "@/hooks/useSEO";
 import { parseCollegeSlug } from "@/lib/seoSlugRoutes";
 import { useCanonical } from "@/hooks/useCanonical";
+import { absoluteCanonical } from "@/lib/constant";
 import {
   getCourseGroupSearchTerms,
   lastSelected,
@@ -39,6 +40,20 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 
 const collegeApprovals = ["AICTE", "UGC", "NAAC", "MCI", "BCI", "AACSB"] as const;
 const collegeNaacGrades = ["A++", "A+", "A", "B++", "B+"] as const;
+const collegeListingQueryKeys = new Set(["stream", "group", "type", "approval", "naac", "fee", "exam", "state", "city"]);
+const locationQueryValue = /^[A-Za-z][A-Za-z .&'-]{0,79}$/;
+
+function supportedLocationQuery(search: string) {
+  const entries = [...new URLSearchParams(search).entries()];
+  return entries.length >= 1 && entries.length <= 2
+    && new Set(entries.map(([key]) => key)).size === entries.length
+    && entries.every(([key, value]) => (key === "state" || key === "city") && value === value.trim() && locationQueryValue.test(value));
+}
+
+function listingQueryHasCanonical(search: string) {
+  const entries = [...new URLSearchParams(search).entries()];
+  return entries.length > 0 && entries.every(([key, value]) => collegeListingQueryKeys.has(key) && Boolean(value.trim()));
+}
 
 function feeBoundsInLakhs(value: unknown) {
   const text = String(value ?? "");
@@ -141,7 +156,22 @@ export default function AllColleges() {
   }, [location.pathname, location.search]);
   const { data: locations } = useStatesAndCities();
 
-  useCanonical(undefined, true);
+  const keepListingQueryCanonical = location.pathname !== "/colleges" || listingQueryHasCanonical(location.search);
+  useCanonical(undefined, keepListingQueryCanonical);
+  // Direct visits already have a record-aware edge directive. Keep it while
+  // the smaller client directory request loads; never upgrade edge noindex.
+  const initialDirectorySeo = useRef<{ locationKey: string; robots: string } | null>(null);
+  if (!initialDirectorySeo.current && location.pathname === "/colleges" && supportedLocationQuery(location.search) && typeof document !== "undefined") {
+    const path = `${location.pathname}${location.search}`;
+    const edgeRobots = document.querySelector<HTMLMetaElement>('meta[name="robots"]')?.content;
+    const edgeCanonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href;
+    if (`${window.location.pathname}${window.location.search}` === path
+      && document.querySelector("#dc-edge-fallback > main[data-dc-edge-prerender]")
+      && edgeCanonical === absoluteCanonical(path)
+      && edgeRobots && /^(?:noindex|index)\b/i.test(edgeRobots)) {
+      initialDirectorySeo.current = { locationKey: location.key, robots: edgeRobots };
+    }
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
@@ -261,7 +291,24 @@ export default function AllColleges() {
     approval: selectedApprovals[0],
   }), [selectedStreams, selectedCourseGroups, selectedState, selectedCity, selectedTypes, selectedExams, selectedApprovals]);
 
-  useSEO({ title: heading, description: `Explore ${heading.toLowerCase()} - compare fees, placements, NAAC ratings and admissions.`, canonical: seoLandingMatches ? location.pathname : `/colleges${searchParams.toString() ? `?${searchParams.toString()}` : ""}` });
+  const queryMatchesFilters = selectedState === (searchParams.get("state") || "")
+    && selectedCity === (searchParams.get("city") || "")
+    && selectedStreams.length === 0 && selectedTypes.length === 0
+    && selectedApprovals.length === 0 && selectedNaac.length === 0
+    && selectedCourseGroups.length === 0 && selectedFeeRanges.length === 0
+    && selectedExams.length === 0 && !showPartnerOnly;
+  const matchingEdgeRobots = initialDirectorySeo.current?.locationKey === location.key
+    ? initialDirectorySeo.current.robots : undefined;
+  const directoryRobots = location.pathname !== "/colleges" || !location.search ? undefined
+    : !supportedLocationQuery(location.search) ? "noindex, follow"
+    : matchingEdgeRobots && /^noindex\b/i.test(matchingEdgeRobots) ? matchingEdgeRobots
+    : !queryMatchesFilters || isLoading || !directoryPages || directoryError
+      ? matchingEdgeRobots || "noindex, follow"
+      : filtered.length > 0 ? undefined : "noindex, follow";
+  const canonical = seoLandingMatches ? location.pathname
+    : location.pathname === "/colleges" && location.search && !keepListingQueryCanonical
+      ? "/colleges" : `/colleges${searchParams.toString() ? `?${searchParams.toString()}` : ""}`;
+  useSEO({ title: heading, description: `Explore ${heading.toLowerCase()} - compare fees, placements, NAAC ratings and admissions.`, canonical, robots: directoryRobots });
 
   const clearAll = () => {
     setSelectedStreams([]); setSelectedState(""); setSelectedCity("");
