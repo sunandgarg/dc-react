@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useParams, useNavigate, useSearchParams, Link } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams, useLocation, Link } from "react-router-dom";
 
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
@@ -25,8 +25,7 @@ const CLASS_LEVELS = ["10", "11", "12", "Dropper"];
 const STREAMS = ["Science (PCM)", "Science (PCB)", "Science (PCMB)", "Commerce", "Arts", "Vocational"];
 const BOARDS = ["CBSE", "ICSE", "State Board", "IB", "IGCSE"];
 
-// SEO-friendly trending target slugs students search for.
-// These are auto-handled at /lock-target/:slug.
+// Example presets that prefill the shareable form.
 const TRENDING_TARGETS: { slug: string; college: string; course: string }[] = [
   { slug: "iit-bombay-cse", college: "IIT Bombay", course: "Computer Science Engineering" },
   { slug: "iit-delhi-cse", college: "IIT Delhi", course: "Computer Science Engineering" },
@@ -48,6 +47,7 @@ export default function LockTarget() {
   const { slug } = useParams<{ slug?: string }>();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const { user } = useAuth();
 
   const [targetCollege, setTargetCollege] = useState("");
@@ -271,6 +271,7 @@ export default function LockTarget() {
         description={seoDesc}
         keywords={seo.keywords}
         canonical={seo.canonical}
+        robots={slug || location.pathname !== "/lock-target" || searchParams.has("s") ? "noindex, follow" : undefined}
         ogImage={seo.ogImage}
         ogType="article"
         jsonLd={seo.jsonLd}

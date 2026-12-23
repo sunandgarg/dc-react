@@ -9,8 +9,8 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Download, RefreshCw, Copy, UploadCloud } from "lucide-react";
 import { buildCollegeHref, buildCourseHref, buildExamHref } from "@/lib/entityUrls";
-import { eligibilityComboSlugs, predictorComboSlugs } from "@/lib/seoSubSlugs";
-import { LOCK_TARGET_TRENDING_SLUGS, TOOL_SLUGS } from "@/lib/toolsRegistry";
+import { INDEXABLE_TOOL_SLUGS } from "@/lib/toolsRegistry";
+import { isNonIndexableHelperSitemapPath } from "@/lib/sitemapHelperRoutes";
 import {
   COLLEGE_DETAIL_TABS,
   COURSE_DETAIL_TABS,
@@ -192,20 +192,13 @@ export default function AdminSitemap() {
       collegeSemesters.forEach((row: any) => urls.push({ loc: `/college-study-material/${row.program_slug}/${row.university_slug}/semester-${row.semester_num}`, pri: 0.55, cf: "weekly", lastmod: changed(row.updated_at) }));
       collegeSubjects.forEach((row: any) => urls.push({ loc: `/college-study-material/${row.program_slug}/${row.university_slug}/semester-${row.semester_num}/${row.slug}`, pri: 0.52, cf: "weekly", lastmod: changed(row.updated_at) }));
 
-      TOOL_SLUGS.forEach((slug) => urls.push({ loc: `/tools/${slug}`, pri: 0.55, cf: "monthly" }));
-      eligibilityComboSlugs().forEach((slug) => urls.push({ loc: `/eligibility-checker/${slug}`, pri: 0.55, cf: "weekly" }));
-      predictorComboSlugs().forEach((slug) => urls.push({ loc: `/college-predictor/${slug}`, pri: 0.55, cf: "weekly" }));
-      LOCK_TARGET_TRENDING_SLUGS.forEach((slug) => {
-        ["lock-target", "achieve-target", "roadmap", "dream-college-roadmap"].forEach((prefix) => {
-          urls.push({ loc: `/${prefix}/${slug}`, pri: 0.55, cf: "weekly" });
-        });
-      });
+      INDEXABLE_TOOL_SLUGS.forEach((slug) => urls.push({ loc: `/tools/${slug}`, pri: 0.55, cf: "monthly" }));
 
       const tags = [...new Set(articles.flatMap((article: any) => Array.isArray(article.tags) ? article.tags : []).filter(Boolean))];
       tags.forEach((tag) => urls.push({ loc: `/news/tag/${encodeURIComponent(String(tag).toLowerCase().trim().replace(/\s+/g, "-"))}`, pri: 0.62, cf: "daily" }));
 
       const seen = new Set<string>();
-      const unique = urls.filter((u) => u.loc && !seen.has(u.loc) && (seen.add(u.loc), true));
+      const unique = urls.filter((u) => u.loc && !isNonIndexableHelperSitemapPath(u.loc) && !seen.has(u.loc) && (seen.add(u.loc), true));
       const recentNews = articles.filter((article: any) => {
         const publishedAt = new Date(article.created_at || article.updated_at || 0).getTime();
         return article.slug && article.title && Number.isFinite(publishedAt) && publishedAt >= Date.now() - (2 * 24 * 60 * 60 * 1000);
@@ -213,8 +206,8 @@ export default function AdminSitemap() {
       const sitemapCount = Math.ceil(unique.length / SITEMAP_CHUNK_SIZE);
       setXml(unique.length > SITEMAP_CHUNK_SIZE ? sitemapIndexXml(cleanOrigin, unique.length) : sitemapXml(cleanOrigin, unique));
       setCounts({
-        static: STATIC_SITEMAP_ROUTES.length,
-        tools: TOOL_SLUGS.length,
+        static: STATIC_SITEMAP_ROUTES.filter((entry) => !isNonIndexableHelperSitemapPath(entry.path)).length,
+        tools: INDEXABLE_TOOL_SLUGS.length,
         colleges: colleges.length,
         college_subpages: colleges.length * COLLEGE_DETAIL_TABS.length,
         courses: courses.length,

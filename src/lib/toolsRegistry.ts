@@ -1,6 +1,6 @@
 /**
  * Single registry for all helpful tools.
- * Used by /tools listing, sitemap generator, and SEO routes.
+ * Used by /tools listing and the sitemap generator.
  */
 export type ToolEntry = {
   slug: string;
@@ -24,8 +24,8 @@ export const TOOLS_REGISTRY: ToolEntry[] = [
 ];
 
 /**
- * Trending dream-college slugs students search for on Google.
- * Auto-served at /lock-target/:slug - useful for sitemap & SEO.
+ * Example dream-college slugs. The interactive pages remain shareable, but
+ * generated presets are not separate sitemap entries.
  */
 export const LOCK_TARGET_TRENDING_SLUGS = [
   "iit-bombay-cse","iit-delhi-cse","iit-madras-cse","iit-kanpur-cse","iit-kharagpur-cse",
@@ -44,3 +44,5 @@ export const LOCK_TARGET_TRENDING_SLUGS = [
 ];
 
 export const TOOL_SLUGS = TOOLS_REGISTRY.map((t) => t.slug);
+// The featured target experience lives at /lock-target, not /tools/lock-target.
+export const INDEXABLE_TOOL_SLUGS = TOOL_SLUGS.filter((slug) => slug !== "lock-target");

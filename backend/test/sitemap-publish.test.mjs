@@ -8,6 +8,24 @@ test("daily sitemap refresh runs at 02:30 IST", () => {
   assert.equal(nextSitemapRefreshDelay(Date.parse("2026-11-28T21:01:00Z")), 23 * 60 * 60_000 + 59 * 60_000);
 });
 
+test("live sitemap drops nonindexable helper presets from an older seed", async () => {
+  const repository = memoryRepository();
+  const kept = ["/lock-target", "/eligibility-checker", "/college-predictor", "/tools/compare-colleges"];
+  const excluded = [
+    "/tools/lock-target", "/achieve-target", "/roadmap", "/dream-college-roadmap",
+    "/lock-target/iit-bombay-cse", "/achieve-target/iit-bombay-cse",
+    "/roadmap/iit-bombay-cse", "/dream-college-roadmap/iit-bombay-cse",
+    "/eligibility-checker/obc-jee-above-90", "/college-predictor/jee-main-rank-under-1000",
+  ];
+  repository.objects.set("system-sitemaps/public/sitemap.xml", {
+    body: `<?xml version="1.0"?><urlset>${[...kept, ...excluded].map((path) => `<url><loc>https://dekhocampus.com${path}</loc></url>`).join("")}</urlset>`,
+  });
+  const result = await publishSitemap(request(), { prismaClient: populatedDb(), repository });
+  const xml = publishedChunk(repository, result.generation);
+  for (const path of kept) assert.match(xml, new RegExp(`<loc>https://dekhocampus\\.com${path}</loc>`));
+  for (const path of excluded) assert.doesNotMatch(xml, new RegExp(`<loc>https://dekhocampus\\.com${path}</loc>`));
+});
+
 const request = (body = {}) => new Request("https://api.example/v1/functions/publish-sitemap", {
   method: "POST",
   headers: { "content-type": "application/json" },
