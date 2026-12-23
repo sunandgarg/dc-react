@@ -9,6 +9,12 @@ describe("RichText", () => {
       "Example University placements", "Campus placement fair", "Recruiter logos",
     ]);
   });
+  it("shows a plain note for retired CMS images while preserving working images and links", () => {
+    const { container } = render(<RichText html={'<p><a href="/news/related"><img src="//cms.dekhocampus.com/assets/old.png" alt="Former notice"></a></p><p><img src="https://aws-origin.dekhocampus.com/storage/v1/object/public/admin-uploads/current.png" alt="Current notice"></p>'} />);
+    expect(container.querySelector('img[src*="cms.dekhocampus.com/assets/"]')).toBeNull();
+    expect(container.querySelector('a[href="/news/related"] [role="note"]')?.textContent).toBe("Image unavailable");
+    expect(container.querySelector('img[alt="Current notice"]')).toHaveAttribute("src", "https://aws-origin.dekhocampus.com/storage/v1/object/public/admin-uploads/current.png");
+  });
   it("removes spreadsheet widths while preserving scholarship table content", () => {
     const cols = "<col style='width:120px'>".repeat(16);
     const { container } = render(<RichText html={`<table style="width:1881px"><colgroup>${cols}</colgroup><tr><td colspan="4" style="width:700px;white-space:nowrap">Eligibility</td><td>90% and above</td></tr></table>`} />);

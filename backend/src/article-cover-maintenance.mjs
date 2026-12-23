@@ -39,3 +39,19 @@ export function articleCoverAudit(rows) {
     reasonCounts,
   };
 }
+
+export function selectArticleCoverCandidates(audit, reason = "", limit = 0) {
+  if (reason && reason !== "retired-cms-host") {
+    throw new Error(`Unsupported article cover repair reason: ${reason}`);
+  }
+  if (!Number.isInteger(limit) || limit < 0) {
+    throw new Error("Article cover repair limit must be a non-negative integer");
+  }
+  const matchingCandidates = reason
+    ? audit.candidates.filter((candidate) => candidate.repair_reason === reason)
+    : audit.candidates;
+  return {
+    matchingCandidates: matchingCandidates.length,
+    selectedCandidates: limit > 0 ? matchingCandidates.slice(0, limit) : matchingCandidates,
+  };
+}

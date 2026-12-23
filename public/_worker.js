@@ -854,6 +854,17 @@ export default {
       url.hostname = "dekhocampus.com";
       return Response.redirect(url.toString(), 308);
     }
+    if (url.pathname === "/storage/v1/object/public") {
+      const response = withSecurityHeaders(new Response("Not Found", {
+        status: 404,
+        headers: {
+          "content-type": "text/plain; charset=utf-8",
+          "cache-control": "no-store",
+          "x-robots-tag": "noindex",
+        },
+      }));
+      return request.method === "HEAD" ? new Response(null, { status: response.status, headers: response.headers }) : response;
+    }
     let response;
     try {
       if (url.pathname.startsWith("/cucet-data/")) return await proxyCucetProgramFinder(request, url.pathname);
