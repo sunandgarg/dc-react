@@ -24,7 +24,7 @@ describe("Cloudflare serving failure classification", () => {
       "college-predictor", "lock-target", "achieve-target", "roadmap",
       "dream-college-roadmap",
     ].flatMap((root) => [`/${root}`, `/${root}/*`]);
-    expect(routeConfig.include).toEqual(["/api/blog-agent-cron", "/sitemap.xml", "/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-files/*", "/news-sitemap.xml", "/news/*", "/share-image/*", "/colleges", "/colleges/*", "/courses", "/courses/*", "/exams", "/exams/*", "/study-material/*", "/college-study-material/*", "/lpu", "/lpu/", "/cucet", "/cucet/", "/cucet-data/*", ...helperRoutes]);
+    expect(routeConfig.include).toEqual(["/api/blog-agent-cron", "/sitemap.xml", "/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-files/*", "/news-sitemap.xml", "/news/*", "/share-image/*", "/storage/v1/object/public", "/colleges", "/colleges/*", "/courses", "/courses/*", "/exams", "/exams/*", "/study-material/*", "/college-study-material/*", "/lpu", "/lpu/", "/cucet", "/cucet/", "/cucet-data/*", ...helperRoutes]);
     expect(readFileSync("public/_redirects", "utf8")).not.toContain("/* /index.html 200");
     expect(readFileSync("public/_headers", "utf8")).toMatch(/\/news\/\*\s+Cache-Control: no-cache, no-store, must-revalidate/);
     expect(routeConfig.exclude).toEqual([]);
