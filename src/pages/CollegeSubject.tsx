@@ -1,10 +1,12 @@
 import { Link, Navigate, useParams } from "react-router-dom";
+import { useRef } from "react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { SEO } from "@/components/SEO";
 import { FileDown, ExternalLink, BookOpen } from "lucide-react";
 import { useCollegeProgram, useCollegeUniversity, useCollegeSubject, useCollegeResources } from "@/hooks/useCollegeStudy";
 import { hasActionableStudyUrl, hasSubstantiveStudyDescription, isGeneratedStudyPlaceholderSlug } from "@/lib/studyMaterialVisibility";
+import { absoluteCanonical } from "@/lib/constant";
 
 const TYPE_META: Record<string, { label: string; emoji: string }> = {
   notes: { label: "Notes", emoji: "📓" },
@@ -24,10 +26,15 @@ export default function CollegeSubject() {
   }>();
   const semNum = Number(semSlug?.match(/^semester-(\d+)$/)?.[1]);
 
-  const { data: program } = useCollegeProgram(programSlug);
-  const { data: uni } = useCollegeUniversity(programSlug, universitySlug);
-  const { data: subject, isLoading: subjectLoading } = useCollegeSubject(programSlug, universitySlug, semNum, subjectSlug);
-  const { data: resources = [], isLoading } = useCollegeResources(subject?.id);
+  const { data: program, isLoading: programLoading, isError: programError } = useCollegeProgram(programSlug);
+  const { data: uni, isLoading: uniLoading, isError: uniError } = useCollegeUniversity(programSlug, universitySlug);
+  const { data: subject, isLoading: subjectLoading, isError: subjectError } = useCollegeSubject(programSlug, universitySlug, semNum, subjectSlug);
+  const { data: resources = [], isLoading, isError: resourcesError } = useCollegeResources(subject?.id);
+  const canonicalPath = `/college-study-material/${programSlug}/${universitySlug}/semester-${semNum}/${subjectSlug}`;
+  const serverCanonical = useRef(typeof document === "undefined" ? "" : document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href || "");
+  const dataError = programError || uniError || subjectError || resourcesError;
+  const contentLoaded = !programLoading && !uniLoading && !subjectLoading && !isLoading;
+  const preserveServerMetadata = dataError && serverCanonical.current === absoluteCanonical(canonicalPath);
 
   if (!Number.isInteger(semNum) || semNum < 1) {
     return <Navigate to={`/college-study-material/${programSlug}/${universitySlug}`} replace />;
@@ -45,15 +52,15 @@ export default function CollegeSubject() {
 
   return (
     <div className="min-h-screen bg-background">
-      <SEO
+      {(!preserveServerMetadata && contentLoaded) && <SEO
         title={`${subject?.name || "Subject"} - ${uni?.short_name || uni?.name || "University"} ${program?.name || ""} Semester ${semNum} | DekhoCampus`}
         description={`${subject?.name || subjectSlug || "Subject"}${subject?.code ? ` (${subject.code})` : ""} for ${uni?.short_name || uni?.name || "University"} ${program?.name || "programme"} Semester ${semNum}. Browse available notes, papers and other resources.`}
-        canonical={`/college-study-material/${programSlug}/${universitySlug}/semester-${semNum}/${subjectSlug}`}
+        canonical={canonicalPath}
         robots={[programSlug, universitySlug, subjectSlug].some(isGeneratedStudyPlaceholderSlug)
-          || (!subjectLoading && !isLoading && (!subject || (!availableResources.length && !hasSubstantiveStudyDescription(subject.description))))
+          || dataError || !subject || (!availableResources.length && !hasSubstantiveStudyDescription(subject.description))
           ? "noindex, follow"
           : undefined}
-      />
+      />}
       <Navbar />
       <main>
         <section className="bg-gradient-to-br from-primary/5 via-background to-background border-b border-border">

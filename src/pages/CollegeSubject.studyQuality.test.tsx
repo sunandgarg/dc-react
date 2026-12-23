@@ -3,11 +3,11 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import CollegeSubject from "./CollegeSubject";
 
-const mocks = vi.hoisted(() => ({ resources: [] as Array<Record<string, unknown>> }));
+const mocks = vi.hoisted(() => ({ resources: [] as Array<Record<string, unknown>>, fail: false }));
 vi.mock("@/hooks/useCollegeStudy", () => ({
   useCollegeProgram: () => ({ data: { name: "B.Tech" } }),
   useCollegeUniversity: () => ({ data: { name: "AKTU", short_name: "AKTU" } }),
-  useCollegeSubject: () => ({ data: { name: "Engineering Mathematics I", description: "" }, isLoading: false }),
+  useCollegeSubject: () => ({ data: mocks.fail ? undefined : { name: "Engineering Mathematics I", description: "" }, isLoading: false, isError: mocks.fail }),
   useCollegeResources: () => ({ data: mocks.resources, isLoading: false }),
 }));
 vi.mock("@/components/Navbar", () => ({ Navbar: () => null }));
@@ -42,5 +42,21 @@ describe("college subject resource quality", () => {
     openSubject();
     expect(screen.getByTestId("robots")).toHaveTextContent("index");
     expect(screen.getByRole("link", { name: /AKTU mathematics paper/i })).toHaveAttribute("href", "https://aktu.ac.in/paper.pdf");
+  });
+
+  it("preserves server metadata if a direct page load loses its API connection", () => {
+    const canonical = document.createElement("link");
+    canonical.rel = "canonical";
+    canonical.href = "https://dekhocampus.com/college-study-material/btech/aktu/semester-1/engineering-mathematics-1";
+    document.head.appendChild(canonical);
+    mocks.fail = true;
+    try {
+      openSubject();
+      expect(screen.queryByTestId("robots")).not.toBeInTheDocument();
+      expect(canonical.href).toBe("https://dekhocampus.com/college-study-material/btech/aktu/semester-1/engineering-mathematics-1");
+    } finally {
+      mocks.fail = false;
+      canonical.remove();
+    }
   });
 });

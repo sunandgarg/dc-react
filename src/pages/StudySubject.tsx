@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
@@ -15,16 +15,21 @@ import { RichText } from "@/components/detail/RichText";
 import { toast } from "sonner";
 import { clearStudyBundleProof, getStudyBundleProof, requestStudyBundleDownload } from "@/lib/studyBundleProof";
 import { hasActionableStudyUrl, hasMeaningfulSchoolResource, hasSubstantiveStudyDescription, isGeneratedSchoolChapter } from "@/lib/studyMaterialVisibility";
+import { absoluteCanonical } from "@/lib/constant";
 
 export default function StudySubject() {
   const { classSlug, boardSlug, subjectSlug, chapterSlug } = useParams<{ classSlug: string; boardSlug: string; subjectSlug: string; chapterSlug?: string }>();
   const classNum = Number((classSlug || "").replace(/\D/g, ""));
   const { data: boards = [] } = useStudyBoards();
   const boardName = boards.find((board) => board.slug === boardSlug)?.name || boardSlug?.toUpperCase() || "Board";
-  const { data: subject, isLoading: subjectLoading } = useStudySubject(classNum, boardSlug, subjectSlug);
-  const { data: rawChapters = [], isLoading: chaptersLoading } = useStudyChapters(subject?.id);
+  const { data: subject, isLoading: subjectLoading, isError: subjectError } = useStudySubject(classNum, boardSlug, subjectSlug);
+  const { data: rawChapters = [], isLoading: chaptersLoading, isError: chaptersError } = useStudyChapters(subject?.id);
   const { data: rawSubjectResources = [] } = useStudyResources({ subjectId: subject?.id });
-  const { data: rawAllSubjectResources = [], isLoading: resourcesLoading } = useAllSubjectResources(subject?.id);
+  const { data: rawAllSubjectResources = [], isLoading: resourcesLoading, isError: resourcesError } = useAllSubjectResources(subject?.id);
+  const canonicalPath = `/study-material/class-${classNum}/${boardSlug}/${subjectSlug}`;
+  const serverCanonical = useRef(typeof document === "undefined" ? "" : document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href || "");
+  const dataError = subjectError || chaptersError || resourcesError;
+  const preserveServerMetadata = dataError && serverCanonical.current === absoluteCanonical(canonicalPath);
   const chapters = rawChapters.filter((chapter) => !isGeneratedSchoolChapter(chapter, subjectSlug));
   const subjectResources = rawSubjectResources.filter(hasMeaningfulSchoolResource);
   const allSubjectResources = rawAllSubjectResources.filter(hasMeaningfulSchoolResource);
@@ -95,12 +100,12 @@ export default function StudySubject() {
 
   return (
     <div className="min-h-screen bg-background">
-      <SEO
+      {(!preserveServerMetadata && contentLoaded) && <SEO
         title={`Class ${classNum} ${subject?.name || "Subject"} Study Material for ${boardName} | DekhoCampus`}
         description={`Browse Class ${classNum} ${subject?.name || subjectSlug || "subject"} chapters and available notes, sample papers or previous year questions for ${boardName}.`}
-        canonical={`/study-material/class-${classNum}/${boardSlug}/${subjectSlug}`}
-        robots={contentLoaded && (!subject || !hasStudyContent || generatedChapterRequested) ? "noindex, follow" : undefined}
-      />
+        canonical={canonicalPath}
+        robots={dataError || !subject || !hasStudyContent || generatedChapterRequested ? "noindex, follow" : undefined}
+      />}
       <div className="fixed top-0 left-0 right-0 h-1 z-[60] bg-transparent">
         <div className="h-full bg-primary transition-[width] duration-150" style={{ width: `${progress}%` }} />
       </div>
