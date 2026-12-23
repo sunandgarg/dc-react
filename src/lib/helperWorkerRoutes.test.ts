@@ -35,6 +35,11 @@ describe("helper detail route validation before a selective Worker rollout", () 
     const registry = page.match(/const toolRegistry:[\s\S]*?= \{([\s\S]*?)\n\};/)?.[1];
     expect(registry).toBeTruthy();
     const slugs = [...registry!.matchAll(/^\s+"([^"]+)":/gm)].map((match) => match[1]);
+    const workerSource = readFileSync("public/_worker.js", "utf8");
+    const workerRegistry = workerSource.match(/const TOOL_PAGE_CONTENT = \{([\s\S]*?)\n\};/)?.[1];
+    expect(workerRegistry).toBeTruthy();
+    const workerSlugs = [...workerRegistry!.matchAll(/^\s+"([^"]+)":/gm)].map((match) => match[1]);
+    expect(workerSlugs.sort()).toEqual(slugs.sort());
     expect(slugs).toHaveLength(11);
     for (const slug of slugs) {
       const response = await serve(`/tools/${slug}`);
@@ -101,7 +106,10 @@ describe("helper detail route validation before a selective Worker rollout", () 
     expect(api).not.toHaveBeenCalled();
     const active = await serve("/cat-universe/cat-score-calculator");
     expect(active.status).toBe(200);
-    expect(await active.text()).toContain("<h1>CAT Score Calculator</h1>");
+    const activeHtml = await active.text();
+    expect(activeHtml).toContain("<h1>CAT Score Calculator</h1>");
+    expect(activeHtml).toContain('rel="canonical" href="https://dekhocampus.com/cat-universe/cat-score-calculator"');
+    expect(activeHtml).toContain('content="index, follow');
     const url = new URL(String(api.mock.calls[0][0]));
     expect(url.pathname).toBe("/v1/rest/cat_universe_modules");
     expect(url.searchParams.get("is_active")).toBe("eq.true");
@@ -113,6 +121,14 @@ describe("helper detail route validation before a selective Worker rollout", () 
     const response = await serve("/cat-universe/cat-score-calculator");
     expect(response.status).toBe(503);
     expect(response.headers.get("retry-after")).toBe("60");
+  });
+
+  it("does not accept an inactive CAT row even if an upstream filter is ignored", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(rowsResponse([{
+      slug: "old-module", section_slug: "pre-exam", title: "Old module",
+      description: "This module is no longer available.", is_active: false,
+    }]));
+    await expectNotFound("/cat-universe/old-module");
   });
 
   it("sends page-specific root HTML rather than the homepage shell", async () => {
