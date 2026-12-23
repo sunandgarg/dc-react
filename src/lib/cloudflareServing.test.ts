@@ -18,8 +18,13 @@ describe("Cloudflare serving failure classification", () => {
     expect(response.status).toBe(301);
     expect(response.headers.get("location")).toBe("https://dekhocampus.com/news/amity-noida-btech-ai-data-science-2027-eligibility");
   });
-  it("routes only indexable document families through the Worker", () => {
-    expect(routeConfig.include).toEqual(["/api/blog-agent-cron", "/sitemap.xml", "/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-files/*", "/news-sitemap.xml", "/news/*", "/share-image/*", "/colleges/*", "/courses/*", "/exams/*", "/study-material/*", "/college-study-material/*", "/lpu", "/lpu/", "/cucet", "/cucet/", "/cucet-data/*"]);
+  it("routes only the configured document families and API endpoints through the Worker", () => {
+    const helperRoutes = [
+      "tools", "resources", "cat-universe", "eligibility-checker",
+      "college-predictor", "lock-target", "achieve-target", "roadmap",
+      "dream-college-roadmap",
+    ].flatMap((root) => [`/${root}`, `/${root}/*`]);
+    expect(routeConfig.include).toEqual(["/api/blog-agent-cron", "/sitemap.xml", "/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-files/*", "/news-sitemap.xml", "/news/*", "/share-image/*", "/colleges/*", "/courses/*", "/exams/*", "/study-material/*", "/college-study-material/*", "/lpu", "/lpu/", "/cucet", "/cucet/", "/cucet-data/*", ...helperRoutes]);
     expect(readFileSync("public/_redirects", "utf8")).not.toContain("/* /index.html 200");
     expect(readFileSync("public/_headers", "utf8")).toMatch(/\/news\/\*\s+Cache-Control: no-cache, no-store, must-revalidate/);
     expect(routeConfig.exclude).toEqual([]);
