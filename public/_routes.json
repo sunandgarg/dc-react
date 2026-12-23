@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/api/blog-agent-cron", "/sitemap.xml", "/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-files/*", "/news-sitemap.xml", "/news/*", "/share-image/*", "/colleges/*", "/courses/*", "/exams/*", "/study-material/*", "/college-study-material/*", "/lpu", "/lpu/", "/cucet", "/cucet/", "/cucet-data/*"],
+  "include": ["/api/blog-agent-cron", "/sitemap.xml", "/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-files/*", "/news-sitemap.xml", "/news/*", "/share-image/*", "/colleges/*", "/courses/*", "/exams/*", "/study-material/*", "/college-study-material/*", "/lpu", "/lpu/", "/cucet", "/cucet/", "/cucet-data/*", "/tools", "/tools/*", "/resources", "/resources/*", "/cat-universe", "/cat-universe/*", "/eligibility-checker", "/eligibility-checker/*", "/college-predictor", "/college-predictor/*", "/lock-target", "/lock-target/*", "/achieve-target", "/achieve-target/*", "/roadmap", "/roadmap/*", "/dream-college-roadmap", "/dream-college-roadmap/*"],
   "exclude": []
 }
