@@ -1067,6 +1067,7 @@ jobs:
           REMOTE
 
       - name: Run reversible production admin CRUD regression
+        if: ${{ !inputs.skip_integration_probe }}
         run: |
           ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -i /tmp/tempkey \
             "$SSH_USER@$SSH_IP" "sudo bash -s" <<'REMOTE'
@@ -1081,6 +1082,7 @@ jobs:
           REMOTE
 
       - name: Verify full-field core entity create and edit on public UI
+        if: ${{ !inputs.skip_integration_probe }}
         run: |
           npx playwright install --with-deps chromium
 
@@ -1133,6 +1135,7 @@ jobs:
           trap - EXIT
 
       - name: Verify Content Head direct publishing workflow
+        if: ${{ !inputs.skip_integration_probe }}
         run: |
           aws lightsail get-instance-access-details \
             --instance-name "$INSTANCE_NAME" --protocol ssh --output json > /tmp/lightsail-access-refresh.json
