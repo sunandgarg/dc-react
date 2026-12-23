@@ -6,6 +6,11 @@ import { RichText } from "@/components/detail/RichText";
 import { prepareArticleContent } from "./articleContentSanitizer";
 
 describe("Cloudflare edge SEO", () => {
+  it("uses readable titles for the exam directory root and filtered exam labels", () => {
+    expect(edgeSeoFor("https://dekhocampus.com/exams").title).toBe("Top Entrance Exams in India | DekhoCampus");
+    expect(edgeSeoFor("https://dekhocampus.com/exams?category=B.Ed+entrance+examination").title)
+      .toBe("B.Ed Entrance Examination 2027 - Dates, Eligibility & Syllabus | DekhoCampus");
+  });
   it("makes the questions directory indexable with its own canonical and title", () => {
     const page = edgeSeoFor("https://dekhocampus.com/questions");
     expect(page.indexable).toBe(true);

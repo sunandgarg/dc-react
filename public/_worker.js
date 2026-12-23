@@ -417,7 +417,7 @@ async function fetchPublicEntity(entityType, publicSlug) {
   return legacyCandidate;
 }
 
-async function curatedListingMetadata(url, metadata, entityType, filters) {
+async function curatedListingMetadata(url, metadata, entityType, filters, headingOverride = "") {
   const select = entityType === "colleges" ? "name,slug,short_id,category,city,state" : "name,slug,short_id,category";
   const query = new URLSearchParams({ select, is_active: "eq.true", ...filters, order: "priority.asc.nullslast,name.asc", limit: "18" });
   if (entityType === "courses") {
@@ -432,7 +432,7 @@ async function curatedListingMetadata(url, metadata, entityType, filters) {
   }
   const rows = await fetchPublicRows(entityType, query);
   const escape = (value) => String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  const heading = metadata.title.split(" | ")[0];
+  const heading = headingOverride || metadata.title.split(" | ")[0];
   const description = entityType === "colleges"
     ? "Explore colleges and compare their courses, fees and admission information. Open a college to check its available details."
     : entityType === "courses"
@@ -445,7 +445,7 @@ async function curatedListingMetadata(url, metadata, entityType, filters) {
   }).join("");
   return {
     ...metadata,
-    title: `${heading} | DekhoCampus`,
+    title: metadata.title,
     description,
     prerenderHtml: `<main data-dc-edge-prerender><h1>${escape(heading)}</h1><p>${description}</p>${items ? `<ul>${items}</ul>` : "<p>No matching active entries are currently available.</p>"}<p><a href="/${entityType}">Explore all ${entityType}</a></p></main>`,
   };
@@ -725,6 +725,17 @@ async function serveAsset(request, env) {
     metadata = helperRootMetadata(metadata, cleanHelperPath,
       ["/achieve-target", "/roadmap", "/dream-college-roadmap"].includes(cleanHelperPath));
     metadata = await validateHelperDetail(url, metadata);
+    // Only the unfiltered directory roots have a stable, independently useful
+    // listing here. Query filters need their own record-aware renderer before
+    // their first HTML can claim to represent that combination.
+    if (!url.search && metadata.indexable && ["/colleges", "/courses", "/exams"].includes(cleanHelperPath)) {
+      const rootHeadings = {
+        "/colleges": "Top Colleges in India",
+        "/courses": "Top Courses in India",
+        "/exams": "Top Entrance Exams in India",
+      };
+      metadata = await curatedListingMetadata(url, metadata, cleanHelperPath.slice(1), {}, rootHeadings[cleanHelperPath]);
+    }
     if (/^\/news\/?$/.test(url.pathname) && metadata.indexable) {
       const page = Number(url.searchParams.get("page") || 1);
       const language = articleNewsLanguage(url.searchParams.get("category"), url.searchParams.get("language"));

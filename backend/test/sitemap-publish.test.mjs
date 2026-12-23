@@ -236,7 +236,7 @@ test("workflow publishing reads its immutable build seed instead of the large li
     body: '<?xml version="1.0"?><sitemapindex><sitemap><loc>https://dekhocampus.com/sitemap-1.xml</loc></sitemap></sitemapindex>',
   });
   repository.objects.set(`${seedPrefix}/sitemap-1.xml`, {
-    body: '<?xml version="1.0"?><urlset><url><loc>https://dekhocampus.com/</loc></url><url><loc>https://dekhocampus.com/tools/build-owned-route</loc></url><url><loc>https://dekhocampus.com/news/tag/single-article-tag</loc></url><url><loc>https://dekhocampus.com/study-material/class-12/cbse/study_subjects-sample/study_chapters-sample</loc></url><url><loc>https://dekhocampus.com/college-study-material/btech/sample-university/semester-1</loc></url><url><loc>https://dekhocampus.com/college-study-material/seed-prog-mtech-4/seed-univ-238/semester-6/seed-subj-238</loc></url></urlset>',
+    body: '<?xml version="1.0"?><urlset><url><loc>https://dekhocampus.com/</loc></url><url><loc>https://dekhocampus.com/colleges</loc></url><url><loc>https://dekhocampus.com/courses</loc></url><url><loc>https://dekhocampus.com/exams</loc></url><url><loc>https://dekhocampus.com/colleges?state=Nowhere</loc></url><url><loc>https://dekhocampus.com/courses?duration=1-2</loc></url><url><loc>https://dekhocampus.com/exams?category=Unverified</loc></url><url><loc>https://dekhocampus.com/tools/build-owned-route</loc></url><url><loc>https://dekhocampus.com/news/tag/single-article-tag</loc></url><url><loc>https://dekhocampus.com/study-material/class-12/cbse/study_subjects-sample/study_chapters-sample</loc></url><url><loc>https://dekhocampus.com/college-study-material/btech/sample-university/semester-1</loc></url><url><loc>https://dekhocampus.com/college-study-material/seed-prog-mtech-4/seed-univ-238/semester-6/seed-subj-238</loc></url></urlset>',
   });
 
   const result = await publishSitemap(request({ build_seed_sha: buildSeedSha }), {
@@ -249,6 +249,10 @@ test("workflow publishing reads its immutable build seed instead of the large li
   assert.equal(repository.reads.includes("system-sitemaps/public/sitemap.xml"), false);
   const chunk = publishedChunk(repository, result.generation);
   assert.match(chunk, /\/tools\/build-owned-route/);
+  for (const root of ["colleges", "courses", "exams"]) {
+    assert.match(chunk, new RegExp(`/${root}<\\/loc>`));
+    assert.doesNotMatch(chunk, new RegExp(`/${root}\\?`));
+  }
   assert.doesNotMatch(chunk, /\/news\/tag\/single-article-tag/);
   assert.doesNotMatch(chunk, /\/study-material\/class-12\/cbse\/study_subjects-sample\/study_chapters-sample/);
   assert.doesNotMatch(chunk, /\/college-study-material\/btech\/sample-university\/semester-1<\/loc>/);
@@ -317,16 +321,7 @@ test("sitemap publishing replaces the root index with AWS-backed immutable chunk
   assert.doesNotMatch(chunk, /<(?:changefreq|priority)>/);
   assert.doesNotMatch(chunk, /youtube\.com|Campus tour/);
   assert.doesNotMatch(chunk, /news\/tag\/https|aws-origin\.dekhocampus\.com/);
-  assert.match(chunk, /\/colleges\?group=MBA%2FPGDM&amp;state=Delhi\+NCR<\/loc>/);
-  assert.match(chunk, /\/colleges\?approval=UGC<\/loc>/);
-  assert.match(chunk, /\/colleges\?naac=A%2B%2B<\/loc>/);
-  assert.match(chunk, /\/colleges\?fee=Less\+than\+1\+Lakh<\/loc>/);
-  assert.match(chunk, /\/colleges\?exam=CAT<\/loc>/);
-  assert.match(chunk, /\/courses\?group=MBA%2FPGDM<\/loc>/);
-  assert.match(chunk, /\/courses\?specialization=Business\+Analytics<\/loc>/);
-  assert.match(chunk, /\/courses\?group=MBA%2FPGDM&amp;mode=Full\+Time<\/loc>/);
-  assert.match(chunk, /\/exams\?group=MBA%2FPGDM<\/loc>/);
-  assert.doesNotMatch(chunk, /group=Unverified|state=Nowhere/);
+  assert.doesNotMatch(chunk, /\/(?:colleges|courses|exams)\?/);
   assert.doesNotMatch(chunk, /\/colleges\/colleges-sample-101\/courses<\/loc>/);
   assert.equal((chunk.match(/\/colleges\/colleges-sample-101\/[^<]+<\/loc>/g) || []).length, 0);
   assert.doesNotMatch(chunk, /\/colleges\/colleges-sample-101\/(?:reviews|contact)<\/loc>/);
@@ -356,7 +351,7 @@ test("sitemap publishing replaces the root index with AWS-backed immutable chunk
   assert.match(newsFeed, /<media:content url="https:\/\/cdn\.dekhocampus\.com\/news\/sample\.webp"/);
   assert.equal(result.removed_objects, 1);
   assert.ok(result.image_count > 0);
-  assert.ok(result.filter_url_count > 0);
+  assert.equal(result.filter_url_count, 0);
   assert.equal(repository.writes.at(-1), "system-sitemaps/public/sitemap.xml");
   assert.ok(repository.writes.indexOf("system-sitemaps/public/manifest.json") < repository.writes.indexOf("system-sitemaps/public/sitemap.xml"));
   assert.equal(repository.objects.has("system-sitemaps/generations/old-generation/sitemap-1.xml"), false);
