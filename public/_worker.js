@@ -441,7 +441,9 @@ async function curatedListingMetadata(url, metadata, entityType, filters, headin
       : "Explore colleges and compare their courses, fees and admission information. Open a college to check its available details."
     : entityType === "courses"
       ? "Explore courses and compare eligibility, duration, fees and career information. Open a course to check its available details."
-      : "Explore entrance exams and compare eligibility, applications and preparation resources. Open an exam to check its available details.";
+      : url.searchParams.get("category")
+        ? `Explore ${url.searchParams.get("category").toLowerCase()} exams in India. Compare eligibility, applications and preparation resources.`
+        : "Explore entrance exams and compare eligibility, applications and preparation resources. Open an exam to check its available details.";
   const items = rows.filter((row) => row.slug && row.name).map((row) => {
     const href = `/${entityType}/${encodeURIComponent(row.slug)}${row.short_id ? `-${encodeURIComponent(row.short_id)}` : ""}`;
     const detail = [row.category, row.city, row.state].filter(Boolean).map(escape).join(" · ");
@@ -482,6 +484,52 @@ async function filteredCollegeMetadata(url, metadata) {
   };
   const place = [city, state].filter(Boolean).join(", ");
   return curatedListingMetadata(url, metadata, "colleges", filters, `Colleges in ${place}`);
+}
+
+// Keep these values aligned with the single-select facets in indianLocations.ts.
+// Other combinations remain usable in the client, but are not standalone
+// search landing pages until the first response can describe their results.
+const INDEXABLE_COURSE_STREAMS = new Set([
+  "Engineering", "Science", "Management", "Social Sciences", "Medical",
+  "Commerce", "Design", "Education", "Hotel Management", "Arts",
+  "IT and Software", "Law", "Mass Communication", "Finance", "Animation",
+  "Nursing", "Architecture", "Beauty and Fitness", "Aviation",
+  "Sports Management", "Data Science",
+]);
+const INDEXABLE_EXAM_CATEGORIES = new Set(["Entrance", "Board", "Sarkari", "Study Abroad"]);
+const EXAM_CATEGORY_HEADINGS = {
+  Entrance: "Top Entrance Exams in India",
+  Board: "Top Board Exams in India",
+  Sarkari: "Top Sarkari Exams in India",
+  "Study Abroad": "Top Study Abroad Exams in India",
+};
+
+function unsupportedDirectoryFilterMetadata(metadata, entityType) {
+  return {
+    ...metadata,
+    indexable: false,
+    description: `Use the ${entityType} directory to select filters and compare available entries.`,
+    prerenderHtml: `<main data-dc-edge-prerender><h1>Filter ${entityType}</h1><p>Choose a category or browse the ${entityType} directory to see available entries.</p><p><a href="/${entityType}">Explore all ${entityType}</a></p></main>`,
+  };
+}
+
+async function filteredCourseExamMetadata(url, metadata, entityType) {
+  const entries = [...url.searchParams.entries()];
+  const key = entityType === "courses" ? "stream" : "category";
+  const values = entityType === "courses" ? INDEXABLE_COURSE_STREAMS : INDEXABLE_EXAM_CATEGORIES;
+  if (entries.length !== 1 || entries[0][0] !== key || !values.has(entries[0][1]) || !metadata.indexable) {
+    return unsupportedDirectoryFilterMetadata(metadata, entityType);
+  }
+
+  const value = entries[0][1];
+  const column = entityType === "courses" ? "category" : "listing_category";
+  const heading = entityType === "courses"
+    ? `Top ${value} Courses in India`
+    : EXAM_CATEGORY_HEADINGS[value];
+  // URLSearchParams gives one preferred encoding for equivalent query URLs
+  // such as Study%20Abroad and Study+Abroad, matching the hydrated canonical.
+  const preferredCanonical = `https://dekhocampus.com/${entityType}?${url.searchParams.toString()}`;
+  return curatedListingMetadata(url, { ...metadata, canonical: preferredCanonical }, entityType, { [column]: `eq.${value}` }, heading);
 }
 
 async function tagArchiveMetadata(url, metadata, rawTag) {
@@ -758,11 +806,12 @@ async function serveAsset(request, env) {
     metadata = helperRootMetadata(metadata, cleanHelperPath,
       ["/achieve-target", "/roadmap", "/dream-college-roadmap"].includes(cleanHelperPath));
     metadata = await validateHelperDetail(url, metadata);
-    // Only the unfiltered directory roots have a stable, independently useful
-    // listing here. Query filters need their own record-aware renderer before
-    // their first HTML can claim to represent that combination.
+    // A query directory becomes indexable only when a supported filter has
+    // actual matching records in its first server-delivered response.
     if (url.search && cleanHelperPath === "/colleges") {
       metadata = await filteredCollegeMetadata(url, metadata);
+    } else if (url.search && ["/courses", "/exams"].includes(cleanHelperPath)) {
+      metadata = await filteredCourseExamMetadata(url, metadata, cleanHelperPath.slice(1));
     } else if (!url.search && metadata.indexable && ["/colleges", "/courses", "/exams"].includes(cleanHelperPath)) {
       const rootHeadings = {
         "/colleges": "Top Colleges in India",

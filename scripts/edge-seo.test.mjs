@@ -1,10 +1,33 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyEdgeSeo, articleEdgeSeo, edgeSeoFor } from "../public/edge-seo.js";
+import { applyEdgeSeo, articleEdgeSeo, edgeSeoFor, entityEdgeSeo, isSubstantiveExamTab } from "../public/edge-seo.js";
 import { readFile } from "node:fs/promises";
 import sharp from "sharp";
 
 const origin = "https://dekhocampus.com";
+
+test("empty exam tabs consolidate while useful exam sections retain their own canonical", () => {
+  const exam = {
+    slug: "example", short_id: 30614, name: "Example Entrance Test",
+    summary_content: "A general overview of the Example Entrance Test for prospective candidates.",
+    result_content: "",
+    question_paper: "The official answer key contains each correct response. Candidates can compare the recorded response sheet and submit a challenge through the authority's portal before the notified deadline.",
+    important_dates: [{ event: "Application deadline", date: "20 December 2026" }, { event: "Exam", date: "15 January 2027" }],
+  };
+  const metadata = (tab) => entityEdgeSeo(exam, new URL(`${origin}/exams/example-30614/${tab}`), "exams");
+  for (const tab of ["results", "overview", "highlights", "cutoff"]) {
+    assert.equal(isSubstantiveExamTab(exam, tab), false);
+    assert.equal(metadata(tab).indexable, false);
+    assert.equal(metadata(tab).canonical, `${origin}/exams/example-30614`);
+  }
+  for (const tab of ["answer-key", "dates", "colleges", "faq"]) {
+    assert.equal(isSubstantiveExamTab(exam, tab), true);
+    assert.equal(metadata(tab).indexable, true);
+    assert.equal(metadata(tab).canonical, `${origin}/exams/example-30614/${tab}`);
+  }
+  assert.match(metadata("dates").prerenderHtml, /Application deadline: 20 December 2026/);
+  assert.match(metadata("answer-key").prerenderHtml, /official answer key/);
+});
 
 test("document routes declare one absolute preferred canonical", () => {
   const cases = [

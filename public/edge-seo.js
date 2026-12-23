@@ -493,6 +493,54 @@ const EXAM_TAB_FIELDS = {
   cutoff: ["cutoff_content"],
   "sample-paper": ["question_paper", "exam_pattern", "preparation_tips"],
 };
+
+function examContentText(value) {
+  return articlePlainText(value).replace(/&(?:nbsp|amp);/gi, " ").replace(/\s+/g, " ").trim();
+}
+
+function examRealDate(value) {
+  const text = String(value || "").trim();
+  return Boolean(text && /\d/.test(text) && !/^(?:tba|tbd|n\/?a|not announced|to be announced|coming soon|pending|--?)$/i.test(text));
+}
+
+function examStructuredDates(entity) {
+  let dates = entity.important_dates;
+  if (typeof dates === "string") {
+    try { dates = JSON.parse(dates); } catch { dates = []; }
+  }
+  const entries = Array.isArray(dates) ? dates.filter((item) => item && examContentText(item.event || item.label) && examRealDate(item.date))
+    .map((item) => ({ event: item.event || item.label, date: item.date })) : [];
+  if (entries.length) return entries;
+  return [
+    { event: "Application opens", date: entity.application_start_date },
+    { event: "Application closes", date: entity.application_end_date },
+    { event: "Exam date", date: entity.exam_date },
+    { event: "Result date", date: entity.result_date },
+  ].filter((item) => examRealDate(item.date));
+}
+
+function examSyllabusItems(entity) {
+  let syllabus = entity.syllabus;
+  if (typeof syllabus === "string") {
+    try { syllabus = JSON.parse(syllabus); } catch { syllabus = []; }
+  }
+  return Array.isArray(syllabus) ? syllabus.filter((item) => typeof item === "string" && examContentText(item)) : [];
+}
+
+/** Keep existing exam tabs with mapped content indexable; consolidate only empty or duplicate aliases. */
+export function isSubstantiveExamTab(entity, tab) {
+  if (!entity || !tab) return false;
+  // These sections may read separate linked-college and FAQ records after hydration.
+  if (tab === "colleges" || tab === "faq") return true;
+  // Both routes only repeat sections already present on the canonical exam root.
+  if (tab === "overview" || tab === "highlights") return false;
+  if (tab === "sample-paper") return Boolean(examPaperLinks(entity));
+  if (tab === "dates") return Boolean(examContentText(entity.dates_content)) || examStructuredDates(entity).length > 0;
+  if (tab === "syllabus") return examSyllabusItems(entity).length > 0;
+  const fields = EXAM_TAB_FIELDS[tab];
+  if (!fields?.length) return false;
+  return fields.some((field) => Boolean(examContentText(entity[field])));
+}
 const EXAM_GENERATED_STRATEGY_SLUGS = new Set([
   "tips-and-tricks", "last-1-month-preparation-strategy", "last-2-minute-preparation-tips",
   ...[15, 7, 3, 2, 1].map((days) => `${days}-day${days === 1 ? "" : "s"}-preparation-strategy`),
@@ -508,7 +556,7 @@ function examPaperLinks(entity) {
   const links = [
     ...(entity.sample_paper_url ? [{ label: "Sample paper PDF", url: entity.sample_paper_url }] : []),
     ...(Array.isArray(papers) ? papers : []),
-  ].filter((paper) => paper && paper.label && articleSafeUrl(paper.url) && paper.url !== "#");
+  ].filter((paper) => paper && String(paper.label || "").trim() && articleSafeUrl(paper.url) && paper.url !== "#");
   if (!links.length) return "";
   return `<section><h2>Available question papers</h2><ul>${links.map((paper) => `<li>${escapeHtml(String(paper.label || "Question paper"))}</li>`).join("")}</ul></section>`;
 }
@@ -518,10 +566,12 @@ function examPrerenderBody(entity, tab) {
   const fields = EXAM_TAB_FIELDS[tab];
   if (!fields) return articlePrerenderBlocks(entity.summary_content);
   const papers = tab === "sample-paper" ? examPaperLinks(entity) : "";
-  const syllabus = tab === "syllabus" && Array.isArray(entity.syllabus)
-    ? `<ul>${entity.syllabus.filter((item) => typeof item === "string" && item.trim()).map((item) => `<li>${articlePrerenderBlocks(item)}</li>`).join("")}</ul>` : "";
+  const syllabus = tab === "syllabus" && examSyllabusItems(entity).length
+    ? `<ul>${examSyllabusItems(entity).map((item) => `<li>${articlePrerenderBlocks(item)}</li>`).join("")}</ul>` : "";
+  const dates = tab === "dates" && examStructuredDates(entity).length
+    ? `<section><h2>Important dates</h2><ul>${examStructuredDates(entity).map((item) => `<li>${escapeHtml(String(item.event))}: ${escapeHtml(String(item.date))}</li>`).join("")}</ul></section>` : "";
   const content = fields.map((field) => articlePrerenderBlocks(entity[field])).filter(Boolean).join("");
-  return `${papers}${syllabus}${content}`;
+  return `${papers}${syllabus}${dates}${content}`;
 }
 
 export function entityEdgeSeo(entity, url, entityType) {
@@ -534,7 +584,8 @@ export function entityEdgeSeo(entity, url, entityType) {
   const examTabSlug = entityType === "exams" ? segments.at(-1) : "";
   const examStrategyAlias = entityType === "exams" && segments.length > 2
     && (EXAM_GENERATED_STRATEGY_SLUGS.has(examTabSlug) || (examTabSlug === "sample-paper" && !examPaperLinks(entity)));
-  const canonical = `${SITE_URL}${fullPageEntity || examStrategyAlias ? `/${entityType}/${canonicalSlug}` : cleanPath(url.pathname)}`;
+  const examTabIndexable = entityType !== "exams" || segments.length <= 2 || isSubstantiveExamTab(entity, examTabSlug);
+  const canonical = `${SITE_URL}${fullPageEntity || examStrategyAlias || !examTabIndexable ? `/${entityType}/${canonicalSlug}` : cleanPath(url.pathname)}`;
   const tab = segments.length > 2 ? titleCase(segments.at(-1)) : "";
   const name = String(entity.name || entity.full_name || titleCase(segments[1])).trim();
   const rawTitle = articlePlainText(entity.meta_title) || config.fallbackTitle(name);
@@ -587,7 +638,7 @@ export function entityEdgeSeo(entity, url, entityType) {
     description,
     image,
     imageAlt,
-    indexable: true,
+    indexable: examTabIndexable && !examStrategyAlias,
     title,
     structuredData: {
       "@context": "https://schema.org",

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import worker from "../../public/_worker.js";
+import { courseStreams, examCategories } from "@/data/indianLocations";
 
 const shellHtml = readFileSync("index.html", "utf8");
 const routeConfig = JSON.parse(readFileSync("public/_routes.json", "utf8"));
@@ -105,6 +106,7 @@ describe("Cloudflare serving failure classification", () => {
     const slug = route.split("/")[2].replace(/-12345$/, "");
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => rowsResponse([{
       slug, short_id: 12345, name: "Existing entity", description: "Specific details for the existing page.",
+      syllabus: ["Current exam syllabus topics and sections"],
     }]));
     const response = await serve(route);
     const html = await response.text();
@@ -613,6 +615,117 @@ describe("Curated listing discovery", () => {
     expect(html).toContain('<h1>Filter colleges</h1>');
     expect(html).not.toContain("Discover Your Ideal Path");
     expect(api).not.toHaveBeenCalled();
+  });
+
+  it("keeps the Worker facet allowlists aligned with the course and exam controls", () => {
+    const source = readFileSync("public/_worker.js", "utf8");
+    const workerValues = (name: string) => {
+      const body = source.match(new RegExp(`const ${name} = new Set\\(\\[([\\s\\S]*?)\\]\\);`))?.[1];
+      expect(body).toBeTruthy();
+      return [...body!.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+    };
+    expect(workerValues("INDEXABLE_COURSE_STREAMS")).toEqual(courseStreams);
+    expect(workerValues("INDEXABLE_EXAM_CATEGORIES")).toEqual(examCategories);
+  });
+
+  it.each([
+    ["/courses?stream=Engineering", "courses", "category", "Engineering", "Top Engineering Courses in India"],
+    ["/exams?category=Entrance", "exams", "listing_category", "Entrance", "Top Entrance Exams in India"],
+    ["/exams?category=Board", "exams", "listing_category", "Board", "Top Board Exams in India"],
+    ["/exams?category=Sarkari", "exams", "listing_category", "Sarkari", "Top Sarkari Exams in India"],
+    ["/exams?category=Study+Abroad", "exams", "listing_category", "Study Abroad", "Top Study Abroad Exams in India"],
+  ])("renders a supported %s facet with real first-response links", async (route, section, column, value, heading) => {
+    const api = vi.spyOn(globalThis, "fetch").mockResolvedValue(rowsResponse([
+      { name: "Matching & active entry", slug: "matching-entry", short_id: 12345, category: value, listing_category: value },
+    ]));
+    const response = await serve(route);
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain(`rel="canonical" href="https://dekhocampus.com${route}"`);
+    expect(html).toContain('content="index, follow');
+    expect(html).toContain(`<h1>${heading}</h1>`);
+    expect(html).toContain(`href="/${section}/matching-entry-12345"`);
+    expect(html).toContain("Matching &amp; active entry");
+    expect(html).not.toContain("Discover Your Ideal Path");
+    expect((html.match(/<h1\b/g) || []).length).toBe(1);
+    const query = new URL(String(api.mock.calls[0][0])).searchParams;
+    expect(query.get(column)).toBe(`eq.${value}`);
+    expect(query.get("is_active")).toBe("eq.true");
+    expect(query.get("limit")).toBe("18");
+  });
+
+  it.each([
+    ["/courses?stream=Data%20Science", "/courses?stream=Data+Science", "Data Science"],
+    ["/exams?category=Study%20Abroad", "/exams?category=Study+Abroad", "Study Abroad"],
+  ])("normalizes equivalent filtered URLs to one preferred canonical: %s", async (route, preferred, value) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(rowsResponse([
+      { name: "Matching entry", slug: "matching-entry", short_id: 12345, category: value, listing_category: value },
+    ]));
+    const response = await serve(route);
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain(`rel="canonical" href="https://dekhocampus.com${preferred}"`);
+    expect((html.match(/rel="canonical"/g) || []).length).toBe(1);
+    if (route.startsWith("/exams")) {
+      expect(html).toContain("Explore study abroad exams in India.");
+      expect(html).not.toContain("Explore entrance exams and compare");
+    }
+  });
+
+  it("describes Board and Sarkari filters as their actual exam categories", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const category = new URL(String(input)).searchParams.get("listing_category")?.replace(/^eq\./, "") || "";
+      return rowsResponse([{ name: `${category} exam`, slug: "matching-exam", listing_category: category }]);
+    });
+    const board = await serve("/exams?category=Board");
+    expect(await board.text()).toContain("Explore board exams in India.");
+    const sarkari = await serve("/exams?category=Sarkari");
+    expect(await sarkari.text()).toContain("Explore sarkari exams in India.");
+  });
+
+  it.each([
+    ["/courses?stream=Engineering", "Top Engineering Courses in India"],
+    ["/exams?category=Board", "Top Board Exams in India"],
+  ])("noindexes an empty filtered directory: %s", async (route, heading) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(rowsResponse([]));
+    const response = await serve(route);
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain('content="noindex, follow, noarchive"');
+    expect(html).toContain(`<h1>${heading}</h1>`);
+    expect(html).toContain("No matching active entries are currently available.");
+  });
+
+  it.each([
+    ["/courses?stream=Engineering&group=B.Tech", "courses"],
+    ["/courses?stream=Engineering&stream=Science", "courses"],
+    ["/courses?stream=Atlantis", "courses"],
+    ["/courses?utm_source=test", "courses"],
+    ["/exams?category=Board&level=12th", "exams"],
+    ["/exams?category=Board&category=Entrance", "exams"],
+    ["/exams?category=Atlantis", "exams"],
+    ["/exams?utm_source=test", "exams"],
+  ])("noindexes an unsupported directory query without fake records: %s", async (route, section) => {
+    const api = vi.spyOn(globalThis, "fetch");
+    const response = await serve(route);
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain('content="noindex, follow, noarchive"');
+    expect(html).toContain(`<h1>Filter ${section}</h1>`);
+    if (route.includes("utm_source")) {
+      expect(html).toContain(`rel="canonical" href="https://dekhocampus.com/${section}"`);
+    }
+    expect(html).not.toContain("Discover Your Ideal Path");
+    expect(api).not.toHaveBeenCalled();
+  });
+
+  it.each(["/courses?stream=Engineering", "/exams?category=Board"])("does not turn an upstream outage into a fake indexable listing: %s", async (route) => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("Unavailable", { status: 503 }));
+    const response = await serve(route);
+    expect(response.status).toBe(503);
+    expect(response.headers.get("retry-after")).toBe("60");
+    expect(await response.text()).not.toContain("Top Engineering Courses in India");
   });
 
   it.each(curatedPaths)("prerenders useful links instead of an entity 404: %s", async (route) => {
