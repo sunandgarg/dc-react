@@ -90,7 +90,10 @@ export function buildHeaderNavigation(data?: HeaderCatalog): HeaderSection[] {
       ] },
       { title: "Student Tools", items: [
         { label: "Ask Diya AI", href: "#ask-diya" },
-        ...TOOLS_REGISTRY.map((tool) => ({ label: tool.slug === "lock-target" ? "Target with AI" : tool.title, href: `/tools/${tool.slug}` })),
+        ...TOOLS_REGISTRY.map((tool) => ({
+          label: tool.slug === "lock-target" ? "Target with AI" : tool.title,
+          href: tool.slug === "lock-target" ? "/lock-target" : `/tools/${tool.slug}`,
+        })),
         { label: "All Student Tools", href: "/tools" },
       ] },
       { title: "Guidance & Careers", items: [

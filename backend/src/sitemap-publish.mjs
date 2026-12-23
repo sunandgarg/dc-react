@@ -211,6 +211,17 @@ function canonicalPath(value) {
   }
 }
 
+// Shareable form presets and route aliases are not independent search pages.
+// Filter them even when an older immutable seed or published sitemap still
+// contains them, so a live rebuild cannot reintroduce low-value URLs.
+function isNonIndexableHelperSitemapPath(rawPath) {
+  const path = String(rawPath || "").split(/[?#]/, 1)[0].replace(/\/+$/, "") || "/";
+  if (path === "/tools/lock-target") return true;
+  if (["/achieve-target", "/roadmap", "/dream-college-roadmap"].includes(path)) return true;
+  return ["/lock-target", "/achieve-target", "/roadmap", "/dream-college-roadmap", "/resources", "/eligibility-checker", "/college-predictor"]
+    .some((root) => path.startsWith(`${root}/`));
+}
+
 function jsonValues(value) {
   if (value == null || value === "") return [];
   if (Array.isArray(value)) return value.flatMap(jsonValues);
@@ -613,7 +624,10 @@ async function currentSeedEntries(repository, buildSeedSha) {
       });
     }
   }
-  return entries.filter((entry) => !REBUILT_ROOTS.some((rootPath) => entry.path.startsWith(rootPath)));
+  return entries.filter((entry) =>
+    !REBUILT_ROOTS.some((rootPath) => entry.path.startsWith(rootPath)) &&
+    !isNonIndexableHelperSitemapPath(entry.path)
+  );
 }
 
 async function rows(prismaClient, table, columns, requireSlug = true, extraWhere = "") {

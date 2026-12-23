@@ -187,7 +187,7 @@ export default function CollegePredictor() {
 
   return (
     <div className="min-h-screen bg-background">
-      <SEO title={seoTitle} description={seoDesc} />
+      <SEO title={seoTitle} description={seoDesc} canonical="/college-predictor" robots={slug ? "noindex, follow" : undefined} />
       <Navbar />
 
       <main className="container mx-auto px-4 py-6 max-w-3xl">

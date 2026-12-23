@@ -1,7 +1,7 @@
 /**
- * Per-slug rich SEO metadata for /lock-target/:slug routes.
- * Generates GenZ-targeted, intent-rich titles/descriptions/keywords + JSON-LD HowTo schema
- * so each trending target ranks for the actual queries students search.
+ * Metadata for the preferred target tool landing page and shareable presets.
+ * Presets prefill the same interactive form, so they canonicalize to the
+ * landing page and are excluded from indexing.
  */
 
 import { SITE_URL } from "@/lib/constant";
@@ -153,55 +153,9 @@ export function buildLockTargetSeo(slug?: string): LockTargetSeo {
   ];
   const keywords = Array.from(new Set(seedKeywords)).slice(0, 25).join(", ");
 
-  const canonical = `${SITE}/lock-target/${slug}`;
+  const canonical = `${SITE}/lock-target`;
   const ogImage = `${SITE}/og-lock-target.jpg`;
-
-  const jsonLd: object[] = [
-    {
-      "@context": "https://schema.org",
-      "@type": "HowTo",
-      name: `How to crack ${target} in ${YEAR} - AI roadmap`,
-      description,
-      totalTime: "P12M",
-      step: [
-        { "@type": "HowToStep", name: "Lock your target", text: `Pick ${target} as your dream college and commit.` },
-        { "@type": "HowToStep", name: "Crack the entrance", text: `Build a phase-wise plan for ${examPhrase}.` },
-        { "@type": "HowToStep", name: "Follow weekly plan", text: "Stick to a subject-wise weekly study schedule and mock test cycle." },
-        { "@type": "HowToStep", name: "Backup plan", text: "Always have 3-5 backup colleges from the same exam." },
-        { "@type": "HowToStep", name: "Download PDF", text: "Download your personalised AI roadmap PDF and revisit it monthly." },
-      ],
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: SITE },
-        { "@type": "ListItem", position: 2, name: "Lock Your Target", item: `${SITE}/lock-target` },
-        { "@type": "ListItem", position: 3, name: target, item: canonical },
-      ],
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: [
-        {
-          "@type": "Question",
-          name: `Which exam do I need for ${target}?`,
-          acceptedAnswer: { "@type": "Answer", text: `Most aspirants enter ${target} via ${examPhrase}. The AI roadmap maps the exact exam, syllabus & target score for you.` },
-        },
-        {
-          "@type": "Question",
-          name: `Is ${p.college} possible from Class 11 / 12?`,
-          acceptedAnswer: { "@type": "Answer", text: `Yes - with a focused phase-wise plan starting today. The roadmap shows weekly hours, books and mocks to reach the cutoff.` },
-        },
-        {
-          "@type": "Question",
-          name: "Do I get a downloadable PDF?",
-          acceptedAnswer: { "@type": "Answer", text: "Yes. Every locked target ships a free branded PDF roadmap you can print or share." },
-        },
-      ],
-    },
-  ];
+  const jsonLd: object[] = [];
 
   return { title, description, keywords, canonical, ogImage, jsonLd, hero: { college: p.college, course: p.course } };
 }

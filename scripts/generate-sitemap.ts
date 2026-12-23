@@ -3,8 +3,8 @@ import { writeFileSync } from "fs";
 import { resolve } from "path";
 import { loadEnv } from "vite";
 import { buildCollegeHref, buildCourseHref, buildExamHref } from "../src/lib/entityUrls";
-import { eligibilityComboSlugs, predictorComboSlugs } from "../src/lib/seoSubSlugs";
-import { LOCK_TARGET_TRENDING_SLUGS, TOOL_SLUGS } from "../src/lib/toolsRegistry";
+import { INDEXABLE_TOOL_SLUGS } from "../src/lib/toolsRegistry";
+import { isNonIndexableHelperSitemapPath } from "../src/lib/sitemapHelperRoutes";
 import {
   COLLEGE_DETAIL_TABS,
   COURSE_DETAIL_TABS,
@@ -326,16 +326,7 @@ function filterEntries(): SitemapEntry[] {
 }
 
 function toolEntries(): SitemapEntry[] {
-  return [
-    ...TOOL_SLUGS.map((slug) => ({ path: `/tools/${slug}`, changefreq: "monthly" as const, priority: "0.55" })),
-    ...eligibilityComboSlugs().map((slug) => ({ path: `/eligibility-checker/${slug}`, changefreq: "weekly" as const, priority: "0.55" })),
-    ...predictorComboSlugs().map((slug) => ({ path: `/college-predictor/${slug}`, changefreq: "weekly" as const, priority: "0.55" })),
-    ...LOCK_TARGET_TRENDING_SLUGS.flatMap((slug) => ["lock-target", "achieve-target", "roadmap", "dream-college-roadmap"].map((prefix) => ({
-      path: `/${prefix}/${slug}`,
-      changefreq: "weekly" as const,
-      priority: "0.55",
-    }))),
-  ];
+  return INDEXABLE_TOOL_SLUGS.map((slug) => ({ path: `/tools/${slug}`, changefreq: "monthly" as const, priority: "0.55" }));
 }
 
 async function studyEntries(): Promise<SitemapEntry[]> {
@@ -414,7 +405,7 @@ function canonicalSeedPath(rawLocation: string) {
     if (pathname.startsWith("/college/")) pathname = pathname.replace(/^\/college\//, "/colleges/");
     pathname = canonicalSitemapSectionPath(pathname);
     const allowed = pathname === "/" || PUBLIC_ROUTE_ROOTS.some((root) => pathname === root || pathname.startsWith(`${root}/`));
-    return allowed ? `${pathname}${url.search}` : null;
+    return allowed && !isNonIndexableHelperSitemapPath(pathname) ? `${pathname}${url.search}` : null;
   } catch {
     return null;
   }
@@ -645,6 +636,7 @@ function writeSitemaps(entries: SitemapEntry[], articles: any[]) {
   const unique = all.filter((entry) => {
     if (!entry.path || seen.has(entry.path)) return false;
     const path = entry.path.split("?")[0];
+    if (isNonIndexableHelperSitemapPath(path)) return false;
     if (/^\/study-material\/class-\d+\/[^/]+\/[^/]+\/[^/]+$/.test(path)) return false;
     if (/^\/college-study-material\/[^/]+\/[^/]+\/semester-\d+$/.test(path)) return false;
     if (path.startsWith("/college-study-material/") && path.split("/").some(isGeneratedStudyPlaceholderSlug)) return false;

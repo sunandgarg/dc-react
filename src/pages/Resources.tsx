@@ -27,23 +27,38 @@ const PAGE_SIZE = 12;
  *   class-11-chemistry-notes
  * Returns { board, classNum, subject, type } where present.
  */
-function parseResourceSlug(slug?: string) {
-  if (!slug) return {} as { board?: string; classNum?: number; subject?: string; type?: string };
-  const s = slug.toLowerCase();
-  const out: any = {};
-  const boards = ["cbse", "icse", "isc", "state-board", "ib", "cambridge"];
-  const board = boards.find(b => s.includes(b));
-  if (board) out.board = board;
-  const cm = s.match(/class-(\d{1,2})/);
-  if (cm) out.classNum = Number(cm[1]);
-  if (s.endsWith("-pyq") || s.includes("-pyq-") || s.includes("question-paper")) out.type = "pyq";
-  else if (s.includes("ncert")) out.type = "ncert";
-  else if (s.includes("notes")) out.type = "notes";
-  else if (s.includes("sample")) out.type = "sample";
-  // remainder treated as subject if alpha
-  const subjects = ["physics","chemistry","biology","maths","mathematics","english","hindi","sanskrit","accountancy","economics","business-studies","computer-science","political-science","history","geography"];
-  const sub = subjects.find(x => s.includes(x));
-  if (sub) out.subject = sub === "mathematics" ? "maths" : sub;
+type ResourcePreset = { board?: string; classNum?: number; subject?: string; type?: string; valid: boolean };
+
+const RESOURCE_BOARDS = ["cbse", "icse", "isc", "state-board", "ib", "cambridge"];
+const RESOURCE_SUBJECTS = ["physics", "chemistry", "biology", "maths", "mathematics", "english", "hindi", "sanskrit", "accountancy", "economics", "business-studies", "computer-science", "political-science", "history", "geography"];
+const RESOURCE_TYPE_ALIASES: Record<string, string> = {
+  pyq: "pyq", "question-paper": "pyq", "question-papers": "pyq",
+  ncert: "ncert", "ncert-solutions": "ncert",
+  notes: "notes", "revision-notes": "notes",
+  sample: "sample", "sample-papers": "sample",
+};
+
+/** A saved filter must consist entirely of recognised facets; partial matches create misleading pages. */
+export function parseResourceSlug(slug?: string): ResourcePreset {
+  if (!slug) return { valid: true };
+  if (slug.length > 80 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return { valid: false };
+
+  const parts = slug.split("-");
+  const candidates = [
+    ...RESOURCE_BOARDS.map(value => ({ tokens: value.split("-"), facet: "board" as const, value })),
+    ...CLASSES.map(value => ({ tokens: ["class", String(value)], facet: "classNum" as const, value })),
+    ...RESOURCE_SUBJECTS.map(value => ({ tokens: value.split("-"), facet: "subject" as const, value: value === "mathematics" ? "maths" : value })),
+    ...Object.entries(RESOURCE_TYPE_ALIASES).map(([alias, value]) => ({ tokens: alias.split("-"), facet: "type" as const, value })),
+  ].sort((a, b) => b.tokens.length - a.tokens.length);
+  const out: ResourcePreset = { valid: true };
+
+  for (let i = 0; i < parts.length;) {
+    const match = candidates.find(candidate => candidate.tokens.every((token, offset) => parts[i + offset] === token));
+    if (!match || out[match.facet] !== undefined) return { valid: false };
+    if (match.facet === "classNum") out.classNum = match.value as number;
+    else out[match.facet] = match.value as string;
+    i += match.tokens.length;
+  }
   return out;
 }
 
@@ -109,7 +124,22 @@ export default function Resources() {
   const dynamicTitle = titleParts.length
     ? `${titleParts.join(" ")} - Free Download | DekhoCampus`
     : "Free Study Resources - PYQs, NCERT Solutions, Notes & Sample Papers | DekhoCampus";
-  const canonical = slug ? `/resources/${slug}` : "/resources";
+  const invalidSlug = Boolean(slug && !preset.valid);
+
+  if (invalidSlug) {
+    return (
+      <div className="min-h-screen bg-background">
+        <SEO title="Resource Filter Unavailable | DekhoCampus" description="This study resource filter is unavailable. Browse the current study resources instead." canonical="/resources" robots="noindex, follow" />
+        <Navbar />
+        <main className="container py-16 text-center">
+          <h1 className="text-2xl font-bold text-foreground">Resource filter unavailable</h1>
+          <p className="mt-3 text-muted-foreground">This saved filter cannot be opened. You can browse the current resources by class, board and subject.</p>
+          <Link to="/resources" className="mt-5 inline-block font-semibold text-primary underline">Browse study resources</Link>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -117,7 +147,7 @@ export default function Resources() {
         description={titleParts.length
           ? `Download free ${titleParts.join(" ")} - verified PDFs, last-10-year question papers, revision notes and sample papers.`
           : "Browse 200+ free study resources for Class 8-12: NCERT solutions, last 10-year question papers, revision notes & sample papers across CBSE, ICSE & State boards."}
-        canonical={canonical} />
+        canonical="/resources" robots={slug ? "noindex, follow" : undefined} />
       <Navbar />
       <main>
         <section className="bg-gradient-to-br from-primary/5 via-background to-background border-b border-border">
