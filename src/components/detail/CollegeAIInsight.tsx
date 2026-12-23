@@ -7,23 +7,21 @@ interface Props {
 
 /**
  * 2026 redesign - conversational AI insight at the top of the read.
- * Reassures the visitor with a brand-voiced summary of "why this college".
- * Pulls from dynamic admin-written content when available, otherwise
- * synthesises from the college fields.
+ * Shows the admin-written summary when available, or a factual snapshot from
+ * recorded fields. Missing facts must not become invented ratings or urgency.
  */
 export function CollegeAIInsight({ college }: Props) {
   const name = college.short_name || college.name;
-  // Use admin-written summary if present; else build a reasonable default.
-  const summary: string | undefined = (college as any).ai_summary || undefined;
+  const summary = String((college as any).ai_summary || "").trim();
+  const rating = Number(college.rating);
+  const hasRating = Number.isFinite(rating) && rating > 0 && rating <= 5;
 
   const fallback = (
     <>
-      {name} has a DekhoCampus Rating of <span className="font-bold text-slate-900">{displayRating(college.rating)}/5</span>. With an average placement of{" "}
-      <span className="font-bold text-slate-900">{college.placement || "-"}</span>, it&apos;s a{" "}
-      <span className="font-bold text-blue-600">strong fit</span> if you value{" "}
-      {college.category?.toLowerCase() || "quality education"} in{" "}
-      {college.location || "India"}. Apply early -{" "}
-      <span className="font-bold text-[#e85d3a]">seats fill fast</span> for the upcoming session.
+      {name}{college.location ? ` is listed in ${college.location}` : ""}.
+      {hasRating && <> DekhoCampus rating: <span className="font-bold text-slate-900">{displayRating(rating)}/5</span>.</>}
+      {college.placement && <> Reported average package: <span className="font-bold text-slate-900">{college.placement}</span>.</>}
+      {" "}Check the current programme, eligibility, fee and admission details with the institution before applying.
     </>
   );
 
@@ -34,7 +32,7 @@ export function CollegeAIInsight({ college }: Props) {
           <CircleDot className="w-4 h-4 text-white" />
         </div>
         <span className="font-bold text-blue-700 text-sm md:text-base">
-          DekhoCampus AI Insight
+          {summary ? "DekhoCampus AI Insight" : "College snapshot"}
         </span>
       </div>
       <p className="text-slate-700 leading-relaxed text-sm md:text-base">

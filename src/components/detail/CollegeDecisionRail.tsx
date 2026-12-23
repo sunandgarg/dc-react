@@ -1,4 +1,3 @@
-import { StudentAvatars } from "@/components/StudentAvatars";
 import { useEffect, useState } from "react";
 import { ArrowRight, Download, Star, Play } from "lucide-react";
 import { ApplyButton } from "@/components/ApplyButton";
@@ -21,22 +20,25 @@ interface Props {
  * 2026 redesign - sticky decision rail.
  * Anchors the user to a single confident next step:
  * Apply (primary orange) → Talk to Counselor (secondary) → Brochure (tertiary).
- * Includes deadline urgency, live social-proof and a campus tour entry point.
+ * Shows a published admission deadline when one exists and a campus tour entry point.
  */
 export function CollegeDecisionRail({ college }: Props) {
   const [countdown, setCountdown] = useState<string>("");
-  const hasExplicitDeadline = !!(college as any).admission_deadline;
+  const deadlineTimestamp = Date.parse(String((college as any).admission_deadline || ""));
+  const hasExplicitDeadline = Number.isFinite(deadlineTimestamp);
   const [isClosed, setIsClosed] = useState(false);
 
   useEffect(() => {
-    const deadline = hasExplicitDeadline
-      ? new Date((college as any).admission_deadline).getTime()
-      : Date.now() + 14 * 24 * 60 * 60 * 1000;
+    if (!hasExplicitDeadline) {
+      setIsClosed(false);
+      setCountdown("");
+      return;
+    }
 
     const tick = () => {
-      const diff = deadline - Date.now();
+      const diff = deadlineTimestamp - Date.now();
       if (diff <= 0) {
-        setIsClosed(hasExplicitDeadline);
+        setIsClosed(true);
         setCountdown("");
         return;
       }
@@ -51,12 +53,9 @@ export function CollegeDecisionRail({ college }: Props) {
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
-  }, [college, hasExplicitDeadline]);
-
-  const seedSrc = (college.slug || college.name || "x") as string;
-  let seed = 0;
-  for (let i = 0; i < seedSrc.length; i++) seed = (seed * 31 + seedSrc.charCodeAt(i)) >>> 0;
-  const interestedToday = 200 + (seed % 800);
+  }, [deadlineTimestamp, hasExplicitDeadline]);
+  const rating = Number(college.rating);
+  const hasRating = Number.isFinite(rating) && rating > 0 && rating <= 5;
 
   return (
     <div className="space-y-4">
@@ -64,15 +63,19 @@ export function CollegeDecisionRail({ college }: Props) {
       <div className="bg-white rounded-3xl p-6 md:p-7 shadow-xl shadow-slate-200/60 border border-slate-100">
         <div className="text-center mb-6">
           <p className="text-slate-500 text-xs md:text-sm mb-2">Application status</p>
-          {isClosed ? (
+          {!hasExplicitDeadline ? (
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-slate-100 text-slate-600 rounded-full text-xs font-bold">
+              Check current admission dates
+            </div>
+          ) : isClosed ? (
             <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-slate-100 text-slate-600 rounded-full text-xs font-bold">
               <span className="w-2 h-2 bg-slate-400 rounded-full" />
-              Applications closed - join waitlist
+              Published deadline has passed
             </div>
           ) : (
             <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-orange-50 text-[#e85d3a] rounded-full text-xs font-bold">
               <span className="w-2 h-2 bg-[#e85d3a] rounded-full animate-pulse" />
-              Closing in {countdown || "soon"}
+              Published deadline in {countdown || "soon"}
             </div>
           )}
         </div>
@@ -87,7 +90,7 @@ export function CollegeDecisionRail({ college }: Props) {
             applyUrl={(college as any).apply_url}
             className="w-full !h-auto !bg-[#e85d3a] hover:!bg-[#d14b2d] !text-white font-bold !py-4 !rounded-2xl shadow-lg shadow-orange-200 hover:scale-[1.02] transition-transform text-sm md:text-base"
             icon={<ArrowRight className="w-4 h-4 mr-2" />}
-            label="Apply for Admission"
+            label={hasExplicitDeadline && !isClosed ? "Apply for Admission" : "Explore Admission Options"}
           />
 
           {!isAmityNoidaCollege(college.slug) && <ApplyButton
@@ -121,20 +124,12 @@ export function CollegeDecisionRail({ college }: Props) {
           )}
         </div>
 
-        {/* Social proof */}
-        <div className="mt-7 pt-5 border-t border-slate-100 space-y-3">
-          <div className="flex items-center gap-3">
-            <StudentAvatars extraCount={Math.floor(interestedToday / 100)} />
-            <p className="text-xs text-slate-500 font-medium leading-tight">
-              <span className="text-slate-900 font-bold">~{(Math.round(interestedToday * 7 / 100) / 10).toFixed(1)}k</span> students viewed this college this week
-            </p>
-          </div>
-
+        {hasRating && <div className="mt-7 pt-5 border-t border-slate-100">
           <div className="flex items-center gap-2 text-[#e85d3a] text-xs font-bold">
             <Star className="w-4 h-4 fill-current" />
-            DekhoCampus Rating: {displayRating(college.rating)} / 5.0
+            DekhoCampus Rating: {displayRating(rating)} / 5.0
           </div>
-        </div>
+        </div>}
       </div>
 
       {/* Secondary - campus tour (rich video preview card) */}
