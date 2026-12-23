@@ -281,12 +281,15 @@ async function tagArchiveMetadata(url, metadata, rawTag) {
     site_scope: "eq.dekhocampus",
     status: "eq.Published",
     is_active: "eq.true",
-    language_code: language ? `eq.${language}` : "neq.en",
+    ...(language === "en" ? {} : { language_code: language ? `eq.${language}` : "neq.en" }),
     or: newsTagFilter(rawTag),
     order: "created_at.desc,id.asc",
     offset: String((page - 1) * 10),
     limit: "11",
   });
+  // Older English articles can have no language code. The sitemap counts
+  // those as English, so the archive must read the same published rows.
+  if (language === "en") query.append("or", "(language_code.eq.en,language_code.is.null)");
   const articles = await fetchPublicRows("articles", query, 30);
   if (!articles.length) return { ...metadata, indexable: false, notFound: true };
   const escape = (value) => String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -295,9 +298,12 @@ async function tagArchiveMetadata(url, metadata, rawTag) {
   const pageLink = (number) => number === 1 ? tagPath : `${tagPath}?page=${number}`;
   const previous = page > 1 ? `<a href="${pageLink(page - 1)}">Newer articles</a>` : "";
   const next = articles.length > 10 ? `<a href="${pageLink(page + 1)}">Older articles</a>` : "";
+  const distinctArticleCount = new Set(articles.map((article) => article.slug).filter(Boolean)).size;
+  const indexable = metadata.indexable && page === 1 && distinctArticleCount >= 2;
   return {
     ...metadata,
-    canonical: `https://dekhocampus.com${tagPath}${page > 1 && metadata.indexable ? `?page=${page}` : ""}`,
+    indexable,
+    canonical: `https://dekhocampus.com${tagPath}`,
     title: `${label} News & Updates | DekhoCampus`,
     description: `Read the latest DekhoCampus articles about ${label}.`,
     prerenderHtml: `<main data-dc-edge-prerender style="max-width:1000px;margin:32px auto;padding:0 20px;font-family:var(--font-site,sans-serif);line-height:1.6;color:#111827"><nav aria-label="News sections"><a href="/news">All News</a></nav><h1>${escape(label)} News and Updates${page > 1 ? ` - Page ${page}` : ""}</h1><p>Articles tagged ${escape(label)}.</p>${items ? `<ul>${items}</ul>` : "<p>No matching articles are currently available.</p>"}<nav aria-label="Tag archive pages">${previous}${previous && next ? " | " : ""}${next}</nav></main>`,
@@ -325,11 +331,11 @@ function isGeneratedCollegeStudySlug(value) {
 }
 
 function hasStudyExplanation(value) {
-  return String(value || "").trim().length >= 160;
+  return studyPlainText(value).length >= 160;
 }
 
 function studyPlainText(value) {
-  return String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  return String(value || "").replace(/<[^>]*>/g, " ").replace(/&(?:nbsp|#0*160|#x0*a0);/gi, " ").replace(/\s+/g, " ").trim();
 }
 
 function studyResourceHref(resource) {
@@ -340,7 +346,8 @@ function studyResourceHref(resource) {
       const url = new URL(value, "https://dekhocampus.com");
       if (!["https:", "http:"].includes(url.protocol)) continue;
       const host = url.hostname.toLowerCase();
-      if (["example.com", "www.example.com", "example.org", "example.net", "placeholder.dekhocampus.com", "localhost", "127.0.0.1"].includes(host)) continue;
+      if (["example.com", "example.org", "example.net", "example.edu"].some((domain) => host === domain || host.endsWith(`.${domain}`))) continue;
+      if (["placeholder.dekhocampus.com", "localhost", "127.0.0.1"].includes(host)) continue;
       if (["africau.edu", "www.africau.edu"].includes(host) && url.pathname === "/images/default/sample.pdf") continue;
       if (/^\/seed\/resource-\d+\.pdf$/i.test(url.pathname)) continue;
       return url.href;
@@ -354,6 +361,13 @@ function studyResourceHref(resource) {
 function isUsefulStudyResource(resource) {
   return !isGeneratedStudyResource(resource)
     && Boolean(studyResourceHref(resource) || hasStudyExplanation(studyPlainText(resource.content_html)) || hasStudyExplanation(resource.description));
+}
+
+function isMeaningfulSchoolChapter(chapter, resources, subjectSlug) {
+  if (isGeneratedSchoolChapter(chapter, subjectSlug)) return false;
+  if (hasStudyExplanation(chapter.description)) return true;
+  return Boolean(chapter.id && resources.some((resource) => resource.chapter_id === chapter.id
+    && isUsefulStudyResource(resource)));
 }
 
 function studyResourceItems(resources) {
@@ -420,11 +434,13 @@ async function studyMaterialMetadata(metadata, route) {
     ]);
     if (!board || !subject) return missing();
     const [chapterRows, resourceRows] = await Promise.all([
-      studyRows("study_chapters", "slug,name,description", { subject_id: `eq.${subject.id}` }, ["slug", "name"], 100),
-      studyRows("study_resources", "title,chapter_id,file_url,description,content_html", { subject_id: `eq.${subject.id}` }, ["title"], 40),
+      studyRows("study_chapters", "id,slug,name,description", { subject_id: `eq.${subject.id}` }, ["id", "slug", "name"], 100),
+      studyRows("study_resources", "title,chapter_id,file_url,description,content_html", { subject_id: `eq.${subject.id}` }, ["title"], 200),
     ]);
-    const chapters = chapterRows.filter((chapter) => !isGeneratedSchoolChapter(chapter, subjectSlug));
-    const resources = resourceRows.filter(isUsefulStudyResource);
+    const chapters = chapterRows.filter((chapter) => isMeaningfulSchoolChapter(chapter, resourceRows, subjectSlug));
+    const visibleChapterIds = new Set(chapters.map((chapter) => chapter.id));
+    const resources = resourceRows.filter((resource) => isUsefulStudyResource(resource)
+      && (!resource.chapter_id || visibleChapterIds.has(resource.chapter_id)));
     if (chapterSlug && !chapters.some((chapter) => chapter.slug === chapterSlug)) return missing();
     const chapter = chapterSlug ? chapters.find((item) => item.slug === chapterSlug) : null;
     const description = `Browse Class ${classNum} ${subject.name} chapters and available notes, sample papers or previous year questions for ${board.name}.`;

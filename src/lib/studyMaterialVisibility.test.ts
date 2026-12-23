@@ -5,6 +5,7 @@ import {
   hasSubstantiveStudyDescription,
   isGeneratedSchoolChapter,
   isGeneratedSchoolResource,
+  isMeaningfulSchoolChapter,
 } from "./studyMaterialVisibility";
 
 describe("study material visibility", () => {
@@ -38,5 +39,19 @@ describe("study material visibility", () => {
   it("requires an explanation beyond a short placeholder sentence", () => {
     expect(hasSubstantiveStudyDescription("Resources will be added soon.")).toBe(false);
     expect(hasSubstantiveStudyDescription("<p>" + "A detailed account of the actual syllabus and available preparation material. ".repeat(3) + "</p>")).toBe(true);
+  });
+
+  it("requires a substantive chapter explanation or a useful resource assigned to it", () => {
+    const short = { id: "old-1", slug: "old-motion", name: "Motion", description: "A short recap." };
+    const full = { id: "new-1", slug: "electrostatics", name: "Electrostatics", description: "Electric charges and fields are explained through worked examples and diagrams. ".repeat(3) };
+    const note = { chapter_id: "old-1", title: "Worked notes", content_html: "<p>" + "Detailed derivations and solved examples for each main concept in the chapter. ".repeat(3) + "</p>" };
+    expect(isMeaningfulSchoolChapter(short, [], "physics")).toBe(false);
+    expect(isMeaningfulSchoolChapter(full, [], "physics")).toBe(true);
+    expect(isMeaningfulSchoolChapter(short, [{ ...note, chapter_id: "another-chapter" }], "physics")).toBe(false);
+    expect(isMeaningfulSchoolChapter(short, [{ chapter_id: "old-1", title: "Unlinked notes", content_html: "Brief notes." }], "physics")).toBe(false);
+    expect(isMeaningfulSchoolChapter(short, [{ chapter_id: "old-1", title: "Example PDF", file_url: "https://example.edu/sample.pdf" }], "physics")).toBe(false);
+    expect(isMeaningfulSchoolChapter(short, [{ chapter_id: "old-1", title: "NCERT exercises", file_url: "https://ncert.nic.in/exercises.pdf" }], "physics")).toBe(true);
+    expect(isMeaningfulSchoolChapter(short, [note], "physics")).toBe(true);
+    expect(isMeaningfulSchoolChapter({ ...full, slug: "physics-ch-1", name: "Chapter 1 - Physics Topic 1" }, [note], "physics")).toBe(false);
   });
 });

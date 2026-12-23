@@ -63,7 +63,7 @@ describe("News page tag redirect", () => {
     expect(getByTestId("seo-canonical").getAttribute("data-canonical")).toBe("/news/tag/admissions-2026");
   });
 
-  it("keeps tag archive filters out of the canonical while retaining pagination", () => {
+  it("consolidates filtered and paginated tag views on the clean archive", () => {
     const { getByTestId } = render(
       <MemoryRouter initialEntries={["/news/tag/admissions-calendar?category=Admissions&page=2"]}>
         <Routes>
@@ -71,6 +71,6 @@ describe("News page tag redirect", () => {
         </Routes>
       </MemoryRouter>
     );
-    expect(getByTestId("seo-canonical").getAttribute("data-canonical")).toBe("/news/tag/admissions-calendar?page=2");
+    expect(getByTestId("seo-canonical").getAttribute("data-canonical")).toBe("/news/tag/admissions-calendar");
   });
 });

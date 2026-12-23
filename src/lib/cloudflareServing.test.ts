@@ -112,7 +112,7 @@ describe("Cloudflare serving failure classification", () => {
     expect(response.status).toBe(200);
     expect(await response.text()).toContain('content="index, follow');
   });
-  it("serves a tag archive with matching article links in initial HTML", async () => {
+  it("keeps a one-article tag archive readable but out of the index", async () => {
     const api = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const query = new URL(String(input)).searchParams;
       return rowsResponse(query.get("or")?.includes('tags.cs.["admissions calendar"]')
@@ -125,8 +125,45 @@ describe("Cloudflare serving failure classification", () => {
     expect(html).toContain('<h1>Admissions Calendar News and Updates</h1>');
     expect(html).toContain('<a href="/news/admissions-story">Admissions story</a>');
     expect(html).toContain('rel="canonical" href="https://dekhocampus.com/news/tag/admissions-calendar"');
+    expect(html).toContain('content="noindex, follow, noarchive"');
     expect(html).not.toContain("Discover Your Ideal Path");
-    expect(new URL(String(api.mock.calls[0][0])).searchParams.get("limit")).toBe("11");
+    const query = new URL(String(api.mock.calls[0][0])).searchParams;
+    expect(query.get("limit")).toBe("11");
+    expect(query.getAll("or")).toContain("(language_code.eq.en,language_code.is.null)");
+  });
+  it("indexes only matching English articles, including legacy rows without a language code", async () => {
+    const records = [
+      { slug: "admissions-story", title: "Admissions story", tags: ["admissions calendar"], language_code: null, created_at: "2026-12-20T00:00:00Z" },
+      { slug: "admissions-deadline", title: "Admissions deadline", tags: ["admissions calendar"], language_code: "en", created_at: "2026-12-19T00:00:00Z" },
+      { slug: "unrelated-story", title: "Unrelated story", tags: ["engineering"], language_code: "en", created_at: "2026-12-18T00:00:00Z" },
+      { slug: "hindi-story", title: "Hindi story", tags: ["admissions calendar"], language_code: "hi", created_at: "2026-12-17T00:00:00Z" },
+    ];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const groups = new URL(String(input)).searchParams.getAll("or");
+      const hasTagFilter = groups.some((group) => group.includes('tags.cs.["admissions calendar"]'));
+      const hasEnglishFilter = groups.includes("(language_code.eq.en,language_code.is.null)");
+      return rowsResponse(records.filter((row) => hasTagFilter && row.tags.includes("admissions calendar")
+        && hasEnglishFilter && (row.language_code === "en" || row.language_code === null)));
+    });
+    const response = await serve("/news/tag/admissions-calendar");
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain('content="index, follow');
+    expect(html).toContain('<a href="/news/admissions-story">Admissions story</a>');
+    expect(html).toContain('<a href="/news/admissions-deadline">Admissions deadline</a>');
+    expect(html).not.toContain("Unrelated story");
+    expect(html).not.toContain("Hindi story");
+  });
+  it("keeps a paginated tag view noindex with the clean first-page canonical", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(rowsResponse([
+      { slug: "older-story", title: "Older story", created_at: "2026-11-20T00:00:00Z" },
+    ]));
+    const response = await serve("/news/tag/admissions-calendar?page=2");
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain('content="noindex, follow, noarchive"');
+    expect(html).toContain('rel="canonical" href="https://dekhocampus.com/news/tag/admissions-calendar"');
+    expect(html).toContain('href="/news/tag/admissions-calendar">Newer articles</a>');
   });
   it("returns a real 404 for a tag archive without matching articles", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(rowsResponse([]));
@@ -142,8 +179,8 @@ describe("Cloudflare serving failure classification", () => {
       const { pathname } = new URL(String(input));
       const rows = pathname.endsWith("/study_boards") ? [{ slug: "cbse", name: "CBSE" }]
         : pathname.endsWith("/study_subjects") ? [{ id: "subject-1", slug: "physics", name: "Physics", description: "Electricity and optics preparation." }]
-          : pathname.endsWith("/study_chapters") ? [{ slug: "electricity", name: "Current Electricity", description: "Circuit problems." }]
-            : pathname.endsWith("/study_resources") ? [{ title: "CBSE Physics sample paper", chapter_id: null, file_url: "https://dekhocampus.com/storage/v1/object/public/study-material/cbse-physics.pdf" }] : [];
+          : pathname.endsWith("/study_chapters") ? [{ id: "chapter-1", slug: "electricity", name: "Current Electricity", description: "Circuit problems." }]
+            : pathname.endsWith("/study_resources") ? [{ title: "CBSE Physics sample paper", chapter_id: "chapter-1", file_url: "https://dekhocampus.com/storage/v1/object/public/study-material/cbse-physics.pdf" }] : [];
       return rowsResponse(rows);
     });
     const response = await serve("/study-material/class-12/cbse/physics/electricity");
@@ -165,7 +202,7 @@ describe("Cloudflare serving failure classification", () => {
       const pathname = new URL(String(input)).pathname;
       return rowsResponse(pathname.endsWith("/study_boards") ? [{ slug: "cbse", name: "CBSE" }]
         : pathname.endsWith("/study_subjects") ? [{ id: "physics-id", slug: "physics", name: "Physics", description: "Physics subject" }]
-          : pathname.endsWith("/study_chapters") ? [{ slug: "physics-ch-1", name: "Chapter 1 - Physics Topic 1", description: "Seed topic" }]
+          : pathname.endsWith("/study_chapters") ? [{ id: "seed-chapter-1", slug: "physics-ch-1", name: "Chapter 1 - Physics Topic 1", description: "Seed topic" }]
             : pathname.endsWith("/study_resources") ? [
               { title: "Seed Resource 342 - NCERT", file_url: "" },
               { title: "Physics example paper", file_url: "https://example.com/seed/resource-7.pdf" },
@@ -181,6 +218,42 @@ describe("Cloudflare serving failure classification", () => {
     const chapter = await serve("/study-material/class-12/cbse/physics/physics-ch-1");
     expect(chapter.status).toBe(404);
     expect(await chapter.text()).toContain('content="noindex, follow, noarchive"');
+  });
+
+  it("omits short unsupported chapters while retaining substantive chapters", async () => {
+    const explanation = "This Class 12 chapter explains the underlying principles, gives worked examples, and shows how to apply the key equations to examination questions. ".repeat(2);
+    const shortChapters = Array.from({ length: 8 }, (_, index) => ({
+      id: `legacy-${index + 1}`, slug: `legacy-topic-${index + 1}`,
+      name: `Old topic ${index + 1}`, description: "A short overview.",
+    }));
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const pathname = new URL(String(input)).pathname;
+      return rowsResponse(pathname.endsWith("/study_boards") ? [{ slug: "cbse", name: "CBSE" }]
+        : pathname.endsWith("/study_subjects") ? [{ id: "physics-id", slug: "physics", name: "Physics", description: "Class 12 Physics." }]
+          : pathname.endsWith("/study_chapters") ? [
+            ...shortChapters,
+            { id: "chapter-electrostatics", slug: "electrostatics", name: "Electrostatics", description: explanation },
+            { id: "chapter-optics", slug: "ray-optics", name: "Ray Optics", description: "Ray optics notes." },
+          ]
+            : pathname.endsWith("/study_resources") ? [
+              ...shortChapters.map((chapter) => ({
+                title: `Unlinked notes ${chapter.id}`, chapter_id: chapter.id, file_url: "https://example.edu/sample.pdf",
+              })),
+              { title: "Ray Optics worked notes", chapter_id: "chapter-optics", file_url: "", content_html: explanation },
+            ] : []);
+    });
+    const subject = await serve("/study-material/class-12/cbse/physics");
+    const html = await subject.text();
+    expect(subject.status).toBe(200);
+    expect(html).toContain("Electrostatics");
+    expect(html).toContain("Ray Optics");
+    expect(html).not.toContain("Old topic");
+    expect(html).not.toContain("Unlinked notes");
+    const unsupported = await serve("/study-material/class-12/cbse/physics/legacy-topic-1");
+    expect(unsupported.status).toBe(404);
+    expect(await unsupported.text()).toContain('content="noindex, follow, noarchive"');
+    const supported = await serve("/study-material/class-12/cbse/physics/electrostatics");
+    expect(supported.status).toBe(200);
   });
 
   it("keeps substantive school explanations indexable without inventing downloads", async () => {

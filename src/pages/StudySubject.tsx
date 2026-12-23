@@ -14,7 +14,7 @@ import { backendClient } from "@/integrations/backend/client";
 import { RichText } from "@/components/detail/RichText";
 import { toast } from "sonner";
 import { clearStudyBundleProof, getStudyBundleProof, requestStudyBundleDownload } from "@/lib/studyBundleProof";
-import { hasActionableStudyUrl, hasMeaningfulSchoolResource, hasSubstantiveStudyDescription, isGeneratedSchoolChapter } from "@/lib/studyMaterialVisibility";
+import { hasActionableStudyUrl, hasMeaningfulSchoolResource, hasSubstantiveStudyDescription, isMeaningfulSchoolChapter } from "@/lib/studyMaterialVisibility";
 import { absoluteCanonical } from "@/lib/constant";
 
 export default function StudySubject() {
@@ -30,16 +30,15 @@ export default function StudySubject() {
   const serverCanonical = useRef(typeof document === "undefined" ? "" : document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href || "");
   const dataError = subjectError || chaptersError || resourcesError;
   const preserveServerMetadata = dataError && serverCanonical.current === absoluteCanonical(canonicalPath);
-  const chapters = rawChapters.filter((chapter) => !isGeneratedSchoolChapter(chapter, subjectSlug));
+  const chapters = rawChapters.filter((chapter) => isMeaningfulSchoolChapter(chapter, rawAllSubjectResources, subjectSlug));
   const subjectResources = rawSubjectResources.filter(hasMeaningfulSchoolResource);
   const allSubjectResources = rawAllSubjectResources.filter(hasMeaningfulSchoolResource);
   const hasSubstantiveDescription = hasSubstantiveStudyDescription(subject?.description)
     || chapters.some((chapter) => hasSubstantiveStudyDescription(chapter.description));
   const contentLoaded = !subjectLoading && (!subject || (!chaptersLoading && !resourcesLoading));
   const hasStudyContent = allSubjectResources.length > 0 || hasSubstantiveDescription;
-  const generatedChapterRequested = rawChapters.some((chapter) =>
-    chapter.slug === chapterSlug && isGeneratedSchoolChapter(chapter, subjectSlug)
-  );
+  const unavailableChapterRequested = Boolean(chapterSlug && contentLoaded && !dataError
+    && !chapters.some((chapter) => chapter.slug === chapterSlug));
 
   const [gate, setGate] = useState<{ url: string; name: string; src: string; meta: any } | null>(null);
   const [progress, setProgress] = useState(0);
@@ -98,13 +97,33 @@ export default function StudySubject() {
   const years = Array.from(new Set(pyqAll.map((r: any) => String(r.year)))).sort((a, b) => Number(b) - Number(a));
   const pyqsForYear = yearFilter ? pyqAll.filter((r: any) => String(r.year) === yearFilter) : [];
 
+  if (unavailableChapterRequested) {
+    return (
+      <div className="min-h-screen bg-background">
+        <SEO
+          title="Study Chapter Unavailable | DekhoCampus"
+          description="This study chapter is currently unavailable. Browse the subject page for available chapters and resources."
+          canonical={canonicalPath}
+          robots="noindex, follow"
+        />
+        <Navbar />
+        <main className="container py-16 md:py-24">
+          <h1 className="text-3xl font-bold text-foreground">Study chapter unavailable</h1>
+          <p className="mt-3 max-w-2xl text-muted-foreground">This chapter has no useful explanation or linked material yet. Browse the available {subject?.name || subjectSlug} chapters instead.</p>
+          <Link to={canonicalPath} className="mt-6 inline-block font-semibold text-primary underline">View Class {classNum} {subject?.name || subjectSlug} study material</Link>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       {(!preserveServerMetadata && contentLoaded) && <SEO
         title={`Class ${classNum} ${subject?.name || "Subject"} Study Material for ${boardName} | DekhoCampus`}
         description={`Browse Class ${classNum} ${subject?.name || subjectSlug || "subject"} chapters and available notes, sample papers or previous year questions for ${boardName}.`}
         canonical={canonicalPath}
-        robots={dataError || !subject || !hasStudyContent || generatedChapterRequested ? "noindex, follow" : undefined}
+        robots={dataError || !subject || !hasStudyContent ? "noindex, follow" : undefined}
       />}
       <div className="fixed top-0 left-0 right-0 h-1 z-[60] bg-transparent">
         <div className="h-full bg-primary transition-[width] duration-150" style={{ width: `${progress}%` }} />
@@ -130,7 +149,7 @@ export default function StudySubject() {
               <div className="text-6xl md:text-7xl drop-shadow-sm">{subject?.icon_emoji || "📖"}</div>
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-primary mb-1">Class {classNum} • {boardSlug?.toUpperCase()}</p>
-                <h1 className="text-3xl md:text-5xl font-extrabold text-foreground tracking-tight">{subject?.name || subjectSlug}</h1>
+                <h1 className="text-3xl md:text-5xl font-extrabold text-foreground tracking-tight">Class {classNum} {subject?.name || subjectSlug}</h1>
                 <p className="text-sm md:text-base text-muted-foreground mt-2 max-w-xl">{subject?.description || "Browse the chapters and learning resources currently available for this subject."}</p>
                 <div className="flex items-center gap-2 mt-4 flex-wrap">
                   <span className="inline-flex items-center gap-1 text-xs font-semibold bg-card border border-border rounded-full px-3 py-1"><BookOpen className="w-3.5 h-3.5 text-primary" />{chapters.length} chapters</span>

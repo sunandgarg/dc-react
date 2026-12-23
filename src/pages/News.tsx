@@ -318,7 +318,11 @@ export default function News() {
       // Stored tags are free text while public tag URLs are slugs. Match a
       // small set of exact originals in the database before pagination.
       if (tagParam) q = q.or(newsTagFilter(tagFromPath || queryTagRaw)!);
-      q = selectedLanguage ? q.eq("language_code", selectedLanguage) : q.neq("language_code", "en");
+      // Legacy English rows can have a null language code. Match the sitemap
+      // and edge tag archive without including those rows in vernacular views.
+      q = tagParam && selectedLanguage === "en"
+        ? q.or("(language_code.eq.en,language_code.is.null)")
+        : selectedLanguage ? q.eq("language_code", selectedLanguage) : q.neq("language_code", "en");
       if (activeCategory && !vernacular) q = q.eq("category", activeCategory);
       if (debouncedSearch) q = q.or(`title.ilike.%${debouncedSearch}%,description.ilike.%${debouncedSearch}%`);
       // Exclude pinned IDs from the "latest" stream only on the unfiltered home view,
@@ -423,8 +427,12 @@ export default function News() {
     : tagParam
     ? `${tagLabel} News & Updates | DekhoCampus`
     : "Education News - Admissions, Exams & Career Updates | DekhoCampus";
+  // A tag with one article repeats that article's answer. Query variants and
+  // later archive pages also consolidate on the clean first-page URL.
+  const tagIndexable = !tagParam || (!searchParams.toString() && Boolean(latestData)
+    && new Set(latest.map((article) => article.slug).filter(Boolean)).size >= 2);
   const canonicalPath = tagParam
-    ? `/news/tag/${tagParam}${page > 1 ? `?page=${page}` : ""}`
+    ? `/news/tag/${tagParam}`
     : newsPageHref(page);
 
   const showSkeleton = isLoading && latest.length === 0;
@@ -436,6 +444,7 @@ export default function News() {
         title={page > 1 ? `${pageTitle} - Page ${page}` : pageTitle}
         description={vernacular ? "Read education, admission and exam updates in Hindi, Tamil, Telugu, Kannada, Malayalam, Gujarati, Marathi, Bengali and Punjabi." : tagParam ? `Latest DekhoCampus articles about ${tagLabel}.` : "Daily updates on admissions, entrance exams, results, scholarships and career opportunities."}
         canonical={canonicalPath}
+        robots={tagParam && !tagIndexable ? "noindex, follow" : undefined}
       />
       {/* Preload the LCP image so the hero paints fast */}
       {featured?.featured_image && (
