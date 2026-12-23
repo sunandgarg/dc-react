@@ -8,7 +8,7 @@ import { useStudyBoards } from "@/hooks/useStudyMaterial";
 const CLASSES = [8, 9, 10, 11, 12];
 
 const QUICK_RESOURCES = [
-  { type: "pyq", label: "Last 10 Year Papers", icon: FileDown, color: "from-orange-500/10 to-orange-500/5" },
+  { type: "pyq", label: "Previous Year Papers", icon: FileDown, color: "from-orange-500/10 to-orange-500/5" },
   { type: "ncert", label: "NCERT Solutions", icon: BookOpen, color: "from-blue-500/10 to-blue-500/5" },
   { type: "notes", label: "Revision Notes", icon: FileText, color: "from-emerald-500/10 to-emerald-500/5" },
   { type: "sample", label: "Sample Papers", icon: FileDown, color: "from-purple-500/10 to-purple-500/5" },
@@ -26,8 +26,8 @@ export default function StudyMaterial() {
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title="Boards & Study Material - CBSE, ICSE, State Board Notes & PYQs | DekhoCampus"
-        description="Free Class 8 to 12 study material across CBSE, ICSE & State boards. Chapter-wise notes, NCERT solutions, sample papers and last 10 years' question papers."
+        title="Class 8 to 12 Study Material, Notes and Papers | DekhoCampus"
+        description="Find Class 8 to 12 study material by board and subject, including notes, sample papers and previous year questions where available."
         canonical="/study-material"
       />
       <Navbar />
@@ -35,13 +35,13 @@ export default function StudyMaterial() {
         <section className="bg-gradient-to-br from-primary/5 via-background to-background border-b border-border">
           <div className="container py-10 md:py-14 text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold mb-4">
-              <ShieldCheck className="w-3.5 h-3.5" /> 100% FREE • Verified PDFs • Updated {new Date().getFullYear()}
+              <ShieldCheck className="w-3.5 h-3.5" /> Study resources by board and class
             </div>
             <h1 className="text-3xl md:text-5xl font-bold text-foreground mb-3">
               Boards &amp; <span className="text-primary">Study Material</span>
             </h1>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              Pick your board, then your class. Chapter-wise notes, NCERT solutions, sample papers and last 10 years' PYQs - all in one place.
+              Pick your board and class, then browse the notes, solutions and papers available for each subject.
             </p>
             <Link to="/resources" className="inline-flex items-center gap-2 mt-5 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
               <Search className="w-4 h-4" /> Browse all resources
@@ -60,7 +60,7 @@ export default function StudyMaterial() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {(visibleBoards as any[]).map((b) => (
-              <Link key={b.slug} to={`/study-material/class-10?board=${b.slug}`}
+              <Link key={b.slug} to={`/study-material/class-10/${b.slug}`}
                 className="group bg-card border border-border rounded-2xl p-5 hover:shadow-lg hover:border-primary/40 hover:-translate-y-0.5 transition-all">
                 <div className="text-4xl mb-2">{b.icon_emoji}</div>
                 <p className="text-lg font-bold text-foreground">{b.name}</p>
@@ -91,7 +91,7 @@ export default function StudyMaterial() {
             {CLASSES.map((c) => (
               <Link
                 key={c}
-                to={`/study-material/class-${c}${selectedBoard ? `?board=${encodeURIComponent(selectedBoard)}` : ""}`}
+                to={`/study-material/class-${c}${selectedBoard ? `/${encodeURIComponent(selectedBoard)}` : ""}`}
                 className="group relative bg-card border border-border rounded-2xl p-5 md:p-6 hover:shadow-lg hover:-translate-y-0.5 hover:border-primary/40 transition-all"
               >
                 <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
@@ -132,8 +132,8 @@ export default function StudyMaterial() {
           <div className="grid md:grid-cols-3 gap-3 mt-8">
             {[
               { icon: BookOpen, title: "Chapter-wise Notes", desc: "Organized by board → subject → chapter" },
-              { icon: FileDown, title: "Last 10 Year PYQs", desc: "Year-wise + combined 10-year pack" },
-              { icon: ShieldCheck, title: "Verified & Free", desc: "First download free, 1 OTP for the rest" },
+              { icon: FileDown, title: "Previous year papers", desc: "Browse papers by year when available" },
+              { icon: ShieldCheck, title: "Resource downloads", desc: "Check each resource for its download options" },
             ].map(f => (
               <div key={f.title} className="bg-card border border-border rounded-2xl p-5">
                 <f.icon className="w-6 h-6 text-primary mb-2" />

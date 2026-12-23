@@ -6,27 +6,30 @@ import { Footer } from "@/components/Footer";
 import { SEO } from "@/components/SEO";
 import { ArrowRight, Search, Building2 } from "lucide-react";
 import { useCollegeProgram, useCollegeUniversities } from "@/hooks/useCollegeStudy";
+import { isGeneratedStudyPlaceholderSlug } from "@/lib/studyMaterialVisibility";
 
 export default function CollegeProgram() {
   const { programSlug } = useParams<{ programSlug: string }>();
   const { data: program } = useCollegeProgram(programSlug);
   const { data: universities = [], isLoading } = useCollegeUniversities(programSlug);
+  const availableUniversities = universities.filter((university) => !isGeneratedStudyPlaceholderSlug(university.slug));
   const [q, setQ] = useState("");
 
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
-    if (!term) return universities;
-    return universities.filter(
+    if (!term) return availableUniversities;
+    return availableUniversities.filter(
       (u) => u.name?.toLowerCase().includes(term) || u.short_name?.toLowerCase().includes(term) || u.state?.toLowerCase().includes(term)
     );
-  }, [q, universities]);
+  }, [q, availableUniversities]);
 
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title={`${program?.name || "Program"} Study Material - Universities, Syllabus & Notes | DekhoCampus`}
-        description={`${program?.name || "Program"} university-wise notes, syllabus, previous year question papers and important questions. Free PDF downloads, updated for current academic year.`}
+        title={`${program?.name || "Programme"} Study Material by University | DekhoCampus`}
+        description={`Browse ${program?.name || "programme"} study material by university. Select a university to see its semesters, subjects and available resources.`}
         canonical={`/college-study-material/${programSlug}`}
+        robots={isGeneratedStudyPlaceholderSlug(programSlug) ? "noindex, follow" : undefined}
       />
       <Navbar />
       <main>
@@ -41,7 +44,7 @@ export default function CollegeProgram() {
               {program?.icon_emoji} {program?.name} <span className="text-primary">Universities</span>
             </h1>
             <p className="text-sm text-muted-foreground mt-2 max-w-2xl">
-              Pick your university to get semester-wise notes, syllabus PDFs, PYQs and important questions.
+              Pick your university to see the subjects and study resources listed for each semester.
             </p>
             <div className="mt-4 max-w-md relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />

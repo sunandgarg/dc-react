@@ -35,6 +35,7 @@ import {
 } from "../src/data/indianLocations";
 import { collegeApprovals, collegeNaacGrades } from "../src/data/colleges";
 import { SITE_URL } from "../src/lib/constant";
+import { isGeneratedStudyPlaceholderSlug } from "../src/lib/studyMaterialVisibility";
 import { createFailFastTaskLimiter, fetchJsonWithRetry, fetchTextWithRetry } from "./sitemap-fetch";
 
 const fileEnv = loadEnv(process.env.NODE_ENV || "production", process.cwd(), "");
@@ -338,15 +339,38 @@ function toolEntries(): SitemapEntry[] {
 }
 
 async function studyEntries(): Promise<SitemapEntry[]> {
-  const [subjects, chapters, programs, universities, semesters, collegeSubjects] = await Promise.all([
-    fetchRows("study_subjects", "id,slug,class_num,board_slug,updated_at", (q) => q.eq("is_active", true).not("slug", "is", null)),
-    fetchRows("study_chapters", "slug,subject_id,updated_at", (q) => q.eq("is_active", true).not("slug", "is", null)),
+  const [subjects, programs, universities, collegeSubjects, schoolResources, collegeResources] = await Promise.all([
+    fetchRows("study_subjects", "id,slug,class_num,board_slug,description,updated_at", (q) => q.eq("is_active", true).not("slug", "is", null)),
     fetchRows("college_programs", "slug,updated_at", (q) => q.eq("is_active", true).not("slug", "is", null)),
     fetchRows("college_universities", "slug,program_slug,updated_at", (q) => q.eq("is_active", true).not("slug", "is", null)),
-    fetchRows("college_semesters", "semester_num,program_slug,university_slug,updated_at", (q) => q.eq("is_active", true)),
-    fetchRows("college_subjects", "slug,semester_num,program_slug,university_slug,updated_at", (q) => q.eq("is_active", true).not("slug", "is", null)),
+    fetchRows("college_subjects", "id,slug,semester_num,program_slug,university_slug,description,updated_at", (q) => q.eq("is_active", true).not("slug", "is", null)),
+    fetchRows("study_resources", "subject_id,title,file_url,description,content_html", (q) => q.eq("is_active", true)),
+    fetchRows("college_resources", "subject_id,title,file_url,external_url,description", (q) => q.eq("is_active", true)),
   ]);
-  const subjectById = new Map(subjects.map((subject) => [subject.id, subject]));
+  const substantiveDescription = (value: unknown) => String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().length >= 160;
+  const actionable = (row: any, allowText: boolean) => {
+    if (/^seed resource \d+(?:\s*-\s*.+)?$/i.test(String(row.title || "").trim())) return false;
+    const hasFile = [row.file_url, row.external_url].some((value) => {
+      const url = String(value || "").trim();
+      if (url.startsWith("/storage/v1/object/public/")) return true;
+      try {
+        const parsed = new URL(url);
+        if (!/^https?:$/.test(parsed.protocol)) return false;
+        if (["example.com", "www.example.com", "example.org", "example.net", "placeholder.dekhocampus.com", "localhost", "127.0.0.1"].includes(parsed.hostname)) return false;
+        if (["africau.edu", "www.africau.edu"].includes(parsed.hostname) && parsed.pathname === "/images/default/sample.pdf") return false;
+        return !/^\/seed\/resource-\d+\.pdf$/i.test(parsed.pathname);
+      } catch {
+        return false;
+      }
+    });
+    return hasFile || (allowText && (substantiveDescription(row.description) || substantiveDescription(row.content_html)));
+  };
+  const schoolSubjectsWithResources = new Set(schoolResources.filter((row) => actionable(row, true)).map((row) => String(row.subject_id)));
+  const collegeSubjectsWithResources = new Set(collegeResources.filter((row) => actionable(row, false)).map((row) => String(row.subject_id)));
+  const readySchoolSubjects = subjects.filter((row) => substantiveDescription(row.description) || schoolSubjectsWithResources.has(String(row.id)));
+  const readyCollegeSubjects = collegeSubjects.filter((row) =>
+    ![row.program_slug, row.university_slug, row.slug].some(isGeneratedStudyPlaceholderSlug) &&
+    (substantiveDescription(row.description) || collegeSubjectsWithResources.has(String(row.id))));
   const classBoards = new Map<string, SitemapEntry>();
   for (const subject of subjects) {
     classBoards.set(`${subject.class_num}/${subject.board_slug}`, {
@@ -356,15 +380,10 @@ async function studyEntries(): Promise<SitemapEntry[]> {
   }
   return [
     ...classBoards.values(),
-    ...subjects.map((subject) => ({ path: `/study-material/class-${subject.class_num}/${subject.board_slug}/${subject.slug}`, lastmod: changed(subject.updated_at), changefreq: "weekly" as const, priority: "0.58" })),
-    ...chapters.flatMap((chapter) => {
-      const subject = subjectById.get(chapter.subject_id);
-      return subject ? [{ path: `/study-material/class-${subject.class_num}/${subject.board_slug}/${subject.slug}/${chapter.slug}`, lastmod: changed(chapter.updated_at), changefreq: "weekly" as const, priority: "0.55" }] : [];
-    }),
-    ...programs.map((row) => ({ path: `/college-study-material/${row.slug}`, lastmod: changed(row.updated_at), changefreq: "weekly" as const, priority: "0.62" })),
-    ...universities.map((row) => ({ path: `/college-study-material/${row.program_slug}/${row.slug}`, lastmod: changed(row.updated_at), changefreq: "weekly" as const, priority: "0.58" })),
-    ...semesters.map((row) => ({ path: `/college-study-material/${row.program_slug}/${row.university_slug}/semester-${row.semester_num}`, lastmod: changed(row.updated_at), changefreq: "weekly" as const, priority: "0.55" })),
-    ...collegeSubjects.map((row) => ({ path: `/college-study-material/${row.program_slug}/${row.university_slug}/semester-${row.semester_num}/${row.slug}`, lastmod: changed(row.updated_at), changefreq: "weekly" as const, priority: "0.52" })),
+    ...readySchoolSubjects.map((subject) => ({ path: `/study-material/class-${subject.class_num}/${subject.board_slug}/${subject.slug}`, lastmod: changed(subject.updated_at), changefreq: "weekly" as const, priority: "0.58" })),
+    ...programs.filter((row) => !isGeneratedStudyPlaceholderSlug(row.slug)).map((row) => ({ path: `/college-study-material/${row.slug}`, lastmod: changed(row.updated_at), changefreq: "weekly" as const, priority: "0.62" })),
+    ...universities.filter((row) => ![row.program_slug, row.slug].some(isGeneratedStudyPlaceholderSlug)).map((row) => ({ path: `/college-study-material/${row.program_slug}/${row.slug}`, lastmod: changed(row.updated_at), changefreq: "weekly" as const, priority: "0.58" })),
+    ...readyCollegeSubjects.map((row) => ({ path: `/college-study-material/${row.program_slug}/${row.university_slug}/semester-${row.semester_num}/${row.slug}`, lastmod: changed(row.updated_at), changefreq: "weekly" as const, priority: "0.52" })),
   ];
 }
 
@@ -572,7 +591,22 @@ function writeSitemaps(entries: SitemapEntry[], articles: any[]) {
     studyEntries(),
   ]);
 
-  const tags = [...new Set(articles.flatMap((article) => Array.isArray(article.tags) ? article.tags : []).map(tagSlug).filter(Boolean))];
+  const tagArticles = new Map<string, Set<string>>();
+  for (const article of articles) {
+    if (article.language_code && article.language_code !== "en") continue;
+    const parsed = Array.isArray(article.tags) ? article.tags : (() => {
+      try { return JSON.parse(article.tags || "[]"); } catch { return []; }
+    })();
+    if (!Array.isArray(parsed)) continue;
+    for (const tag of parsed) {
+      const slug = tagSlug(tag);
+      if (!slug) continue;
+      if (!tagArticles.has(slug)) tagArticles.set(slug, new Set());
+      tagArticles.get(slug)!.add(article.slug);
+    }
+  }
+  const tags = [...tagArticles].filter(([, slugs]) => slugs.size >= 2).map(([slug]) => slug);
+  const eligibleTagPaths = new Set(tags.map((tag) => `/news/tag/${encodeURIComponent(tag)}`));
   const liveEntityRowsVisible = Boolean(colleges.length || courses.length || exams.length || articles.length || premiumPrograms.length);
   const seedEntries = liveEntityRowsVisible || !SHOULD_FETCH_SEED ? [] : await fetchSeedEntries();
   if (!liveEntityRowsVisible && IS_CLOUDFLARE_PAGES_BUILD && !ALLOW_PAGES_SEED_RECOVERY) {
@@ -593,7 +627,7 @@ function writeSitemaps(entries: SitemapEntry[], articles: any[]) {
     ...detailEntries("/careers", careers, "0.72", ["image"]),
     ...detailEntries("/scholarships", scholarships, "0.72", ["image"]),
     ...detailEntries("/news", articles, "0.7", ["featured_image"]),
-    ...tags.map((tag) => ({ path: `/news/tag/${encodeURIComponent(tag!)}`, changefreq: "daily" as const, priority: "0.62" })),
+    ...tags.map((tag) => ({ path: `/news/tag/${encodeURIComponent(tag)}`, changefreq: "daily" as const, priority: "0.62" })),
     ...detailEntries("/landing", landing, "0.65", ["logo_url", "og_image"]),
     ...detailEntries("/cat-universe", catModules, "0.75"),
     ...detailEntries("/premium-programs", premiumPrograms, "0.86", ["image_url", "hero_image", "certificate_image", "degree_image", "institute_logo"]),
@@ -608,7 +642,16 @@ function writeSitemaps(entries: SitemapEntry[], articles: any[]) {
   ];
 
   const seen = new Set<string>();
-  const unique = all.filter((entry) => entry.path && !seen.has(entry.path) && (seen.add(entry.path), true));
+  const unique = all.filter((entry) => {
+    if (!entry.path || seen.has(entry.path)) return false;
+    const path = entry.path.split("?")[0];
+    if (/^\/study-material\/class-\d+\/[^/]+\/[^/]+\/[^/]+$/.test(path)) return false;
+    if (/^\/college-study-material\/[^/]+\/[^/]+\/semester-\d+$/.test(path)) return false;
+    if (path.startsWith("/college-study-material/") && path.split("/").some(isGeneratedStudyPlaceholderSlug)) return false;
+    if (path.startsWith("/news/tag/") && !eligibleTagPaths.has(path)) return false;
+    seen.add(entry.path);
+    return true;
+  });
   const written = writeSitemaps(unique, articles);
   console.log(`sitemap written - ${unique.length} URLs across ${written.files.length} file(s); ${written.newsCount} recent news URL(s)`);
 })().catch((error) => {

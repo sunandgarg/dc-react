@@ -1,5 +1,5 @@
 import { articleNewsLanguage } from "./article-languages.js";
-import { applyEdgeSeo, applyHomeCriticalCssDelivery, articleEdgeSeo, edgeSeoFor, entityEdgeSeo, newsListingEdgeSeo } from "./edge-seo.js";
+import { applyEdgeSeo, applyHomeCriticalCssDelivery, articleEdgeSeo, edgeSeoFor, entityEdgeSeo, newsListingEdgeSeo, studyRouteFor } from "./edge-seo.js";
 import { isKnownEntityTab } from "./entity-tabs.js";
 import { newsTagFilter, newsTagLabel, newsTagSlug } from "./news-tag-slugs.js";
 
@@ -159,7 +159,7 @@ function temporarilyUnavailable(request) {
   }));
 }
 
-async function fetchPublicRows(table, query, cacheTtl = 300) {
+async function fetchPublicRows(table, query, cacheTtl = 300, requiredFieldsOverride) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), PUBLIC_LOOKUP_TIMEOUT_MS);
   try {
@@ -171,7 +171,7 @@ async function fetchPublicRows(table, query, cacheTtl = 300) {
     if (!response.ok) throw new Error(`${table} API returned ${response.status}`);
     const payload = await response.json();
     const rows = Array.isArray(payload) ? payload : payload?.data;
-    const requiredFields = table === "articles" ? ["slug", "title"] : table === "authors" ? ["slug", "name"] : ["scholarships", "jobs", "promoted_programs", "legal_pages", "landing_pages"].includes(table) ? ["slug"] : ["slug", "name"];
+    const requiredFields = requiredFieldsOverride || (table === "articles" ? ["slug", "title"] : table === "authors" ? ["slug", "name"] : ["scholarships", "jobs", "promoted_programs", "legal_pages", "landing_pages"].includes(table) ? ["slug"] : ["slug", "name"]);
     if (payload?.error || !Array.isArray(rows) || rows.some((row) => !row || typeof row !== "object" || Array.isArray(row) || requiredFields.some((field) => typeof row[field] !== "string" || !row[field].trim()))) {
       throw new Error(`${table} API returned invalid rows`);
     }
@@ -288,6 +288,7 @@ async function tagArchiveMetadata(url, metadata, rawTag) {
     limit: "11",
   });
   const articles = await fetchPublicRows("articles", query, 30);
+  if (!articles.length) return { ...metadata, indexable: false, notFound: true };
   const escape = (value) => String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const items = articles.slice(0, 10).map((article) => `<li><a href="/news/${encodeURIComponent(article.slug)}">${escape(article.title)}</a></li>`).join("");
   const tagPath = `/news/tag/${slug}`;
@@ -301,6 +302,194 @@ async function tagArchiveMetadata(url, metadata, rawTag) {
     description: `Read the latest DekhoCampus articles about ${label}.`,
     prerenderHtml: `<main data-dc-edge-prerender style="max-width:1000px;margin:32px auto;padding:0 20px;font-family:var(--font-site,sans-serif);line-height:1.6;color:#111827"><nav aria-label="News sections"><a href="/news">All News</a></nav><h1>${escape(label)} News and Updates${page > 1 ? ` - Page ${page}` : ""}</h1><p>Articles tagged ${escape(label)}.</p>${items ? `<ul>${items}</ul>` : "<p>No matching articles are currently available.</p>"}<nav aria-label="Tag archive pages">${previous}${previous && next ? " | " : ""}${next}</nav></main>`,
   };
+}
+
+const STUDY_MAIN_STYLE = "max-width:1000px;margin:32px auto;padding:0 20px;font-family:var(--font-site,sans-serif);line-height:1.6;color:#111827";
+const studyEscape = (value) => String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+// Legacy bulk seeds use these mechanical labels. They do not provide chapter
+// explanations or downloadable material, so do not expose them as resources.
+function isGeneratedSchoolChapter(chapter, subjectSlug) {
+  const prefix = `${subjectSlug}-ch-`;
+  return (chapter.slug || "").startsWith(prefix)
+    && /^\d+$/.test(chapter.slug.slice(prefix.length))
+    && /^Chapter \d+ - .+ Topic \d+$/i.test(chapter.name || "");
+}
+
+function isGeneratedStudyResource(resource) {
+  return /^Seed Resource(?: \d+)?(?: - .+)?$/i.test(resource.title || "");
+}
+
+function isGeneratedCollegeStudySlug(value) {
+  return /^seed-(?:prog|univ|subj)-/.test(value || "");
+}
+
+function hasStudyExplanation(value) {
+  return String(value || "").trim().length >= 160;
+}
+
+function studyPlainText(value) {
+  return String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function studyResourceHref(resource) {
+  for (const candidate of [resource.file_url, resource.external_url]) {
+    const value = String(candidate || "").trim();
+    if (!value || (!/^https?:\/\//i.test(value) && !/^\/(?!\/)/.test(value))) continue;
+    try {
+      const url = new URL(value, "https://dekhocampus.com");
+      if (!["https:", "http:"].includes(url.protocol)) continue;
+      const host = url.hostname.toLowerCase();
+      if (["example.com", "www.example.com", "example.org", "example.net", "placeholder.dekhocampus.com", "localhost", "127.0.0.1"].includes(host)) continue;
+      if (["africau.edu", "www.africau.edu"].includes(host) && url.pathname === "/images/default/sample.pdf") continue;
+      if (/^\/seed\/resource-\d+\.pdf$/i.test(url.pathname)) continue;
+      return url.href;
+    } catch {
+      // Try the other stored resource URL.
+    }
+  }
+  return "";
+}
+
+function isUsefulStudyResource(resource) {
+  return !isGeneratedStudyResource(resource)
+    && Boolean(studyResourceHref(resource) || hasStudyExplanation(studyPlainText(resource.content_html)) || hasStudyExplanation(resource.description));
+}
+
+function studyResourceItems(resources) {
+  if (!resources.length) return "";
+  const items = resources.map((resource) => {
+    const title = studyEscape(resource.title);
+    const href = studyResourceHref(resource);
+    const summary = studyPlainText(resource.description || resource.content_html).slice(0, 320);
+    return `<li>${href ? `<a href="${studyEscape(href)}">${title}</a>` : title}${summary ? `<p>${studyEscape(summary)}</p>` : ""}</li>`;
+  }).join("");
+  return `<h2>Available resources</h2><ul>${items}</ul>`;
+}
+
+function studyLinks(rows, hrefFor, labelFor) {
+  const items = rows.filter((row) => labelFor(row)).map((row) =>
+    `<li><a href="${studyEscape(hrefFor(row))}">${studyEscape(labelFor(row))}</a></li>`).join("");
+  return items ? `<ul>${items}</ul>` : "";
+}
+
+function studyPage(metadata, title, description, heading, body) {
+  return {
+    ...metadata,
+    title,
+    description,
+    prerenderHtml: `<main data-dc-edge-prerender style="${STUDY_MAIN_STYLE}"><nav aria-label="Study material"><a href="/study-material">School study material</a> · <a href="/college-study-material">College study material</a></nav><h1>${studyEscape(heading)}</h1><p>${studyEscape(description)}</p>${body}</main>`,
+  };
+}
+
+function studyQuery(select, filters, limit = 20) {
+  return new URLSearchParams({ select, is_active: "eq.true", ...filters, limit: String(limit) });
+}
+
+async function studyRows(table, select, filters, requiredFields, limit) {
+  return fetchPublicRows(table, studyQuery(select, filters, limit), 300, requiredFields);
+}
+
+async function studyMaterialMetadata(metadata, route) {
+  const missing = () => ({ ...metadata, indexable: false, notFound: true });
+  if (route.kind === "school") {
+    const { classNum, boardSlug, subjectSlug, chapterSlug } = route;
+    const rootPath = `/study-material/class-${classNum}`;
+    if (!boardSlug) {
+      const boards = await studyRows("study_boards", "slug,name", {}, ["slug", "name"], 40);
+      return studyPage(boards.length ? metadata : { ...metadata, indexable: false }, `Class ${classNum} Study Material by Board | DekhoCampus`,
+        `Browse Class ${classNum} study material by board and subject. Open a board to see its currently available resources.`,
+        `Class ${classNum} - Choose Board`, `<h2>Available boards</h2>${studyLinks(boards, (row) => `${rootPath}/${encodeURIComponent(row.slug)}`, (row) => row.name)}`);
+    }
+    const boardPath = `${rootPath}/${boardSlug}`;
+    const boardQuery = studyRows("study_boards", "slug,name", { slug: `eq.${boardSlug}` }, ["slug", "name"], 1);
+    if (!subjectSlug) {
+      const [[board], subjects] = await Promise.all([
+        boardQuery,
+        studyRows("study_subjects", "slug,name,description", { class_num: `eq.${classNum}`, board_slug: `eq.${boardSlug}` }, ["slug", "name"], 150),
+      ]);
+      if (!board) return missing();
+      return studyPage(subjects.length ? metadata : { ...metadata, indexable: false }, `Class ${classNum} ${board.name} Study Material and Subjects | DekhoCampus`,
+        `Browse ${board.name} Class ${classNum} subjects and open each subject to see its available chapters and study resources.`,
+        `Class ${classNum} - Choose Board`, `<h2>${studyEscape(board.name)} subjects</h2>${studyLinks(subjects, (row) => `${boardPath}/${encodeURIComponent(row.slug)}`, (row) => row.name)}`);
+    }
+    const subjectPath = `${boardPath}/${subjectSlug}`;
+    const [[board], [subject]] = await Promise.all([
+      boardQuery,
+      studyRows("study_subjects", "id,slug,name,description", { class_num: `eq.${classNum}`, board_slug: `eq.${boardSlug}`, slug: `eq.${subjectSlug}` }, ["id", "slug", "name"], 1),
+    ]);
+    if (!board || !subject) return missing();
+    const [chapterRows, resourceRows] = await Promise.all([
+      studyRows("study_chapters", "slug,name,description", { subject_id: `eq.${subject.id}` }, ["slug", "name"], 100),
+      studyRows("study_resources", "title,chapter_id,file_url,description,content_html", { subject_id: `eq.${subject.id}` }, ["title"], 40),
+    ]);
+    const chapters = chapterRows.filter((chapter) => !isGeneratedSchoolChapter(chapter, subjectSlug));
+    const resources = resourceRows.filter(isUsefulStudyResource);
+    if (chapterSlug && !chapters.some((chapter) => chapter.slug === chapterSlug)) return missing();
+    const chapter = chapterSlug ? chapters.find((item) => item.slug === chapterSlug) : null;
+    const description = `Browse Class ${classNum} ${subject.name} chapters and available notes, sample papers or previous year questions for ${board.name}.`;
+    const chapterItems = studyLinks(chapters, (row) => `${subjectPath}/${encodeURIComponent(row.slug)}`, (row) => row.name);
+    const resourceItems = studyResourceItems(resources);
+    const body = `${subject.description ? `<p>${studyEscape(subject.description)}</p>` : ""}${chapter ? `<h2>${studyEscape(chapter.name)}</h2>${chapter.description ? `<p>${studyEscape(chapter.description)}</p>` : ""}` : ""}${chapterItems ? `<h2>Chapters</h2>${chapterItems}` : ""}${resourceItems}`;
+    const hasContent = resources.length > 0 || chapters.some((item) => hasStudyExplanation(item.description)) || hasStudyExplanation(subject.description);
+    return studyPage(hasContent ? metadata : { ...metadata, indexable: false }, `Class ${classNum} ${subject.name} Study Material for ${board.name} | DekhoCampus`, description,
+      `Class ${classNum} ${subject.name}`, body);
+  }
+
+  const { programSlug, universitySlug, semesterNum, subjectSlug } = route;
+  const programPath = `/college-study-material/${programSlug}`;
+  const programQuery = studyRows("college_programs", "slug,name,short_description", { slug: `eq.${programSlug}` }, ["slug", "name"], 1);
+  if (!universitySlug) {
+    const [[program], universities] = await Promise.all([
+      programQuery,
+      studyRows("college_universities", "slug,name,short_name,state,description", { program_slug: `eq.${programSlug}` }, ["slug", "name"], 100),
+    ]);
+    if (!program) return missing();
+    const description = `Browse ${program.name} study material by university. Select a university to see its semesters, subjects and available resources.`;
+    const visibleUniversities = universities.filter((row) => !isGeneratedCollegeStudySlug(row.slug));
+    return studyPage(visibleUniversities.length ? metadata : { ...metadata, indexable: false }, `${program.name} Study Material by University | DekhoCampus`, description,
+      `${program.name} Universities`, `${program.short_description ? `<p>${studyEscape(program.short_description)}</p>` : ""}<h2>Universities</h2>${studyLinks(visibleUniversities, (row) => `${programPath}/${encodeURIComponent(row.slug)}`, (row) => row.name)}`);
+  }
+  const universityPath = `${programPath}/${universitySlug}`;
+  const universityQuery = studyRows("college_universities", "slug,name,short_name,description,state", { program_slug: `eq.${programSlug}`, slug: `eq.${universitySlug}` }, ["slug", "name"], 1);
+  if (!semesterNum) {
+    const [[program], [university], semesters] = await Promise.all([
+      programQuery, universityQuery,
+      studyRows("college_semesters", "semester_num,title,description", { program_slug: `eq.${programSlug}`, university_slug: `eq.${universitySlug}` }, [], 30),
+    ]);
+    if (!program || !university) return missing();
+    const name = university.short_name || university.name;
+    const description = `${university.name} ${program.name} study material by semester. Open a semester to browse its listed subjects and resources.`;
+    const visibleSemesters = semesters.filter((row) => Number.isInteger(row.semester_num) && row.semester_num > 0);
+    return studyPage(visibleSemesters.length ? metadata : { ...metadata, indexable: false }, `${name} ${program.name} Study Material by Semester | DekhoCampus`, description,
+      `${name} ${program.name} Study Material`, `${university.description ? `<p>${studyEscape(university.description)}</p>` : ""}<h2>Semesters</h2>${studyLinks(visibleSemesters, (row) => `${universityPath}/semester-${row.semester_num}`, (row) => row.title || `Semester ${row.semester_num}`)}`);
+  }
+  const semesterPath = `${universityPath}/semester-${semesterNum}`;
+  if (!subjectSlug) {
+    const [[program], [university], [semester], subjects] = await Promise.all([
+      programQuery, universityQuery,
+      studyRows("college_semesters", "semester_num,title,description", { program_slug: `eq.${programSlug}`, university_slug: `eq.${universitySlug}`, semester_num: `eq.${semesterNum}` }, [], 1),
+      studyRows("college_subjects", "slug,name", { program_slug: `eq.${programSlug}`, university_slug: `eq.${universitySlug}`, semester_num: `eq.${semesterNum}` }, ["slug", "name"], 100),
+    ]);
+    if (!program || !university || !semester || semester.semester_num !== semesterNum) return missing();
+    const name = university.short_name || university.name;
+    const visibleSubjects = subjects.filter((row) => !isGeneratedCollegeStudySlug(row.slug));
+    return studyPage(visibleSubjects.length ? metadata : { ...metadata, indexable: false }, `${name} ${program.name} Study Material by Semester | DekhoCampus`,
+      `${university.name} ${program.name} Semester ${semesterNum} subjects and study material.`,
+      `${name} ${program.name} Study Material`, `${semester.description ? `<p>${studyEscape(semester.description)}</p>` : ""}<h2>${studyEscape(semester.title || `Semester ${semesterNum}`)} subjects</h2>${studyLinks(visibleSubjects, (row) => `${semesterPath}/${encodeURIComponent(row.slug)}`, (row) => row.name)}`);
+  }
+  const [[program], [university], [semester], [subject]] = await Promise.all([
+    programQuery, universityQuery,
+    studyRows("college_semesters", "semester_num,title", { program_slug: `eq.${programSlug}`, university_slug: `eq.${universitySlug}`, semester_num: `eq.${semesterNum}` }, [], 1),
+    studyRows("college_subjects", "id,slug,name,description,code,branch", { program_slug: `eq.${programSlug}`, university_slug: `eq.${universitySlug}`, semester_num: `eq.${semesterNum}`, slug: `eq.${subjectSlug}` }, ["id", "slug", "name"], 1),
+  ]);
+  if (!program || !university || !semester || semester.semester_num !== semesterNum || !subject) return missing();
+  const resourceRows = await studyRows("college_resources", "title,description,file_url,external_url", { subject_id: `eq.${subject.id}` }, ["title"], 30);
+  const resources = resourceRows.filter((resource) => !isGeneratedStudyResource(resource) && studyResourceHref(resource));
+  const description = `${subject.name}${subject.code ? ` (${subject.code})` : ""} for ${university.short_name || university.name} ${program.name} Semester ${semesterNum}. Browse available notes, papers and other resources.`;
+  const hasContent = resources.length > 0 || hasStudyExplanation(subject.description);
+  return studyPage(hasContent ? metadata : { ...metadata, indexable: false }, `${subject.name} - ${university.short_name || university.name} ${program.name} Semester ${semesterNum} | DekhoCampus`, description,
+    subject.name, `${subject.description ? `<p>${studyEscape(subject.description)}</p>` : ""}${subject.code ? `<p>Subject code: ${studyEscape(subject.code)}</p>` : ""}${studyResourceItems(resources)}`);
 }
 
 function missingPageMetadata(metadata) {
@@ -422,6 +611,8 @@ async function serveAsset(request, env) {
       const rows = await fetchPublicRows(table, query, 30);
       if (!rows.length) metadata = { ...metadata, indexable: false, notFound: true };
     }
+    const studyRoute = !metadata.notFound && !url.search ? studyRouteFor(url.pathname) : null;
+    if (studyRoute) metadata = await studyMaterialMetadata(metadata, studyRoute);
     if (metadata.notFound) metadata = missingPageMetadata(metadata);
     let html = applyEdgeSeo(await response.text(), metadata);
     if (url.pathname === "/" || metadata.initialData) html = applyHomeCriticalCssDelivery(html);

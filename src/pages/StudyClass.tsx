@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Link, useParams, Navigate, useSearchParams } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
@@ -13,8 +12,7 @@ export default function StudyClass() {
   const [search] = useSearchParams();
   const classNum = Number((classSlug || "").replace(/\D/g, ""));
   const { data: boards = [] } = useStudyBoards();
-  const [boardSlug, setBoardSlug] = useState<string>(routeBoard || search.get("board") || "cbse");
-  useEffect(() => { if (routeBoard && routeBoard !== boardSlug) setBoardSlug(routeBoard); }, [boardSlug, routeBoard]);
+  const boardSlug = routeBoard || search.get("board") || "cbse";
   const { data: subjects = [], isLoading } = useStudySubjects(classNum, boardSlug);
   const { data: toppers = [] } = useStudyToppers(classNum, boardSlug);
   const { data: boardLinks = [] } = useStudyBoardLinks(classNum, boardSlug);
@@ -35,8 +33,12 @@ export default function StudyClass() {
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title={`Class ${classNum} ${routeBoard ? boards.find((b: any) => b.slug === routeBoard)?.name + " " : ""}Study Material - Notes & Last 10 Year Papers | DekhoCampus`}
-        description={`Free Class ${classNum} study material: subjects, chapter notes and last 10 years' question papers (CBSE, ICSE, State Board).`}
+        title={routeBoard
+          ? `Class ${classNum} ${boards.find((b: any) => b.slug === routeBoard)?.name || routeBoard.toUpperCase()} Study Material and Subjects | DekhoCampus`
+          : `Class ${classNum} Study Material by Board | DekhoCampus`}
+        description={routeBoard
+          ? `Browse Class ${classNum} subjects for ${boards.find((b: any) => b.slug === routeBoard)?.name || routeBoard.toUpperCase()} and open each subject to see its available chapters and study resources.`
+          : `Browse Class ${classNum} study material by board and subject. Open a board to see its currently available resources.`}
         canonical={routeBoard ? `/study-material/class-${classNum}/${routeBoard}` : `/study-material/class-${classNum}`}
       />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }} />
@@ -60,9 +62,9 @@ export default function StudyClass() {
 
           <div className="flex flex-wrap gap-2 mb-6">
             {boards.map((b: any) => (
-              <button
+              <Link
                 key={b.slug}
-                onClick={() => setBoardSlug(b.slug)}
+                to={`/study-material/class-${classNum}/${b.slug}`}
                 className={`px-4 py-2 rounded-xl text-sm font-medium border transition-all ${
                   boardSlug === b.slug
                     ? "bg-primary text-primary-foreground border-primary"
@@ -74,7 +76,7 @@ export default function StudyClass() {
                 ) : (
                   <span className="mr-1">{b.icon_emoji}</span>
                 )}{b.name}
-              </button>
+              </Link>
             ))}
           </div>
 
