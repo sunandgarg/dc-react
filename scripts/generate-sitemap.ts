@@ -348,7 +348,7 @@ async function studyEntries(): Promise<SitemapEntry[]> {
     fetchRows("college_resources", "subject_id,title,file_url,external_url,description", (q) => q.eq("is_active", true)),
   ]);
   const substantiveDescription = (value: unknown) => String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().length >= 160;
-  const actionable = (row: any) => {
+  const actionable = (row: any, allowText: boolean) => {
     if (/^seed resource \d+(?:\s*-\s*.+)?$/i.test(String(row.title || "").trim())) return false;
     const hasFile = [row.file_url, row.external_url].some((value) => {
       const url = String(value || "").trim();
@@ -363,10 +363,10 @@ async function studyEntries(): Promise<SitemapEntry[]> {
         return false;
       }
     });
-    return hasFile || substantiveDescription(row.description) || substantiveDescription(row.content_html);
+    return hasFile || (allowText && (substantiveDescription(row.description) || substantiveDescription(row.content_html)));
   };
-  const schoolSubjectsWithResources = new Set(schoolResources.filter(actionable).map((row) => String(row.subject_id)));
-  const collegeSubjectsWithResources = new Set(collegeResources.filter(actionable).map((row) => String(row.subject_id)));
+  const schoolSubjectsWithResources = new Set(schoolResources.filter((row) => actionable(row, true)).map((row) => String(row.subject_id)));
+  const collegeSubjectsWithResources = new Set(collegeResources.filter((row) => actionable(row, false)).map((row) => String(row.subject_id)));
   const readySchoolSubjects = subjects.filter((row) => substantiveDescription(row.description) || schoolSubjectsWithResources.has(String(row.id)));
   const readyCollegeSubjects = collegeSubjects.filter((row) =>
     ![row.program_slug, row.university_slug, row.slug].some(isGeneratedStudyPlaceholderSlug) &&

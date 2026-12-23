@@ -170,11 +170,13 @@ test("empty and generated-resource subject pages stay out of the sitemap", async
       if (table === "study_subjects") return [
         { id: "school-empty", slug: "empty-physics", class_num: 12, board_slug: "cbse" },
         { id: "school-placeholder", slug: "placeholder-physics", class_num: 12, board_slug: "cbse" },
+        { id: "school-text", slug: "text-physics", class_num: 12, board_slug: "cbse" },
         { id: "school-ready", slug: "ready-physics", class_num: 12, board_slug: "cbse" },
       ];
       if (table === "study_resources") return [
         { subject_id: "school-empty", title: "Seed Resource 32 - NCERT", file_url: "https://example.com/seed.pdf" },
         { subject_id: "school-placeholder", title: "Physics practice paper", file_url: "https://placeholder.dekhocampus.com/paper.pdf" },
+        { subject_id: "school-text", title: "Electricity worked example", file_url: "", content_html: "<p>" + "A current through a resistor produces a potential difference. ".repeat(4) + "</p>" },
         { subject_id: "school-ready", title: "Physics revision paper", file_url: "https://dekhocampus.com/storage/v1/object/public/study-material/revision.pdf" },
       ];
       if (table === "college_subjects") return [
@@ -182,7 +184,7 @@ test("empty and generated-resource subject pages stay out of the sitemap", async
         { id: "college-ready", slug: "ready-maths", semester_num: 1, program_slug: "btech", university_slug: "sample-university" },
       ];
       if (table === "college_resources") return [
-        { subject_id: "college-empty", title: "Entry with no target", file_url: "", external_url: "" },
+        { subject_id: "college-empty", title: "Entry with no target", file_url: "", external_url: "", description: "Engineering mathematics studies derivatives and integrals. ".repeat(4) },
         { subject_id: "college-ready", title: "Maths notes", file_url: "", external_url: "https://aktu.ac.in/maths" },
       ];
       return base.$queryRawUnsafe(sql);
@@ -193,6 +195,7 @@ test("empty and generated-resource subject pages stay out of the sitemap", async
   const chunk = publishedChunk(repository, result.generation);
   assert.doesNotMatch(chunk, /\/study-material\/class-12\/cbse\/empty-physics<\/loc>/);
   assert.doesNotMatch(chunk, /\/study-material\/class-12\/cbse\/placeholder-physics<\/loc>/);
+  assert.match(chunk, /\/study-material\/class-12\/cbse\/text-physics<\/loc>/);
   assert.match(chunk, /\/study-material\/class-12\/cbse\/ready-physics<\/loc>/);
   assert.doesNotMatch(chunk, /\/college-study-material\/btech\/sample-university\/semester-1\/empty-maths<\/loc>/);
   assert.match(chunk, /\/college-study-material\/btech\/sample-university\/semester-1\/ready-maths<\/loc>/);

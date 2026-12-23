@@ -183,7 +183,7 @@ function substantiveStudyDescription(value) {
   return String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().length >= 160;
 }
 
-function actionableStudyResource(row) {
+function actionableStudyResource(row, allowText = true) {
   if (/^seed resource \d+(?:\s*-\s*.+)?$/i.test(String(row.title || "").trim())) return false;
   const hasFile = [row.file_url, row.external_url].some((value) => {
     const url = String(value || "").trim();
@@ -198,7 +198,7 @@ function actionableStudyResource(row) {
       return false;
     }
   });
-  return hasFile || substantiveStudyDescription(row.description) || substantiveStudyDescription(row.content_html);
+  return hasFile || (allowText && (substantiveStudyDescription(row.description) || substantiveStudyDescription(row.content_html)));
 }
 
 function canonicalPath(value) {
@@ -827,8 +827,8 @@ async function dynamicEntries(prismaClient, now = Date.now()) {
     DB_QUERY_CONCURRENCY,
     (load) => load(),
   );
-  const schoolSubjectsWithResources = new Set(schoolResources.filter(actionableStudyResource).map((row) => String(row.subject_id)));
-  const collegeSubjectsWithResources = new Set(collegeResources.filter(actionableStudyResource).map((row) => String(row.subject_id)));
+  const schoolSubjectsWithResources = new Set(schoolResources.filter((row) => actionableStudyResource(row, true)).map((row) => String(row.subject_id)));
+  const collegeSubjectsWithResources = new Set(collegeResources.filter((row) => actionableStudyResource(row, false)).map((row) => String(row.subject_id)));
   const readySchoolSubjects = subjects.filter((row) => substantiveStudyDescription(row.description) || schoolSubjectsWithResources.has(String(row.id)));
   const readyCollegeSubjects = collegeSubjects.filter((row) => !generatedCollegeStudyPlaceholder(row) &&
     (substantiveStudyDescription(row.description) || collegeSubjectsWithResources.has(String(row.id))));
