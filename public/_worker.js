@@ -7,6 +7,187 @@ const API_ORIGIN = "https://aws-origin.dekhocampus.com";
 const PUBLIC_LOOKUP_TIMEOUT_MS = 8_000;
 const CUCET_PROGRAM_METHODS = new Set(["DisplayStreams", "DisplayPrograms", "GetProgramDetails"]);
 
+// These are the implemented components in ToolPage's toolRegistry. Keep the
+// allowlist and the parity test together when that registry changes.
+const TOOL_PAGE_CONTENT = {
+  "compare-colleges": ["Compare Colleges", "Compare college fees, placements and rankings side by side."],
+  "psychometric-test": ["Psychometric Career Test", "Explore career interests and possible study streams with a short questionnaire."],
+  "cgpa-converter": ["CGPA to Percentage Converter", "Convert a CGPA or SGPA score to a percentage using the tool's formula."],
+  "emi-calculator": ["Education Loan EMI Calculator", "Estimate monthly payments for an education loan."],
+  "rank-predictor": ["Exam Rank Predictor", "Estimate a rank from your expected exam score."],
+  "eligibility-checker": ["College Eligibility Checker", "Explore colleges that may match your academic details."],
+  "bmi-calculator": ["BMI Calculator", "Calculate body mass index from your height and weight."],
+  "percentage-calculator": ["Percentage Calculator", "Calculate percentages and changes between two values."],
+  "age-calculator": ["Age Calculator", "Calculate age from a date of birth."],
+  "sip-calculator": ["SIP Calculator", "Estimate the value of regular investments over time."],
+  "word-counter": ["Word Counter", "Count words, characters and estimated reading time."],
+};
+const TOOL_PAGE_SLUGS = new Set(Object.keys(TOOL_PAGE_CONTENT));
+const CAT_STATIC_DETAIL_SLUGS = new Set([
+  "cat-2026-preparation-kit", "ai-interview-practice", "ai-coach",
+]);
+const HELPER_DETAIL_ROOTS = new Set([
+  "tools", "resources", "cat-universe", "eligibility-checker", "college-predictor",
+  "lock-target", "achieve-target", "roadmap", "dream-college-roadmap",
+]);
+const ELIGIBILITY_SUBJECTS = new Set([
+  "engineering", "medical", "management", "arts", "commerce", "law", "design",
+  "jee-advanced", "jee-main", "jee", "neet", "cat", "cuet", "clat",
+  "ailet", "bitsat", "viteee", "ipmat", "nift", "nid",
+]);
+const ELIGIBILITY_PERCENT_BUCKETS = ["above-90", "80-90", "70-80", "60-70", "below-60"];
+const PREDICTOR_RANK_BUCKETS = [
+  "under-100000", "above-100000", "under-50000", "under-25000", "under-10000",
+  "under-5000", "under-1000", "under-100",
+];
+const PREDICTOR_BRANCHES = [
+  "data-science", "ai-ml", "civil", "mech", "chem", "aero", "cse", "ece", "bio", "it", "ee",
+];
+const TOOL_CATEGORIES = ["obc-ncl", "general", "obc", "sc", "st", "ews", "pwd"];
+const RESOURCE_PARTS = [
+  ["board", ["state-board", "cambridge", "cbse", "icse", "isc", "ib"]],
+  ["class", ["class-12", "class-11", "class-10", "class-9", "class-8"]],
+  ["subject", ["political-science", "business-studies", "computer-science", "mathematics", "accountancy", "chemistry", "geography", "economics", "sanskrit", "physics", "biology", "english", "history", "maths", "hindi"]],
+  ["type", ["question-papers", "question-paper", "ncert-solutions", "revision-notes", "sample-papers", "ncert", "sample", "notes", "pyq"]],
+];
+
+const HELPER_ROOT_CONTENT = {
+  "/tools": ["Helpful Tools for Students | DekhoCampus", "Choose a calculator or planning tool for study, college and career decisions.", "Helpful tools for students"],
+  "/resources": ["Study Resources and Question Papers | DekhoCampus", "Filter available study resources by board, class, subject and resource type.", "Study resources"],
+  "/cat-universe": ["CAT Universe | DekhoCampus", "Explore CAT preparation, practice and MBA admission planning tools.", "CAT Universe"],
+  "/eligibility-checker": ["Free College Eligibility Checker | DekhoCampus", "Enter your stream, marks and location to explore colleges that may match your profile. Confirm admission rules with each institution.", "Check college eligibility"],
+  "/college-predictor": ["College Predictor by Entrance Exam Rank | DekhoCampus", "Enter an exam rank and preferences to explore possible colleges. Predictions are estimates, not admission offers.", "Explore colleges by exam rank"],
+  "/lock-target": ["Plan Your Dream College Roadmap | DekhoCampus", "Choose a target college and course, then build a personal preparation roadmap around your study details.", "Plan a route to your target college"],
+};
+
+function escapeInlineHtml(value) {
+  return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function helperPrerender(heading, description, links = []) {
+  return `<main data-dc-edge-prerender style="max-width:860px;margin:32px auto;padding:0 20px;font-family:var(--font-site,sans-serif);line-height:1.65;color:#111827"><h1>${escapeInlineHtml(heading)}</h1><p>${escapeInlineHtml(description)}</p>${links.length ? `<nav aria-label="Related pages">${links.map(([label, href]) => `<a href="${escapeInlineHtml(href)}">${escapeInlineHtml(label)}</a>`).join(" · ")}</nav>` : ""}</main>`;
+}
+
+function helperRootMetadata(metadata, pathname, forceNoindex = false) {
+  const root = ["/achieve-target", "/roadmap", "/dream-college-roadmap"].includes(pathname) ? "/lock-target" : pathname;
+  const content = HELPER_ROOT_CONTENT[root];
+  if (!content) return metadata;
+  const links = root === "/tools"
+    ? [...Object.entries(TOOL_PAGE_CONTENT).map(([slug, [title]]) => [title, `/tools/${slug}`]), ["Target college roadmap", "/lock-target"]]
+    : root === "/resources" ? [["Study material", "/study-material"]]
+      : root === "/cat-universe" ? [["CAT preparation kit", "/cat-universe/cat-2026-preparation-kit"]]
+        : [["All student tools", "/tools"]];
+  return {
+    ...metadata,
+    title: content[0], description: content[1],
+    canonical: `https://dekhocampus.com${root}`,
+    indexable: forceNoindex ? false : metadata.indexable,
+    notFound: false,
+    prerenderHtml: helperPrerender(content[2], content[1], links),
+  };
+}
+
+function isSimpleSlug(slug, maxLength = 80) {
+  return slug.length > 0 && slug.length <= maxLength && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+}
+
+function splitLocationSuffix(slug) {
+  const index = slug.lastIndexOf("-in-");
+  if (index < 0) return slug;
+  const location = slug.slice(index + 4);
+  return isSimpleSlug(location, 60) ? slug.slice(0, index) : "";
+}
+
+function isResourceFilterSlug(slug) {
+  if (!isSimpleSlug(slug)) return false;
+  const seen = new Set();
+  let rest = slug;
+  while (rest) {
+    let match;
+    for (const [group, values] of RESOURCE_PARTS) {
+      if (seen.has(group)) continue;
+      const value = values.find((item) => rest === item || rest.startsWith(`${item}-`));
+      if (value) { match = { group, value }; break; }
+    }
+    if (!match) return false;
+    seen.add(match.group);
+    rest = rest === match.value ? "" : rest.slice(match.value.length + 1);
+  }
+  return seen.size > 0;
+}
+
+function isEligibilityShareSlug(slug) {
+  if (!isSimpleSlug(slug)) return false;
+  let rest = splitLocationSuffix(slug);
+  if (!rest) return false;
+  for (const bucket of ELIGIBILITY_PERCENT_BUCKETS) {
+    if (rest.endsWith(`-${bucket}`)) { rest = rest.slice(0, -bucket.length - 1); break; }
+  }
+  for (const category of TOOL_CATEGORIES) {
+    if (rest.startsWith(`${category}-`)) { rest = rest.slice(category.length + 1); break; }
+  }
+  return ELIGIBILITY_SUBJECTS.has(rest);
+}
+
+function isPredictorShareSlug(slug) {
+  if (!isSimpleSlug(slug)) return false;
+  const withoutLocation = splitLocationSuffix(slug);
+  if (!withoutLocation) return false;
+  const rankAt = withoutLocation.indexOf("-rank-");
+  if (rankAt <= 0) return false;
+  const exam = withoutLocation.slice(0, rankAt);
+  if (!isSimpleSlug(exam, 50)) return false;
+  let rest = withoutLocation.slice(rankAt + 6);
+  const bucket = PREDICTOR_RANK_BUCKETS.find((item) => rest === item || rest.startsWith(`${item}-`));
+  if (!bucket) return false;
+  rest = rest === bucket ? "" : rest.slice(bucket.length + 1);
+  for (const branch of PREDICTOR_BRANCHES) {
+    if (rest === branch || rest.startsWith(`${branch}-`)) {
+      rest = rest === branch ? "" : rest.slice(branch.length + 1);
+      break;
+    }
+  }
+  return !rest || TOOL_CATEGORIES.includes(rest);
+}
+
+async function validateHelperDetail(url, metadata) {
+  const parts = url.pathname.split("/").filter(Boolean);
+  if (parts.length !== 2 || !HELPER_DETAIL_ROOTS.has(parts[0])) return metadata;
+  const [root, slug] = parts;
+  const missing = () => ({ ...metadata, indexable: false, notFound: true });
+  const parent = root === "achieve-target" || root === "roadmap" || root === "dream-college-roadmap"
+    ? "/lock-target" : `/${root}`;
+  const noindex = () => helperRootMetadata(metadata, parent, true);
+  if (!isSimpleSlug(slug)) return missing();
+  if (root === "tools") {
+    if (!TOOL_PAGE_SLUGS.has(slug)) return missing();
+    const [title, description] = TOOL_PAGE_CONTENT[slug];
+    return { ...metadata, title: `${title} | DekhoCampus`, description,
+      prerenderHtml: helperPrerender(title, description, [["All student tools", "/tools"]]) };
+  }
+  if (root === "resources") return isResourceFilterSlug(slug) ? noindex() : missing();
+  if (root === "eligibility-checker") return isEligibilityShareSlug(slug) ? noindex() : missing();
+  if (root === "college-predictor") return isPredictorShareSlug(slug) ? noindex() : missing();
+  if (["lock-target", "achieve-target", "roadmap", "dream-college-roadmap"].includes(root)) return noindex();
+  if (CAT_STATIC_DETAIL_SLUGS.has(slug)) return {
+    ...metadata,
+    prerenderHtml: helperPrerender(metadata.title.replace(/ \| DekhoCampus$/, ""), metadata.description, [["CAT Universe", "/cat-universe"]]),
+  };
+  const query = new URLSearchParams({
+    select: "slug,section_slug,is_active,title,description",
+    slug: `eq.${slug}`,
+    is_active: "eq.true",
+    limit: "1",
+  });
+  const rows = await fetchPublicRows("cat_universe_modules", query, 30, ["slug", "section_slug", "title", "description"]);
+  const module = rows.find((row) => row.slug === slug && row.is_active === true);
+  return module ? {
+    ...metadata,
+    title: `${module.title} | DekhoCampus`, description: module.description,
+    prerenderHtml: helperPrerender(module.title, module.description, [["CAT Universe", "/cat-universe"]]),
+  } : missing();
+}
+
 async function proxyCucetProgramFinder(request, pathname) {
   const method = pathname.slice("/cucet-data/".length);
   if (!CUCET_PROGRAM_METHODS.has(method)) return new Response("Not found", { status: 404 });
@@ -540,6 +721,10 @@ async function serveAsset(request, env) {
     const headers = new Headers(response.headers);
     headers.delete("content-length");
     let metadata = edgeSeoFor(url);
+    const cleanHelperPath = url.pathname.replace(/\/$/, "") || "/";
+    metadata = helperRootMetadata(metadata, cleanHelperPath,
+      ["/achieve-target", "/roadmap", "/dream-college-roadmap"].includes(cleanHelperPath));
+    metadata = await validateHelperDetail(url, metadata);
     if (/^\/news\/?$/.test(url.pathname) && metadata.indexable) {
       const page = Number(url.searchParams.get("page") || 1);
       const language = articleNewsLanguage(url.searchParams.get("category"), url.searchParams.get("language"));
