@@ -179,6 +179,28 @@ function generatedCollegeStudyPlaceholder(row) {
     .some((part) => /^seed-(?:prog|univ|subj)-[a-z0-9-]+$/.test(String(part || "")));
 }
 
+function substantiveStudyDescription(value) {
+  return String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().length >= 160;
+}
+
+function actionableStudyResource(row) {
+  if (/^seed resource \d+(?:\s*-\s*.+)?$/i.test(String(row.title || "").trim())) return false;
+  const hasFile = [row.file_url, row.external_url].some((value) => {
+    const url = String(value || "").trim();
+    if (url.startsWith("/storage/v1/object/public/")) return true;
+    try {
+      const parsed = new URL(url);
+      if (!/^https?:$/.test(parsed.protocol)) return false;
+      if (["example.com", "www.example.com", "example.org", "example.net", "placeholder.dekhocampus.com", "localhost", "127.0.0.1"].includes(parsed.hostname)) return false;
+      if (["africau.edu", "www.africau.edu"].includes(parsed.hostname) && parsed.pathname === "/images/default/sample.pdf") return false;
+      return !/^\/seed\/resource-\d+\.pdf$/i.test(parsed.pathname);
+    } catch {
+      return false;
+    }
+  });
+  return hasFile || substantiveStudyDescription(row.description) || substantiveStudyDescription(row.content_html);
+}
+
 function canonicalPath(value) {
   try {
     const url = new URL(decodeXml(value), PUBLISH_TARGET);
@@ -792,17 +814,24 @@ async function dynamicEntries(prismaClient, now = Date.now()) {
     () => rows(prismaClient, "jobs", ["slug", "updated_at", "company_logo"]),
     () => rows(prismaClient, "authors", ["slug", "updated_at", "photo"]),
     () => rows(prismaClient, "legal_pages", ["slug", "updated_at"]),
-    () => rows(prismaClient, "study_subjects", ["id", "slug", "class_num", "board_slug", "updated_at"]),
+    () => rows(prismaClient, "study_subjects", ["id", "slug", "class_num", "board_slug", "description", "updated_at"]),
     () => rows(prismaClient, "college_programs", ["slug", "updated_at"]),
     () => rows(prismaClient, "college_universities", ["slug", "program_slug", "updated_at"]),
-    () => rows(prismaClient, "college_subjects", ["slug", "semester_num", "program_slug", "university_slug", "updated_at"]),
+    () => rows(prismaClient, "college_subjects", ["id", "slug", "semester_num", "program_slug", "university_slug", "description", "updated_at"]),
+    () => rows(prismaClient, "study_resources", ["subject_id", "title", "file_url", "description", "content_html"], false),
+    () => rows(prismaClient, "college_resources", ["subject_id", "title", "file_url", "external_url", "description"], false),
     () => prismaClient.$queryRawUnsafe("SELECT `college_slug`,`course_slug`,`course_group`,`specialization` FROM `course_fees` WHERE (`course_group` IS NOT NULL AND TRIM(`course_group`) <> '') OR (`specialization` IS NOT NULL AND TRIM(`specialization`) <> '')"),
   ];
-  const [colleges, courses, exams, articles, careers, scholarships, landing, catModules, programs, jobs, authors, legal, subjects, collegePrograms, universities, collegeSubjects, courseFees] = await boundedMap(
+  const [colleges, courses, exams, articles, careers, scholarships, landing, catModules, programs, jobs, authors, legal, subjects, collegePrograms, universities, collegeSubjects, schoolResources, collegeResources, courseFees] = await boundedMap(
     queryLoaders,
     DB_QUERY_CONCURRENCY,
     (load) => load(),
   );
+  const schoolSubjectsWithResources = new Set(schoolResources.filter(actionableStudyResource).map((row) => String(row.subject_id)));
+  const collegeSubjectsWithResources = new Set(collegeResources.filter(actionableStudyResource).map((row) => String(row.subject_id)));
+  const readySchoolSubjects = subjects.filter((row) => substantiveStudyDescription(row.description) || schoolSubjectsWithResources.has(String(row.id)));
+  const readyCollegeSubjects = collegeSubjects.filter((row) => !generatedCollegeStudyPlaceholder(row) &&
+    (substantiveStudyDescription(row.description) || collegeSubjectsWithResources.has(String(row.id))));
   const classBoards = new Map();
   for (const subject of subjects) classBoards.set(`${subject.class_num}/${subject.board_slug}`, { path: `/study-material/class-${subject.class_num}/${subject.board_slug}`, lastmod: dateOnly(subject.updated_at), changefreq: "weekly", priority: "0.62" });
   // A tag archive with only one English article repeats the article's answer.
@@ -846,10 +875,10 @@ async function dynamicEntries(prismaClient, now = Date.now()) {
     ...simpleEntities("/author", authors, "0.58", ["photo"]),
     ...simpleEntities("/legal", legal, "0.45"),
     ...classBoards.values(),
-    ...subjects.map((row) => ({ path: `/study-material/class-${row.class_num}/${row.board_slug}/${row.slug}`, lastmod: dateOnly(row.updated_at), changefreq: "weekly", priority: "0.58" })),
+    ...readySchoolSubjects.map((row) => ({ path: `/study-material/class-${row.class_num}/${row.board_slug}/${row.slug}`, lastmod: dateOnly(row.updated_at), changefreq: "weekly", priority: "0.58" })),
     ...simpleEntities("/college-study-material", collegePrograms.filter((row) => !generatedCollegeStudyPlaceholder(row)), "0.62"),
     ...universities.filter((row) => !generatedCollegeStudyPlaceholder(row)).map((row) => ({ path: `/college-study-material/${row.program_slug}/${row.slug}`, lastmod: dateOnly(row.updated_at), changefreq: "weekly", priority: "0.58" })),
-    ...collegeSubjects.filter((row) => !generatedCollegeStudyPlaceholder(row)).map((row) => ({ path: `/college-study-material/${row.program_slug}/${row.university_slug}/semester-${row.semester_num}/${row.slug}`, lastmod: dateOnly(row.updated_at), changefreq: "weekly", priority: "0.52" })),
+    ...readyCollegeSubjects.map((row) => ({ path: `/college-study-material/${row.program_slug}/${row.university_slug}/semester-${row.semester_num}/${row.slug}`, lastmod: dateOnly(row.updated_at), changefreq: "weekly", priority: "0.52" })),
     ...filterEntries(colleges, courses, exams, courseFees),
   ];
   return {

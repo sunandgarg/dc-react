@@ -14,16 +14,27 @@ import { backendClient } from "@/integrations/backend/client";
 import { RichText } from "@/components/detail/RichText";
 import { toast } from "sonner";
 import { clearStudyBundleProof, getStudyBundleProof, requestStudyBundleDownload } from "@/lib/studyBundleProof";
+import { hasActionableStudyUrl, hasMeaningfulSchoolResource, hasSubstantiveStudyDescription, isGeneratedSchoolChapter } from "@/lib/studyMaterialVisibility";
 
 export default function StudySubject() {
   const { classSlug, boardSlug, subjectSlug, chapterSlug } = useParams<{ classSlug: string; boardSlug: string; subjectSlug: string; chapterSlug?: string }>();
   const classNum = Number((classSlug || "").replace(/\D/g, ""));
   const { data: boards = [] } = useStudyBoards();
   const boardName = boards.find((board) => board.slug === boardSlug)?.name || boardSlug?.toUpperCase() || "Board";
-  const { data: subject } = useStudySubject(classNum, boardSlug, subjectSlug);
-  const { data: chapters = [] } = useStudyChapters(subject?.id);
-  const { data: subjectResources = [] } = useStudyResources({ subjectId: subject?.id });
-  const { data: allSubjectResources = [] } = useAllSubjectResources(subject?.id);
+  const { data: subject, isLoading: subjectLoading } = useStudySubject(classNum, boardSlug, subjectSlug);
+  const { data: rawChapters = [], isLoading: chaptersLoading } = useStudyChapters(subject?.id);
+  const { data: rawSubjectResources = [] } = useStudyResources({ subjectId: subject?.id });
+  const { data: rawAllSubjectResources = [], isLoading: resourcesLoading } = useAllSubjectResources(subject?.id);
+  const chapters = rawChapters.filter((chapter) => !isGeneratedSchoolChapter(chapter, subjectSlug));
+  const subjectResources = rawSubjectResources.filter(hasMeaningfulSchoolResource);
+  const allSubjectResources = rawAllSubjectResources.filter(hasMeaningfulSchoolResource);
+  const hasSubstantiveDescription = hasSubstantiveStudyDescription(subject?.description)
+    || chapters.some((chapter) => hasSubstantiveStudyDescription(chapter.description));
+  const contentLoaded = !subjectLoading && (!subject || (!chaptersLoading && !resourcesLoading));
+  const hasStudyContent = allSubjectResources.length > 0 || hasSubstantiveDescription;
+  const generatedChapterRequested = rawChapters.some((chapter) =>
+    chapter.slug === chapterSlug && isGeneratedSchoolChapter(chapter, subjectSlug)
+  );
 
   const [gate, setGate] = useState<{ url: string; name: string; src: string; meta: any } | null>(null);
   const [progress, setProgress] = useState(0);
@@ -52,7 +63,7 @@ export default function StudySubject() {
   }, [chapterSlug, chapters.length]);
 
   const handleDownload = async (url: string, name: string, src: string, meta: any) => {
-    if (!url) return;
+    if (!hasActionableStudyUrl(url)) return;
     if (/\.zip(?:[?#]|$)/i.test(url) && meta?.resource_id && src.startsWith("study_combined_")) {
       const proof = getStudyBundleProof();
       if (proof) {
@@ -75,10 +86,10 @@ export default function StudySubject() {
     link.click();
   };
 
-  const combinedPack = subjectResources.find((r: any) => r.resource_type === "combined_10yr");
+  const combinedPack = subjectResources.find((r: any) => r.resource_type === "combined_10yr" && hasActionableStudyUrl(r.file_url));
   const tricks = allSubjectResources.filter((r: any) => r.resource_type === "tricks");
   const easyNotes = allSubjectResources.filter((r: any) => r.resource_type === "easy_notes");
-  const pyqAll = allSubjectResources.filter((r: any) => r.resource_type === "pyq" && r.year);
+  const pyqAll = allSubjectResources.filter((r: any) => r.resource_type === "pyq" && r.year && hasActionableStudyUrl(r.file_url));
   const years = Array.from(new Set(pyqAll.map((r: any) => String(r.year)))).sort((a, b) => Number(b) - Number(a));
   const pyqsForYear = yearFilter ? pyqAll.filter((r: any) => String(r.year) === yearFilter) : [];
 
@@ -88,6 +99,7 @@ export default function StudySubject() {
         title={`Class ${classNum} ${subject?.name || "Subject"} Study Material for ${boardName} | DekhoCampus`}
         description={`Browse Class ${classNum} ${subject?.name || subjectSlug || "subject"} chapters and available notes, sample papers or previous year questions for ${boardName}.`}
         canonical={`/study-material/class-${classNum}/${boardSlug}/${subjectSlug}`}
+        robots={contentLoaded && (!subject || !hasStudyContent || generatedChapterRequested) ? "noindex, follow" : undefined}
       />
       <div className="fixed top-0 left-0 right-0 h-1 z-[60] bg-transparent">
         <div className="h-full bg-primary transition-[width] duration-150" style={{ width: `${progress}%` }} />
@@ -114,7 +126,7 @@ export default function StudySubject() {
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-primary mb-1">Class {classNum} • {boardSlug?.toUpperCase()}</p>
                 <h1 className="text-3xl md:text-5xl font-extrabold text-foreground tracking-tight">{subject?.name || subjectSlug}</h1>
-                <p className="text-sm md:text-base text-muted-foreground mt-2 max-w-xl">{subject?.description || "Chapter-wise notes and previous year question papers - download free."}</p>
+                <p className="text-sm md:text-base text-muted-foreground mt-2 max-w-xl">{subject?.description || "Browse the chapters and learning resources currently available for this subject."}</p>
                 <div className="flex items-center gap-2 mt-4 flex-wrap">
                   <span className="inline-flex items-center gap-1 text-xs font-semibold bg-card border border-border rounded-full px-3 py-1"><BookOpen className="w-3.5 h-3.5 text-primary" />{chapters.length} chapters</span>
                   {combinedPack && <span className="inline-flex items-center gap-1 text-xs font-semibold bg-primary/10 text-primary rounded-full px-3 py-1"><Package className="w-3.5 h-3.5" />10-Year PYQ pack</span>}
@@ -211,7 +223,7 @@ export default function StudySubject() {
                     <article key={r.id} className="bg-card rounded-xl border border-border p-3">
                       <p className="font-semibold text-foreground text-sm">{r.title}</p>
                       {r.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{r.description}</p>}
-                      {r.file_url && (
+                      {hasActionableStudyUrl(r.file_url) && (
                         <Button size="sm" variant="outline" onClick={() => handleDownload(r.file_url, `${r.title}.pdf`, `study_tricks_${subjectSlug}`, { resource_id: r.id })} className="mt-2 rounded-lg h-8 text-xs">
                           <FileDown className="w-3 h-3 mr-1" /> Download
                         </Button>
@@ -239,7 +251,7 @@ export default function StudySubject() {
                     <article key={r.id} className="bg-card rounded-xl border border-border p-3">
                       <p className="font-semibold text-foreground text-sm">{r.title}</p>
                       {r.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{r.description}</p>}
-                      {r.file_url && (
+                      {hasActionableStudyUrl(r.file_url) && (
                         <Button size="sm" variant="outline" onClick={() => handleDownload(r.file_url, `${r.title}.pdf`, `study_notes_${subjectSlug}`, { resource_id: r.id })} className="mt-2 rounded-lg h-8 text-xs">
                           <FileDown className="w-3 h-3 mr-1" /> Download
                         </Button>
@@ -309,10 +321,11 @@ export default function StudySubject() {
 }
 
 function ChapterRow({ chapter, index, classNum, boardSlug, subjectSlug, selectedChapterSlug, onDownload }: any) {
-  const { data: resources = [] } = useStudyResources({ chapterId: chapter.id });
+  const { data: rawResources = [] } = useStudyResources({ chapterId: chapter.id });
+  const resources = rawResources.filter(hasMeaningfulSchoolResource);
   const [open, setOpen] = useState(chapter.slug === selectedChapterSlug);
-  const years = resources.filter((r: any) => r.resource_type === "pyq");
-  const combined = resources.find((r: any) => r.resource_type === "combined_10yr");
+  const years = resources.filter((r: any) => r.resource_type === "pyq" && hasActionableStudyUrl(r.file_url));
+  const combined = resources.find((r: any) => r.resource_type === "combined_10yr" && hasActionableStudyUrl(r.file_url));
   const extras = resources.filter((r: any) => !["pyq", "combined_10yr"].includes(r.resource_type));
 
   return (
@@ -365,7 +378,7 @@ function ChapterRow({ chapter, index, classNum, boardSlug, subjectSlug, selected
                   <h4 className="font-bold text-foreground text-base leading-snug">{r.title}</h4>
                   {r.description && <p className="text-xs text-muted-foreground mt-1">{r.description}</p>}
                 </div>
-                {r.file_url && (
+                {hasActionableStudyUrl(r.file_url) && (
                   <Button size="sm" variant="outline" onClick={() => onDownload(r.file_url, `${r.title}.pdf`, `study_${r.resource_type}_${classNum}_${boardSlug}_${subjectSlug}_${chapter.slug}`, { resource_id: r.id })} className="rounded-lg shrink-0">
                     <FileDown className="w-3.5 h-3.5 mr-1" /> PDF
                   </Button>

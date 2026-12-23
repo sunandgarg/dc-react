@@ -339,12 +339,38 @@ function toolEntries(): SitemapEntry[] {
 }
 
 async function studyEntries(): Promise<SitemapEntry[]> {
-  const [subjects, programs, universities, collegeSubjects] = await Promise.all([
-    fetchRows("study_subjects", "id,slug,class_num,board_slug,updated_at", (q) => q.eq("is_active", true).not("slug", "is", null)),
+  const [subjects, programs, universities, collegeSubjects, schoolResources, collegeResources] = await Promise.all([
+    fetchRows("study_subjects", "id,slug,class_num,board_slug,description,updated_at", (q) => q.eq("is_active", true).not("slug", "is", null)),
     fetchRows("college_programs", "slug,updated_at", (q) => q.eq("is_active", true).not("slug", "is", null)),
     fetchRows("college_universities", "slug,program_slug,updated_at", (q) => q.eq("is_active", true).not("slug", "is", null)),
-    fetchRows("college_subjects", "slug,semester_num,program_slug,university_slug,updated_at", (q) => q.eq("is_active", true).not("slug", "is", null)),
+    fetchRows("college_subjects", "id,slug,semester_num,program_slug,university_slug,description,updated_at", (q) => q.eq("is_active", true).not("slug", "is", null)),
+    fetchRows("study_resources", "subject_id,title,file_url,description,content_html", (q) => q.eq("is_active", true)),
+    fetchRows("college_resources", "subject_id,title,file_url,external_url,description", (q) => q.eq("is_active", true)),
   ]);
+  const substantiveDescription = (value: unknown) => String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().length >= 160;
+  const actionable = (row: any) => {
+    if (/^seed resource \d+(?:\s*-\s*.+)?$/i.test(String(row.title || "").trim())) return false;
+    const hasFile = [row.file_url, row.external_url].some((value) => {
+      const url = String(value || "").trim();
+      if (url.startsWith("/storage/v1/object/public/")) return true;
+      try {
+        const parsed = new URL(url);
+        if (!/^https?:$/.test(parsed.protocol)) return false;
+        if (["example.com", "www.example.com", "example.org", "example.net", "placeholder.dekhocampus.com", "localhost", "127.0.0.1"].includes(parsed.hostname)) return false;
+        if (["africau.edu", "www.africau.edu"].includes(parsed.hostname) && parsed.pathname === "/images/default/sample.pdf") return false;
+        return !/^\/seed\/resource-\d+\.pdf$/i.test(parsed.pathname);
+      } catch {
+        return false;
+      }
+    });
+    return hasFile || substantiveDescription(row.description) || substantiveDescription(row.content_html);
+  };
+  const schoolSubjectsWithResources = new Set(schoolResources.filter(actionable).map((row) => String(row.subject_id)));
+  const collegeSubjectsWithResources = new Set(collegeResources.filter(actionable).map((row) => String(row.subject_id)));
+  const readySchoolSubjects = subjects.filter((row) => substantiveDescription(row.description) || schoolSubjectsWithResources.has(String(row.id)));
+  const readyCollegeSubjects = collegeSubjects.filter((row) =>
+    ![row.program_slug, row.university_slug, row.slug].some(isGeneratedStudyPlaceholderSlug) &&
+    (substantiveDescription(row.description) || collegeSubjectsWithResources.has(String(row.id))));
   const classBoards = new Map<string, SitemapEntry>();
   for (const subject of subjects) {
     classBoards.set(`${subject.class_num}/${subject.board_slug}`, {
@@ -354,10 +380,10 @@ async function studyEntries(): Promise<SitemapEntry[]> {
   }
   return [
     ...classBoards.values(),
-    ...subjects.map((subject) => ({ path: `/study-material/class-${subject.class_num}/${subject.board_slug}/${subject.slug}`, lastmod: changed(subject.updated_at), changefreq: "weekly" as const, priority: "0.58" })),
+    ...readySchoolSubjects.map((subject) => ({ path: `/study-material/class-${subject.class_num}/${subject.board_slug}/${subject.slug}`, lastmod: changed(subject.updated_at), changefreq: "weekly" as const, priority: "0.58" })),
     ...programs.filter((row) => !isGeneratedStudyPlaceholderSlug(row.slug)).map((row) => ({ path: `/college-study-material/${row.slug}`, lastmod: changed(row.updated_at), changefreq: "weekly" as const, priority: "0.62" })),
     ...universities.filter((row) => ![row.program_slug, row.slug].some(isGeneratedStudyPlaceholderSlug)).map((row) => ({ path: `/college-study-material/${row.program_slug}/${row.slug}`, lastmod: changed(row.updated_at), changefreq: "weekly" as const, priority: "0.58" })),
-    ...collegeSubjects.filter((row) => ![row.program_slug, row.university_slug, row.slug].some(isGeneratedStudyPlaceholderSlug)).map((row) => ({ path: `/college-study-material/${row.program_slug}/${row.university_slug}/semester-${row.semester_num}/${row.slug}`, lastmod: changed(row.updated_at), changefreq: "weekly" as const, priority: "0.52" })),
+    ...readyCollegeSubjects.map((row) => ({ path: `/college-study-material/${row.program_slug}/${row.university_slug}/semester-${row.semester_num}/${row.slug}`, lastmod: changed(row.updated_at), changefreq: "weekly" as const, priority: "0.52" })),
   ];
 }
 

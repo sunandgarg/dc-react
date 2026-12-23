@@ -4,7 +4,7 @@ import { Footer } from "@/components/Footer";
 import { SEO } from "@/components/SEO";
 import { FileDown, ExternalLink, BookOpen } from "lucide-react";
 import { useCollegeProgram, useCollegeUniversity, useCollegeSubject, useCollegeResources } from "@/hooks/useCollegeStudy";
-import { isGeneratedStudyPlaceholderSlug } from "@/lib/studyMaterialVisibility";
+import { hasActionableStudyUrl, hasSubstantiveStudyDescription, isGeneratedStudyPlaceholderSlug } from "@/lib/studyMaterialVisibility";
 
 const TYPE_META: Record<string, { label: string; emoji: string }> = {
   notes: { label: "Notes", emoji: "📓" },
@@ -26,14 +26,18 @@ export default function CollegeSubject() {
 
   const { data: program } = useCollegeProgram(programSlug);
   const { data: uni } = useCollegeUniversity(programSlug, universitySlug);
-  const { data: subject } = useCollegeSubject(programSlug, universitySlug, semNum, subjectSlug);
+  const { data: subject, isLoading: subjectLoading } = useCollegeSubject(programSlug, universitySlug, semNum, subjectSlug);
   const { data: resources = [], isLoading } = useCollegeResources(subject?.id);
 
   if (!Number.isInteger(semNum) || semNum < 1) {
     return <Navigate to={`/college-study-material/${programSlug}/${universitySlug}`} replace />;
   }
 
-  const grouped = resources.reduce<Record<string, any[]>>((acc, r) => {
+  const availableResources = resources.map((resource) => ({
+    ...resource,
+    href: [resource.file_url, resource.external_url].find(hasActionableStudyUrl),
+  })).filter((resource) => resource.href);
+  const grouped = availableResources.reduce<Record<string, any[]>>((acc, r) => {
     const k = r.resource_type || "notes";
     (acc[k] = acc[k] || []).push(r);
     return acc;
@@ -45,7 +49,10 @@ export default function CollegeSubject() {
         title={`${subject?.name || "Subject"} - ${uni?.short_name || uni?.name || "University"} ${program?.name || ""} Semester ${semNum} | DekhoCampus`}
         description={`${subject?.name || subjectSlug || "Subject"}${subject?.code ? ` (${subject.code})` : ""} for ${uni?.short_name || uni?.name || "University"} ${program?.name || "programme"} Semester ${semNum}. Browse available notes, papers and other resources.`}
         canonical={`/college-study-material/${programSlug}/${universitySlug}/semester-${semNum}/${subjectSlug}`}
-        robots={[programSlug, universitySlug, subjectSlug].some(isGeneratedStudyPlaceholderSlug) ? "noindex, follow" : undefined}
+        robots={[programSlug, universitySlug, subjectSlug].some(isGeneratedStudyPlaceholderSlug)
+          || (!subjectLoading && !isLoading && (!subject || (!availableResources.length && !hasSubstantiveStudyDescription(subject.description))))
+          ? "noindex, follow"
+          : undefined}
       />
       <Navbar />
       <main>
@@ -92,7 +99,7 @@ export default function CollegeSubject() {
                       {items.map((r) => (
                         <a
                           key={r.id}
-                          href={r.file_url || r.external_url || "#"}
+                          href={r.href}
                           target="_blank"
                           rel="noreferrer"
                           className="group flex items-start gap-3 bg-card border border-border rounded-2xl p-4 hover:shadow-lg hover:border-primary/40 transition-all"

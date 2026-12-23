@@ -28,9 +28,11 @@ function populatedDb(coreCount = 1, articleRows) {
       if (table === "articles") return articleRows ?? [{ ...base, title: "Articles sample", created_at: new Date("2026-08-27T10:00:00Z"), tags: ["Admissions", "https://aws-origin.dekhocampus.com/storage/v1/object/public/study-material"], featured_image: "https://cdn.dekhocampus.com/news/sample.webp", content: '<p>Campus guide</p><img src="https://cdn.dekhocampus.com/news/inline-campus.jpg" alt="Sample campus">' }];
       if (table === "study_subjects") return [{ ...base, id: "subject-1", class_num: 12, board_slug: "cbse" }];
       if (table === "study_chapters") return [{ ...base, subject_id: "subject-1" }];
+      if (table === "study_resources") return [{ subject_id: "subject-1", title: "Physics practice paper", file_url: "https://dekhocampus.com/storage/v1/object/public/study-material/physics.pdf" }];
       if (table === "college_universities") return [{ ...base, program_slug: "btech" }];
       if (table === "college_semesters") return [{ semester_num: 1, program_slug: "btech", university_slug: "sample-university", updated_at: base.updated_at }];
-      if (table === "college_subjects") return [{ ...base, semester_num: 1, program_slug: "btech", university_slug: "sample-university" }];
+      if (table === "college_subjects") return [{ ...base, id: "college-subject-1", semester_num: 1, program_slug: "btech", university_slug: "sample-university" }];
+      if (table === "college_resources") return [{ subject_id: "college-subject-1", title: "Engineering maths notes", file_url: "https://dekhocampus.com/storage/v1/object/public/study-material/maths.pdf" }];
       return [base];
     },
   };
@@ -158,6 +160,42 @@ test("generated college-study placeholder families do not enter the sitemap", as
   assert.match(chunk, /\/college-study-material\/college_programs-sample<\/loc>/);
   assert.match(chunk, /\/college-study-material\/btech\/college_universities-sample<\/loc>/);
   assert.match(chunk, /\/college-study-material\/btech\/sample-university\/semester-1\/college_subjects-sample<\/loc>/);
+});
+
+test("empty and generated-resource subject pages stay out of the sitemap", async () => {
+  const base = populatedDb();
+  const prismaClient = {
+    async $queryRawUnsafe(sql) {
+      const table = sql.match(/FROM `([^`]+)`/)?.[1];
+      if (table === "study_subjects") return [
+        { id: "school-empty", slug: "empty-physics", class_num: 12, board_slug: "cbse" },
+        { id: "school-placeholder", slug: "placeholder-physics", class_num: 12, board_slug: "cbse" },
+        { id: "school-ready", slug: "ready-physics", class_num: 12, board_slug: "cbse" },
+      ];
+      if (table === "study_resources") return [
+        { subject_id: "school-empty", title: "Seed Resource 32 - NCERT", file_url: "https://example.com/seed.pdf" },
+        { subject_id: "school-placeholder", title: "Physics practice paper", file_url: "https://placeholder.dekhocampus.com/paper.pdf" },
+        { subject_id: "school-ready", title: "Physics revision paper", file_url: "https://dekhocampus.com/storage/v1/object/public/study-material/revision.pdf" },
+      ];
+      if (table === "college_subjects") return [
+        { id: "college-empty", slug: "empty-maths", semester_num: 1, program_slug: "btech", university_slug: "sample-university" },
+        { id: "college-ready", slug: "ready-maths", semester_num: 1, program_slug: "btech", university_slug: "sample-university" },
+      ];
+      if (table === "college_resources") return [
+        { subject_id: "college-empty", title: "Entry with no target", file_url: "", external_url: "" },
+        { subject_id: "college-ready", title: "Maths notes", file_url: "", external_url: "https://aktu.ac.in/maths" },
+      ];
+      return base.$queryRawUnsafe(sql);
+    },
+  };
+  const repository = memoryRepository();
+  const result = await publishSitemap(request(), { prismaClient, repository });
+  const chunk = publishedChunk(repository, result.generation);
+  assert.doesNotMatch(chunk, /\/study-material\/class-12\/cbse\/empty-physics<\/loc>/);
+  assert.doesNotMatch(chunk, /\/study-material\/class-12\/cbse\/placeholder-physics<\/loc>/);
+  assert.match(chunk, /\/study-material\/class-12\/cbse\/ready-physics<\/loc>/);
+  assert.doesNotMatch(chunk, /\/college-study-material\/btech\/sample-university\/semester-1\/empty-maths<\/loc>/);
+  assert.match(chunk, /\/college-study-material\/btech\/sample-university\/semester-1\/ready-maths<\/loc>/);
 });
 
 test("sitemap publishing leaves one Prisma connection free", async () => {
