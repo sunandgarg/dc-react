@@ -47,6 +47,11 @@ on:
         required: false
         default: false
         type: boolean
+      backfill_article_covers_reason:
+        description: Optional scope for cover backfill; retired-cms-host repairs only retired CMS covers
+        required: false
+        default: ""
+        type: string
       bootstrap_blog_cover_rotation:
         description: Build, validate and activate the 50-design zero-cost blog cover library
         required: false
@@ -933,17 +938,29 @@ jobs:
 
       - name: Backfill missing and retired production article covers
         if: ${{ inputs.backfill_missing_article_covers }}
+        env:
+          ARTICLE_COVER_REASON: ${{ inputs.backfill_article_covers_reason }}
         run: |
+          if [ -n "$ARTICLE_COVER_REASON" ] && [ "$ARTICLE_COVER_REASON" != "retired-cms-host" ]; then
+            echo "Unsupported article cover reason. Use retired-cms-host or leave empty."
+            exit 1
+          fi
           ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=no \
             -o ServerAliveInterval=30 -o ServerAliveCountMax=240 \
-            -i /tmp/tempkey "$SSH_USER@$SSH_IP" "sudo bash -s" <<'REMOTE'
+            -i /tmp/tempkey "$SSH_USER@$SSH_IP" "sudo bash -s -- '$ARTICLE_COVER_REASON'" <<'REMOTE'
           set -euo pipefail
+          repair_reason="$1"
           set -a
           source /etc/dc-react.env
           set +a
           cd /opt/dc-react/app
-          npm --prefix backend run backfill:article-covers
-          npm --prefix backend run backfill:article-covers -- --apply --concurrency 2 --assert-clean
+          if [ "$repair_reason" = "retired-cms-host" ]; then
+            npm --prefix backend run backfill:article-covers -- --reason=retired-cms-host
+            npm --prefix backend run backfill:article-covers -- --reason=retired-cms-host --apply --concurrency 2 --assert-clean
+          else
+            npm --prefix backend run backfill:article-covers
+            npm --prefix backend run backfill:article-covers -- --apply --concurrency 2 --assert-clean
+          fi
           REMOTE
 
       - name: Build and activate the 50-design blog cover rotation

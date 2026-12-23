@@ -126,6 +126,15 @@ function postProcess(html: string, imageAltFallback = ""): string {
 
   // Images → lazy + decoding async; wrap with figure for caption when title present
   tpl.content.querySelectorAll("img").forEach((img) => {
+    try {
+      if (new URL(img.getAttribute("src") || "", window.location.href).hostname === "cms.dekhocampus.com") {
+        const notice = document.createElement("span");
+        notice.setAttribute("role", "note");
+        notice.textContent = "Image unavailable";
+        img.replaceWith(notice);
+        return;
+      }
+    } catch { /* Leave malformed URLs to the existing sanitizer. */ }
     if (imageAltFallback && !img.getAttribute("alt")?.trim()) {
       const caption = img.closest("figure")?.querySelector("figcaption")?.textContent?.trim();
       img.setAttribute("alt", img.getAttribute("title")?.trim() || caption || imageAltFallback);

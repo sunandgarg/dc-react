@@ -15,19 +15,47 @@ interface UsefulLinksProps {
   directCourseUrl?: string;
 }
 
-// Course-group keys produce SEO links like "msc-colleges-in-mumbai"
 const COURSE_GROUP_LINKS = [
   "B.Tech", "B.Sc", "M.Sc", "MBA", "BBA", "BCA", "MCA",
   "B.Com", "M.Com", "B.A", "M.A", "Ph.D", "B.Des", "LLB",
 ];
+
+// Only these location listings are backed by a real, record-aware route in
+// public/_worker.js. Do not construct top-{course}-colleges-in-{place} slugs
+// from arbitrary college locations: those paths return 404.
+const CURATED_LOCATION_LISTINGS: Record<string, { location: string; links: { label: string; href: string }[] }> = {
+  "delhi ncr": { location: "Delhi NCR", links: [
+    { label: "Engineering colleges", href: "/colleges/top-engineering-colleges-in-delhi-ncr" },
+    { label: "MBA colleges", href: "/colleges/top-mba-colleges-in-delhi-ncr" },
+  ] },
+  bangalore: { location: "Bangalore", links: [
+    { label: "Engineering colleges", href: "/colleges/top-engineering-colleges-in-bangalore" },
+    { label: "MBA colleges", href: "/colleges/top-mba-colleges-in-bangalore" },
+  ] },
+  pune: { location: "Pune", links: [
+    { label: "Engineering colleges", href: "/colleges/top-engineering-colleges-in-pune" },
+  ] },
+  hyderabad: { location: "Hyderabad", links: [
+    { label: "Engineering colleges", href: "/colleges/top-engineering-colleges-in-hyderabad" },
+  ] },
+  mumbai: { location: "Mumbai", links: [
+    { label: "MBA colleges", href: "/colleges/top-mba-colleges-in-mumbai" },
+  ] },
+  karnataka: { location: "Karnataka", links: [
+    { label: "Medical colleges", href: "/colleges/top-medical-colleges-in-karnataka" },
+  ] },
+};
 
 export function UsefulLinks({
   type, name, shortName, slug, state, city, category,
   sections, courseGroups, topCourses, directCourseUrl,
 }: UsefulLinksProps) {
   const displayName = shortName || name;
-  const location = city || state || "India";
-  const locationSlug = location.toLowerCase().replace(/\s+/g, "-");
+  const locationKey = [city, state]
+    .filter((value): value is string => Boolean(value?.trim()))
+    .map((value) => value.trim().toLowerCase().replace(/\s+/g, " "))
+    .find((value) => Object.hasOwn(CURATED_LOCATION_LISTINGS, value));
+  const curatedLocation = locationKey ? CURATED_LOCATION_LISTINGS[locationKey] : undefined;
 
   const knowMoreLinks = sections.slice(0, 8).map((s) => ({
     label: s.label,
@@ -44,15 +72,7 @@ export function UsefulLinks({
     href: `/courses/${c.slug}`,
   }));
 
-  // Location-based course-group SEO links: navigate to /colleges/<seo-slug>
-  // matching the same route patterns AllColleges generates.
-  const locationCourseLinks = location !== "India" ? COURSE_GROUP_LINKS.slice(0, 10).map((cg) => {
-    const groupSlug = cg.toLowerCase().replace(/[.\s]/g, "");
-    return {
-      label: `${cg} in ${location}`,
-      href: `/colleges/top-${groupSlug}-colleges-in-${locationSlug}`,
-    };
-  }) : [];
+  const locationCourseLinks = type === "college" && !directCourseUrl ? curatedLocation?.links || [] : [];
 
   const scrollToSection = (sectionId: string) => {
     const el = document.getElementById(sectionId);
@@ -125,16 +145,16 @@ export function UsefulLinks({
         {locationCourseLinks.length > 0 && (
           <div>
             <h3 className="text-sm font-semibold text-foreground mb-3">
-              Top Courses Offered in {location}
+              Explore colleges in {curatedLocation?.location}
             </h3>
             <div className="flex flex-wrap gap-2">
               {locationCourseLinks.map((l) => (
                 <Link
                   key={l.label}
-                  to={directCourseUrl || l.href}
+                  to={l.href}
                   className="text-xs text-primary hover:underline bg-primary/5 px-2.5 py-1.5 rounded-lg"
                 >
-                  {l.label}
+                  {l.label} in {curatedLocation?.location}
                 </Link>
               ))}
             </div>

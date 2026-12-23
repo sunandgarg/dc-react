@@ -3,6 +3,29 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import worker from "../public/_worker.js";
 
+test("the malformed bare public storage path returns a noindex 404 without routing real media", async () => {
+  const routes = JSON.parse(await readFile(new URL("../public/_routes.json", import.meta.url), "utf8"));
+  assert.ok(routes.include.includes("/storage/v1/object/public"));
+  assert.ok(!routes.include.some((route) => route.startsWith("/storage/v1/object/public/")));
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("Bare storage path must not reach origin"); };
+  try {
+    for (const method of ["GET", "HEAD"]) {
+      const response = await worker.fetch(new Request("https://dekhocampus.com/storage/v1/object/public", { method }), {}, {});
+      assert.equal(response.status, 404);
+      assert.equal(response.headers.get("x-robots-tag"), "noindex");
+      assert.equal(response.headers.get("content-type"), "text/plain; charset=utf-8");
+      assert.equal(response.headers.get("cache-control"), "no-store");
+      assert.equal(method === "HEAD" ? response.body : await response.text(), method === "HEAD" ? null : "Not Found");
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  const validMediaPath = "/storage/v1/object/public/admin-uploads/blog-covers/working.webp";
+  assert.ok(!routes.include.some((route) => route === validMediaPath || route.endsWith("*") && validMediaPath.startsWith(route.slice(0, -1))));
+});
+
 test("the public social image route reaches the JPEG storage transformer", async () => {
   const routes = JSON.parse(await readFile(new URL("../public/_routes.json", import.meta.url), "utf8"));
   assert.ok(routes.include.includes("/share-image/*"));

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import sharp from "sharp";
-import { articleCoverAudit } from "../src/article-cover-maintenance.mjs";
+import { articleCoverAudit, selectArticleCoverCandidates } from "../src/article-cover-maintenance.mjs";
 import { createBlogCover, DEFAULT_BLOG_COVER_TEMPLATE_KEY } from "../src/blog-ai.mjs";
 import { prisma } from "../src/db.mjs";
 
@@ -18,8 +18,12 @@ const assertClean = args.has("--assert-clean");
 const concurrency = Math.min(4, Math.max(1, Number.parseInt(optionValue("--concurrency", "2"), 10) || 2));
 const requestedLimit = Number.parseInt(optionValue("--limit", "0"), 10) || 0;
 const siteScope = optionValue("--site-scope", "dekhocampus").trim();
+const reasonProvided = args.has("--reason") || [...args].some((value) => value.startsWith("--reason="));
+const repairReason = reasonProvided ? optionValue("--reason", "").trim() : "";
 
 if (siteScope !== "dekhocampus") throw new Error("This maintenance task is restricted to the dekhocampus article tenant");
+if (reasonProvided && !repairReason) throw new Error("--reason requires retired-cms-host");
+if (repairReason && repairReason !== "retired-cms-host") throw new Error(`Unsupported article cover repair reason: ${repairReason}`);
 
 async function publishedArticles() {
   return prisma.articles.findMany({
@@ -42,13 +46,15 @@ async function validateCover(url) {
 
 const allRows = await publishedArticles();
 const audit = articleCoverAudit(allRows);
-const queue = requestedLimit > 0 ? audit.candidates.slice(0, requestedLimit) : audit.candidates;
+const { matchingCandidates, selectedCandidates: queue } = selectArticleCoverCandidates(audit, repairReason, requestedLimit);
 const report = {
   ok: true,
   mode: apply ? "apply" : "dry-run",
   site_scope: siteScope,
   published_articles: allRows.length,
   repair_candidates: audit.candidates.length,
+  reason_filter: repairReason || "all",
+  matching_candidates: matchingCandidates,
   selected_for_run: queue.length,
   reason_counts: audit.reasonCounts,
   image_host_counts: audit.hostCounts,
@@ -108,7 +114,8 @@ if (apply && queue.length) {
 
 const remainingAudit = articleCoverAudit(await publishedArticles());
 report.remaining_candidates = remainingAudit.candidates.length;
-report.ok = report.failures.length === 0 && (!apply || !assertClean || report.remaining_candidates === 0);
+report.remaining_matching_candidates = selectArticleCoverCandidates(remainingAudit, repairReason).matchingCandidates;
+report.ok = report.failures.length === 0 && (!apply || !assertClean || report.remaining_matching_candidates === 0);
 console.log(JSON.stringify({ phase: "complete", ...report }, null, 2));
 
 await prisma.$disconnect();

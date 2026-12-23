@@ -301,6 +301,21 @@ describe("Cloudflare edge SEO", () => {
     expect(prerenderHtml).toContain("<td>Final crucial value</td>");
   });
 
+  it("replaces only retired CMS body images in both initial and hydrated article HTML", () => {
+    const content = '<p><a href="/news/related"><img src="https://cms.dekhocampus.com/assets/old.webp" alt="Old notice"></a></p><figure><img src="https://aws-origin.dekhocampus.com/storage/v1/object/public/admin-uploads/live.webp" alt="Current notice"><figcaption>Current notice</figcaption></figure><p><img src="https://cms.dekhocampus.com.evil.example/live.webp" alt="Other host"></p>';
+    const { prerenderHtml } = articleEdgeSeo({ title: "Admissions guide", content }, new URL("https://dekhocampus.com/news/admissions-guide"));
+    const initial = new DOMParser().parseFromString(prerenderHtml, "text/html");
+    const { container: hydrated } = render(createElement(RichText, { html: prepareArticleContent(content), demoteH1: true }));
+    for (const document of [initial, hydrated]) {
+      expect(document.querySelector('img[src^="https://cms.dekhocampus.com/assets/"]')).toBeNull();
+      expect(document.querySelector('[role="note"]')?.textContent).toBe("Image unavailable");
+      expect(document.querySelector('img[alt="Current notice"]')).not.toBeNull();
+      expect(document.querySelector('img[alt="Other host"]')).not.toBeNull();
+      expect(document.querySelector('a[href$="/news/related"] [role="note"]')).not.toBeNull();
+      expect(document.querySelector("figcaption")?.textContent).toBe("Current notice");
+    }
+  });
+
   it("preserves working fragment citations with namespaced edge IDs", () => {
     const content = '<p>Official rule <a href="#source-1">[1]</a>.</p><h2>Sources</h2><ol><li id="source-1"><a href="https://nta.ac.in/">NTA</a></li></ol><p id="location">Not an application ID.</p><p id="bad id">Invalid target</p>';
     const { prerenderHtml } = articleEdgeSeo({ title: "Cited guide", content }, new URL("https://dekhocampus.com/news/cited-guide"));

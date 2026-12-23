@@ -319,6 +319,11 @@ function articleSafeUrl(value) {
   } catch { return ""; }
 }
 
+function isRetiredArticleImageUrl(value) {
+  try { return new URL(value, SITE_URL).hostname === "cms.dekhocampus.com"; }
+  catch { return false; }
+}
+
 function articlePrerenderBlocks(value, missingImageAlt = "") {
   // Rebuild allowlisted markup; Workers have no DOMParser and cannot trust authored attributes.
   let source = String(value || "");
@@ -374,6 +379,10 @@ function articlePrerenderBlocks(value, missingImageAlt = "") {
     if (tag === "img") {
       const src = articleSafeUrl(attributes.get("src") || "");
       if (!src) continue;
+      if (isRetiredArticleImageUrl(src)) {
+        output.push('<span role="note">Image unavailable</span>');
+        continue;
+      }
       const alt = attributes.get("alt") || (missingImageAlt ? attributes.get("title") || missingImageAlt : "");
       add("src", src); add("alt", decodeArticleAttribute(alt || ""));
       add("loading", "lazy"); add("decoding", "async");
