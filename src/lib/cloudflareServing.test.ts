@@ -24,7 +24,7 @@ describe("Cloudflare serving failure classification", () => {
       "college-predictor", "lock-target", "achieve-target", "roadmap",
       "dream-college-roadmap",
     ].flatMap((root) => [`/${root}`, `/${root}/*`]);
-    expect(routeConfig.include).toEqual(["/api/blog-agent-cron", "/sitemap.xml", "/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-files/*", "/news-sitemap.xml", "/news/*", "/share-image/*", "/colleges/*", "/courses/*", "/exams/*", "/study-material/*", "/college-study-material/*", "/lpu", "/lpu/", "/cucet", "/cucet/", "/cucet-data/*", ...helperRoutes]);
+    expect(routeConfig.include).toEqual(["/api/blog-agent-cron", "/sitemap.xml", "/sitemap-index.xml", "/sitemap-0.xml", "/sitemap-files/*", "/news-sitemap.xml", "/news/*", "/share-image/*", "/colleges", "/colleges/*", "/courses", "/courses/*", "/exams", "/exams/*", "/study-material/*", "/college-study-material/*", "/lpu", "/lpu/", "/cucet", "/cucet/", "/cucet-data/*", ...helperRoutes]);
     expect(readFileSync("public/_redirects", "utf8")).not.toContain("/* /index.html 200");
     expect(readFileSync("public/_headers", "utf8")).toMatch(/\/news\/\*\s+Cache-Control: no-cache, no-store, must-revalidate/);
     expect(routeConfig.exclude).toEqual([]);
@@ -542,6 +542,39 @@ describe("Curated listing discovery", () => {
   const curatedPaths = [...curatedBlock.matchAll(/"([^\"]+)"/g)].map((match) => match[1]);
 
   it("covers all 30 known sitemap landing routes", () => expect(curatedPaths).toHaveLength(30));
+
+  it.each([
+    ["colleges", "Top Colleges in India"],
+    ["courses", "Top Courses in India"],
+    ["exams", "Top Entrance Exams in India"],
+  ])("serves the %s directory root with its own heading and real links", async (section, heading) => {
+    const api = vi.spyOn(globalThis, "fetch").mockResolvedValue(rowsResponse([
+      { name: "Real & active entry", slug: "real-entry", short_id: 12345, category: "Education" },
+    ]));
+    const response = await serve(`/${section}`);
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain(`rel="canonical" href="https://dekhocampus.com/${section}"`);
+    expect(html).toContain('content="index, follow');
+    expect(html).toContain(`<h1>${heading}</h1>`);
+    expect(html).toContain(`href="/${section}/real-entry-12345"`);
+    expect(html).toContain("Real &amp; active entry");
+    expect(html).not.toContain("Discover Your Ideal Path");
+    expect((html.match(/<h1\b/g) || []).length).toBe(1);
+    expect(api).toHaveBeenCalledOnce();
+    const query = new URL(String(api.mock.calls[0][0])).searchParams;
+    expect(query.get("is_active")).toBe("eq.true");
+    expect(query.get("limit")).toBe("18");
+  });
+
+  it("leaves filtered directory URLs unchanged until a record-aware renderer exists", async () => {
+    const api = vi.spyOn(globalThis, "fetch");
+    const response = await serve("/colleges?stream=Medical&state=Telangana");
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain('rel="canonical" href="https://dekhocampus.com/colleges?stream=Medical&amp;state=Telangana"');
+    expect(api).not.toHaveBeenCalled();
+  });
 
   it.each(curatedPaths)("prerenders useful links instead of an entity 404: %s", async (route) => {
     const api = vi.spyOn(globalThis, "fetch").mockImplementation(async () => rowsResponse([{ name: "Matching <entry>", slug: "matching-entry", short_id: 12345, category: "Engineering" }]));

@@ -144,9 +144,16 @@ function listingMetadata(url, pathname) {
     const title = `${subject}${mode ? ` ${mode}` : ""} 2027 - Eligibility, Fees & Colleges | DekhoCampus`;
     return { title, description: `Explore ${subject} courses${mode ? ` in ${mode} mode` : ""}. Compare eligibility, duration, fees, specializations and top colleges.` };
   }
+  if (!url.search) {
+    return {
+      title: "Top Entrance Exams in India | DekhoCampus",
+      description: "Explore entrance exams in India, including eligibility, application dates, syllabus and preparation resources.",
+    };
+  }
   const subject = queryValue(url, "group") || queryValue(url, "stream") || queryValue(url, "category") || "Entrance Exams";
   const level = queryValue(url, "level");
-  const title = `${subject}${level ? ` ${level}` : ""} Exams 2027 - Dates, Eligibility & Syllabus | DekhoCampus`;
+  const examLabel = /\b(?:exams?|examinations?)$/i.test(subject) ? subject : `${subject} Exams`;
+  const title = `${examLabel}${level ? ` ${level}` : ""} 2027 - Dates, Eligibility & Syllabus | DekhoCampus`;
   return { title, description: `Explore ${subject} exams${level ? ` for ${level} level` : ""}, including 2027 dates, eligibility, applications, syllabus and preparation resources.` };
 }
 

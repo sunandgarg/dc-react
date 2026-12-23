@@ -8,7 +8,6 @@ const PUBLISH_TARGET = "https://dekhocampus.com";
 const SITEMAP_PREFIX = "system-sitemaps";
 const BUILD_SEED_PREFIX = `${SITEMAP_PREFIX}/build-seeds`;
 const CHUNK_SIZE = 3_000;
-const MIN_FILTER_RESULTS = 3;
 const GENERATION_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const DB_QUERY_CONCURRENCY = 2;
 const OBJECT_IO_CONCURRENCY = 4;
@@ -27,50 +26,6 @@ const RECENT_ENTITY_SOURCES = [
   { table: "promoted_programs", prefix: "/premium-programs" },
   { table: "authors", prefix: "/author" },
 ];
-const COLLEGE_FEE_RANGES = [
-  "Less than 1 Lakh", "1 - 2 Lakh", "2 - 3 Lakh", "3 - 5 Lakh", "5 - 7 Lakh",
-  "7 - 10 Lakh", "15 - 20 Lakh", "20 - 25 Lakh", "Above 25 Lakh",
-];
-const COLLEGE_EXAMS = [
-  "JEE Main", "GATE", "CAT", "NEET", "CMAT", "XAT", "CUET", "MHT CET", "KCET", "CLAT",
-  "NATA", "COMEDK UGET", "WBJEE", "JEE Advanced", "BITSAT", "VITEEE", "SRMJEEE", "MAH MBA CET",
-  "AP EAMCET", "OJEE", "IPU CET", "NIFT", "NID DAT", "SNAP",
-];
-const COLLEGE_APPROVALS = ["AICTE", "UGC", "NAAC", "MCI", "BCI", "AACSB", "EQUIS"];
-const COLLEGE_NAAC_GRADES = ["A++", "A+", "A", "B++", "B+", "B"];
-const COURSE_GROUPS = [
-  "B.E. / B.Tech", "B.Sc.", "Ph.D.", "M.Sc.", "MBA/PGDM", "B.A.", "M.E./M.Tech", "UG Diploma",
-  "PG Diploma", "M.A.", "Certificate", "M.Tech", "BBA", "B.Com", "B.Tech", "MBA", "MD", "M.Phil",
-  "After 10th Diploma", "B.Ed", "B.Sc(Hons.)", "M.Com", "Diploma", "LL.M.", "M.Pharma", "B.A. (Hons)",
-  "MS", "B.Des", "BFA", "BCA", "PGDM", "B.Pharma", "LL.B.", "MCA", "Other",
-];
-const COURSE_GROUPS_BY_CATEGORY = new Map(Object.entries({
-  Engineering: ["B.E. / B.Tech", "B.Tech", "M.E./M.Tech", "M.Tech"],
-  Science: ["B.Sc.", "M.Sc."],
-  Management: ["MBA/PGDM", "MBA", "PGDM", "BBA"],
-  Commerce: ["B.Com"],
-  Law: ["LL.B."],
-  Research: ["Ph.D."],
-  "Computer Applications": ["BCA", "MCA"],
-  "IT and Software": ["BCA", "MCA"],
-}));
-const COURSE_SPECIALIZATIONS = [
-  "Computer Science", "Mechanical Engineering", "Civil Engineering", "Electrical Engineering",
-  "Electronics & Communication Engineering", "Chemical Engineering", "Information Technology", "Biotechnology",
-  "Finance", "Marketing", "Human Resources", "Operations", "General Management", "International Business",
-  "Business Analytics", "Data Science", "Artificial Intelligence", "Psychology", "Economics", "Political Science",
-  "Sociology", "History", "English", "Mathematics", "Physics", "Chemistry", "Biology", "Fashion Design",
-  "Interior Design", "Hotel / Hospitality Management", "Journalism", "Photography", "Pharmacy",
-  "Nursing & Midwifery", "Public Health & Management",
-];
-const EXAM_GROUPS = ["B.E. / B.Tech", "MBA/PGDM", "LL.B.", "M.E./M.Tech", "PGPM", "MBA", "MBBS", "MD", "A.M.E."];
-const EXAM_GROUPS_BY_CATEGORY = new Map(Object.entries({
-  Engineering: ["B.E. / B.Tech", "M.E./M.Tech"],
-  Management: ["MBA/PGDM", "PGPM", "MBA"],
-  Law: ["LL.B."],
-  Medical: ["MBBS", "MD"],
-  Aviation: ["A.M.E."],
-}));
 const EXAM_TABS = ["overview", "highlights", "dates", "application", "eligibility", "syllabus", "pattern", "preparation", "admit-card", "answer-key", "results", "counselling", "cutoff", "colleges", "faq"];
 // Strategy routes reuse the full exam page with generated advice. Do not submit
 // every variant as an independent page; a real paper collection can stand alone.
@@ -235,18 +190,6 @@ function jsonValues(value) {
   if (!trimmed) return [];
   if (/^[\[{]/.test(trimmed)) {
     try { return jsonValues(JSON.parse(trimmed)); } catch { /* use the raw value */ }
-  }
-  return [trimmed];
-}
-
-function facetValues(value) {
-  if (value == null || value === "") return [];
-  if (Array.isArray(value)) return value.flatMap(facetValues);
-  if (typeof value === "object") return Object.values(value).flatMap(facetValues);
-  const trimmed = String(value).trim();
-  if (!trimmed) return [];
-  if (/^[\[{]/.test(trimmed)) {
-    try { return facetValues(JSON.parse(trimmed)); } catch { /* use the raw value */ }
   }
   return [trimmed];
 }
@@ -626,6 +569,9 @@ async function currentSeedEntries(repository, buildSeedSha) {
   }
   return entries.filter((entry) =>
     !REBUILT_ROOTS.some((rootPath) => entry.path.startsWith(rootPath)) &&
+    // Filtered directories currently serve generic homepage body HTML. Leave
+    // their live URLs intact, but do not carry old query URLs into a sitemap.
+    !/^\/(?:colleges|courses|exams)\?/.test(entry.path) &&
     !isNonIndexableHelperSitemapPath(entry.path)
   );
 }
@@ -649,176 +595,11 @@ function simpleEntities(prefix, sourceRows, priority, imageFields = []) {
   return sourceRows.map((row) => ({ path: `${prefix}/${row.slug}`, lastmod: dateOnly(row.updated_at), changefreq: "weekly", priority, images: imageLocations(row, imageFields) }));
 }
 
-function filteredPath(base, values) {
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(values)) if (String(value || "").trim()) query.set(key, String(value).trim());
-  return `${base}?${query}`;
-}
-
-function facetKey(value) {
-  return String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
-}
-
-function exactFacetKey(value) {
-  return String(value || "").trim().toLowerCase().replace(/[\s./_-]+/g, "");
-}
-
-function allowedFacetValues(value, allowed) {
-  const canonical = new Map(allowed.map((item) => [exactFacetKey(item), item]));
-  return [...new Set(facetValues(value).map((item) => canonical.get(exactFacetKey(item))).filter(Boolean))];
-}
-
-function feeBoundsInLakhs(value) {
-  const text = String(value ?? "");
-  const fallbackUnit = /crore|\bcr\b/i.test(text) ? "crore" : /lakh|lac/i.test(text) ? "lakh" : "";
-  const amounts = [...text.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(crore|cr|lakh|lakhs|lac|lacs)?/gi)]
-    .map((match) => {
-      const amount = Number(match[1].replace(/,/g, ""));
-      const unit = (match[2] || fallbackUnit).toLowerCase();
-      if (!Number.isFinite(amount)) return Number.NaN;
-      if (unit === "crore" || unit === "cr") return amount * 100;
-      if (unit.startsWith("la")) return amount;
-      return amount >= 1_000 ? amount / 100_000 : amount;
-    })
-    .filter(Number.isFinite);
-  return amounts.length ? { min: Math.min(...amounts), max: Math.max(...amounts) } : null;
-}
-
-function matchingFeeRanges(value) {
-  const bounds = feeBoundsInLakhs(value);
-  if (!bounds) return [];
-  return COLLEGE_FEE_RANGES.filter((range) => {
-    if (range === "Less than 1 Lakh") return bounds.min < 1;
-    if (range === "Above 25 Lakh") return bounds.max > 25;
-    const [low, high] = range.match(/[0-9]+/g)?.map(Number) ?? [];
-    return Number.isFinite(low) && Number.isFinite(high) && bounds.max >= low && bounds.min <= high;
-  });
-}
-
-function escapeRegex(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function matchingNamedFacets(values, allowed) {
-  const candidates = facetValues(values);
-  return allowed.filter((value) => {
-    const needle = facetKey(value);
-    const tokens = String(value).toLowerCase().match(/[a-z0-9]+/g) || [];
-    if (needle.length < 3 || tokens.length === 0) return false;
-    const phrase = new RegExp(`(?:^|[^a-z0-9])${tokens.map(escapeRegex).join("[^a-z0-9]*")}(?:$|[^a-z0-9])`, "i");
-    return candidates.some((candidate) => facetKey(candidate) === needle || phrase.test(String(candidate)));
-  });
-}
-
-function filterEntries(colleges, courses, exams, courseFees) {
-  const buckets = new Map();
-  const add = (path, identity, updatedAt, priority = "0.58") => {
-    if (!path || !identity) return;
-    const bucket = buckets.get(path) || { identities: new Set(), lastmod: undefined, priority };
-    bucket.identities.add(String(identity));
-    const changed = dateOnly(updatedAt);
-    if (changed && (!bucket.lastmod || changed > bucket.lastmod)) bucket.lastmod = changed;
-    buckets.set(path, bucket);
-  };
-  const groupsByCollege = new Map();
-  const groupsByCourse = new Map();
-  const specializationsByCourse = new Map();
-  for (const row of courseFees) {
-    const group = allowedFacetValues(row.course_group, COURSE_GROUPS)[0] || "";
-    const collegeSlug = String(row.college_slug || "").trim();
-    const courseSlug = String(row.course_slug || "").trim();
-    const specialization = String(row.specialization || "").trim();
-    if (group && collegeSlug) {
-      const groups = groupsByCollege.get(collegeSlug) || new Set();
-      groups.add(group);
-      groupsByCollege.set(collegeSlug, groups);
-    }
-    if (group && courseSlug) {
-      const groups = groupsByCourse.get(courseSlug) || new Set();
-      groups.add(group);
-      groupsByCourse.set(courseSlug, groups);
-    }
-    if (specialization && courseSlug) {
-      const specializations = specializationsByCourse.get(courseSlug) || new Set();
-      specializations.add(specialization);
-      specializationsByCourse.set(courseSlug, specializations);
-    }
-  }
-  for (const row of colleges) {
-    const state = String(row.state || "").trim();
-    const city = String(row.city || "").trim();
-    const stream = String(row.category || "").trim();
-    const type = String(row.type || "").trim();
-    const id = row.slug;
-    if (state) add(filteredPath("/colleges", { state }), id, row.updated_at);
-    if (city) add(filteredPath("/colleges", { ...(state ? { state } : {}), city }), id, row.updated_at);
-    if (stream) add(filteredPath("/colleges", { stream }), id, row.updated_at);
-    if (type) add(filteredPath("/colleges", { type }), id, row.updated_at);
-    for (const approval of allowedFacetValues(row.approvals, COLLEGE_APPROVALS)) add(filteredPath("/colleges", { approval }), id, row.updated_at);
-    const naac = allowedFacetValues(row.naac_grade, COLLEGE_NAAC_GRADES)[0] || "";
-    if (naac) add(filteredPath("/colleges", { naac }), id, row.updated_at);
-    for (const fee of matchingFeeRanges(row.fees)) add(filteredPath("/colleges", { fee }), id, row.updated_at);
-    for (const exam of matchingNamedFacets([row.name, row.category, ...facetValues(row.tags)], COLLEGE_EXAMS)) add(filteredPath("/colleges", { exam }), id, row.updated_at);
-    if (stream && state) add(filteredPath("/colleges", { stream, state }), id, row.updated_at, "0.62");
-    if (stream && city) add(filteredPath("/colleges", { stream, ...(state ? { state } : {}), city }), id, row.updated_at, "0.64");
-    if (type && state) add(filteredPath("/colleges", { type, state }), id, row.updated_at, "0.6");
-    if (type && city) add(filteredPath("/colleges", { type, ...(state ? { state } : {}), city }), id, row.updated_at, "0.62");
-    for (const group of groupsByCollege.get(row.slug) || []) {
-      add(filteredPath("/colleges", { group }), id, row.updated_at, "0.6");
-      if (state) add(filteredPath("/colleges", { group, state }), id, row.updated_at, "0.64");
-      if (city) add(filteredPath("/colleges", { group, ...(state ? { state } : {}), city }), id, row.updated_at, "0.66");
-      if (type && state) add(filteredPath("/colleges", { group, type, state }), id, row.updated_at, "0.63");
-    }
-  }
-  for (const row of courses) {
-    const stream = String(row.category || "").trim();
-    const mode = String(row.mode || "").trim();
-    const duration = String(row.duration || "").trim();
-    if (stream) add(filteredPath("/courses", { stream }), row.slug, row.updated_at);
-    if (mode) add(filteredPath("/courses", { mode }), row.slug, row.updated_at);
-    if (duration) add(filteredPath("/courses", { duration }), row.slug, row.updated_at);
-    if (stream && mode) add(filteredPath("/courses", { stream, mode }), row.slug, row.updated_at, "0.6");
-    const groups = new Set([
-      ...(groupsByCourse.get(row.slug) || []),
-      ...(COURSE_GROUPS_BY_CATEGORY.get(stream) || []),
-      ...matchingNamedFacets([row.name, row.full_name], COURSE_GROUPS),
-    ]);
-    for (const group of groups) {
-      add(filteredPath("/courses", { group }), row.slug, row.updated_at, "0.6");
-      if (mode) add(filteredPath("/courses", { group, mode }), row.slug, row.updated_at, "0.59");
-    }
-    const specializations = new Set([
-      ...allowedFacetValues(row.specializations, COURSE_SPECIALIZATIONS),
-      ...allowedFacetValues([...(specializationsByCourse.get(row.slug) || [])], COURSE_SPECIALIZATIONS),
-    ]);
-    for (const specialization of specializations) add(filteredPath("/courses", { specialization }), row.slug, row.updated_at);
-  }
-  for (const row of exams) {
-    const stream = String(row.category || "").trim();
-    const category = String(row.exam_type || "").trim();
-    const level = String(row.level || "").trim();
-    if (stream) add(filteredPath("/exams", { stream }), row.slug, row.updated_at);
-    if (category) add(filteredPath("/exams", { category }), row.slug, row.updated_at);
-    if (level) add(filteredPath("/exams", { level }), row.slug, row.updated_at);
-    if (stream && level) add(filteredPath("/exams", { stream, level }), row.slug, row.updated_at, "0.6");
-    if (category && stream) add(filteredPath("/exams", { category, stream }), row.slug, row.updated_at, "0.6");
-    const groups = new Set([
-      ...allowedFacetValues(row.categories, EXAM_GROUPS),
-      ...(EXAM_GROUPS_BY_CATEGORY.get(stream) || []),
-    ]);
-    for (const group of groups) add(filteredPath("/exams", { group }), row.slug, row.updated_at, "0.59");
-  }
-  return [...buckets.entries()]
-    .filter(([, bucket]) => bucket.identities.size >= MIN_FILTER_RESULTS)
-    .map(([path, bucket]) => ({ path, lastmod: bucket.lastmod, changefreq: "weekly", priority: bucket.priority }))
-    .sort((left, right) => left.path.localeCompare(right.path));
-}
-
 async function dynamicEntries(prismaClient, now = Date.now()) {
   const queryLoaders = [
-    () => rows(prismaClient, "colleges", ["slug", "short_id", "updated_at", "name", "state", "city", "type", "category", "fees", "tags", "approvals", "naac_grade", "image", "logo", "carousel_images", "gallery_images"]),
-    () => rows(prismaClient, "courses", ["slug", "short_id", "updated_at", "name", "full_name", "category", "mode", "duration", "specializations", "image"]),
-    () => rows(prismaClient, "exams", ["slug", "short_id", "updated_at", "category", "exam_type", "level", "categories", "image", "logo", "sample_paper_url", "question_papers"]),
+    () => rows(prismaClient, "colleges", ["slug", "short_id", "updated_at", "image", "logo", "carousel_images", "gallery_images"]),
+    () => rows(prismaClient, "courses", ["slug", "short_id", "updated_at", "image"]),
+    () => rows(prismaClient, "exams", ["slug", "short_id", "updated_at", "image", "logo", "sample_paper_url", "question_papers"]),
     () => rows(prismaClient, "articles", ["slug", "title", "language_code", "created_at", "updated_at", "tags", "featured_image", "content"], true, " AND LOWER(TRIM(`status`)) = 'published' AND `site_scope` = 'dekhocampus'"),
     () => rows(prismaClient, "career_profiles", ["slug", "updated_at", "image"]),
     () => rows(prismaClient, "scholarships", ["slug", "updated_at", "image"]),
@@ -834,9 +615,8 @@ async function dynamicEntries(prismaClient, now = Date.now()) {
     () => rows(prismaClient, "college_subjects", ["id", "slug", "semester_num", "program_slug", "university_slug", "description", "updated_at"]),
     () => rows(prismaClient, "study_resources", ["subject_id", "title", "file_url", "description", "content_html"], false),
     () => rows(prismaClient, "college_resources", ["subject_id", "title", "file_url", "external_url", "description"], false),
-    () => prismaClient.$queryRawUnsafe("SELECT `college_slug`,`course_slug`,`course_group`,`specialization` FROM `course_fees` WHERE (`course_group` IS NOT NULL AND TRIM(`course_group`) <> '') OR (`specialization` IS NOT NULL AND TRIM(`specialization`) <> '')"),
   ];
-  const [colleges, courses, exams, articles, careers, scholarships, landing, catModules, programs, jobs, authors, legal, subjects, collegePrograms, universities, collegeSubjects, schoolResources, collegeResources, courseFees] = await boundedMap(
+  const [colleges, courses, exams, articles, careers, scholarships, landing, catModules, programs, jobs, authors, legal, subjects, collegePrograms, universities, collegeSubjects, schoolResources, collegeResources] = await boundedMap(
     queryLoaders,
     DB_QUERY_CONCURRENCY,
     (load) => load(),
@@ -893,7 +673,6 @@ async function dynamicEntries(prismaClient, now = Date.now()) {
     ...simpleEntities("/college-study-material", collegePrograms.filter((row) => !generatedCollegeStudyPlaceholder(row)), "0.62"),
     ...universities.filter((row) => !generatedCollegeStudyPlaceholder(row)).map((row) => ({ path: `/college-study-material/${row.program_slug}/${row.slug}`, lastmod: dateOnly(row.updated_at), changefreq: "weekly", priority: "0.58" })),
     ...readyCollegeSubjects.map((row) => ({ path: `/college-study-material/${row.program_slug}/${row.university_slug}/semester-${row.semester_num}/${row.slug}`, lastmod: dateOnly(row.updated_at), changefreq: "weekly", priority: "0.52" })),
-    ...filterEntries(colleges, courses, exams, courseFees),
   ];
   return {
     entries,

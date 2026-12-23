@@ -1,4 +1,4 @@
-/** Production sitemap generator: public routes, live records and crawl-safe filter landings. */
+/** Production sitemap generator: public routes and live records. */
 import { writeFileSync } from "fs";
 import { resolve } from "path";
 import { loadEnv } from "vite";
@@ -15,25 +15,6 @@ import {
   sitemapPriority,
   canonicalSitemapSectionPath,
 } from "../src/lib/sitemapConfig";
-import {
-  citiesByState,
-  collegeCourseGroups,
-  collegeExams,
-  collegeFeeRanges,
-  collegeStreams,
-  collegeTypes,
-  courseCourseGroups,
-  courseDurations,
-  courseModes,
-  courseSpecializations,
-  courseStreams,
-  examCategories,
-  examCourseGroups,
-  examLevels,
-  examStreams,
-  indianStates,
-} from "../src/data/indianLocations";
-import { collegeApprovals, collegeNaacGrades } from "../src/data/colleges";
 import { SITE_URL } from "../src/lib/constant";
 import { isGeneratedStudyPlaceholderSlug } from "../src/lib/studyMaterialVisibility";
 import { createFailFastTaskLimiter, fetchJsonWithRetry, fetchTextWithRetry } from "./sitemap-fetch";
@@ -261,68 +242,6 @@ function nestedDetailEntries(rows: any[], buildHref: (row: any) => string, tabs:
       priority,
     }));
   });
-}
-
-function filteredPath(base: string, values: Record<string, string>) {
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(values)) if (value) query.set(key, value);
-  return `${base}?${query.toString()}`;
-}
-
-function addSingles(out: SitemapEntry[], base: string, key: string, values: readonly string[]) {
-  for (const value of values.filter((item) => item && item !== "All")) {
-    out.push({ path: filteredPath(base, { [key]: value }), changefreq: "weekly", priority: "0.55" });
-  }
-}
-
-/** Every frontend filter value plus high-intent two-facet landings, without crawl-trap permutations. */
-function filterEntries(): SitemapEntry[] {
-  const out: SitemapEntry[] = [];
-
-  addSingles(out, "/colleges", "state", indianStates);
-  addSingles(out, "/colleges", "stream", collegeStreams);
-  addSingles(out, "/colleges", "group", collegeCourseGroups);
-  addSingles(out, "/colleges", "type", collegeTypes);
-  addSingles(out, "/colleges", "approval", collegeApprovals);
-  addSingles(out, "/colleges", "naac", collegeNaacGrades);
-  addSingles(out, "/colleges", "fee", collegeFeeRanges);
-  addSingles(out, "/colleges", "exam", collegeExams);
-  for (const state of indianStates) {
-    for (const city of citiesByState[state] || []) {
-      out.push({ path: filteredPath("/colleges", { state, city }), changefreq: "weekly", priority: "0.58" });
-    }
-    for (const stream of collegeStreams) {
-      out.push({ path: filteredPath("/colleges", { stream, state }), changefreq: "weekly", priority: "0.6" });
-    }
-    for (const group of collegeCourseGroups) {
-      out.push({ path: filteredPath("/colleges", { group, state }), changefreq: "weekly", priority: "0.6" });
-    }
-  }
-
-  addSingles(out, "/courses", "stream", courseStreams);
-  addSingles(out, "/courses", "group", courseCourseGroups);
-  addSingles(out, "/courses", "specialization", courseSpecializations);
-  addSingles(out, "/courses", "mode", courseModes);
-  addSingles(out, "/courses", "duration", courseDurations);
-  for (const stream of courseStreams) for (const mode of courseModes) {
-    out.push({ path: filteredPath("/courses", { stream, mode }), changefreq: "weekly", priority: "0.57" });
-  }
-  for (const group of courseCourseGroups) for (const mode of courseModes) {
-    out.push({ path: filteredPath("/courses", { group, mode }), changefreq: "weekly", priority: "0.57" });
-  }
-
-  addSingles(out, "/exams", "category", examCategories);
-  addSingles(out, "/exams", "stream", examStreams);
-  addSingles(out, "/exams", "group", examCourseGroups);
-  addSingles(out, "/exams", "level", examLevels);
-  for (const stream of examStreams) for (const level of examLevels) {
-    out.push({ path: filteredPath("/exams", { stream, level }), changefreq: "weekly", priority: "0.57" });
-  }
-  for (const category of examCategories) for (const stream of examStreams) {
-    out.push({ path: filteredPath("/exams", { category, stream }), changefreq: "weekly", priority: "0.57" });
-  }
-
-  return out;
 }
 
 function toolEntries(): SitemapEntry[] {
@@ -628,7 +547,6 @@ function writeSitemaps(entries: SitemapEntry[], articles: any[]) {
     ...detailEntries("/legal", legalPages, "0.45"),
     ...study,
     ...toolEntries(),
-    ...filterEntries(),
     ...seedEntries,
   ];
 
