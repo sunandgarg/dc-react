@@ -53,6 +53,8 @@ describe("admissions campaign contact form", () => {
     }
   );
   it("lets the visitor retry an unsuccessful edit on the same lead", async () => {
+    const conversions: unknown[] = [];
+    page.window.document.addEventListener("dc:admissions-lead-saved", event => conversions.push((event as CustomEvent).detail));
     input("phone").value = "9876500001";
     submit();
     await vi.waitFor(() => expect(form.querySelector(".local-back")).toBeTruthy());
@@ -65,5 +67,6 @@ describe("admissions campaign contact form", () => {
     const changes = post.mock.calls.slice(1).map(call => JSON.parse(call[1].body));
     expect(changes.map(change => [change.action, change.id])).toEqual([["contact", "same-lead"], ["contact", "same-lead"]]);
     await vi.waitFor(() => expect((form.elements.namedItem("state") as HTMLSelectElement).closest<HTMLElement>(".step-panel")?.hidden).toBe(false));
+    expect(conversions).toEqual([{ id: "same-lead" }]);
   });
 });

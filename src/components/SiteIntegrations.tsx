@@ -8,9 +8,9 @@ export function SiteIntegrations() {
     const cleanupFns: Array<() => void> = [];
     (async () => {
       const { data } = await backendClient.from("site_integrations").select("key,value,enabled");
-      if (cancelled || !data) return;
+      if (cancelled) return;
       const map: Record<string, string> = {};
-      for (const r of data) if (r.enabled && r.value) map[r.key] = r.value;
+      for (const r of data || []) if (r.enabled && r.value) map[r.key] = r.value;
       configureGoogleAdsConversion(map.google_ads_id, map.google_ads_conversion_label);
 
       const inject = (id: string, html: string) => {

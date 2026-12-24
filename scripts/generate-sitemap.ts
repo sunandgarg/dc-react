@@ -349,6 +349,7 @@ async function fetchSeedEntries(): Promise<SitemapEntry[]> {
           const child = decodeXml(match[1].trim());
           try {
             const childUrl = new URL(child);
+            if (["/sitemap-admissions.xml", "/lp/sitemap.xml"].includes(childUrl.pathname)) continue;
             if (/(^|\.)dekhocampus\.(com|in)$/i.test(childUrl.hostname)) pending.push(childUrl.href);
           } catch { /* skip malformed child sitemap URL */ }
         }
@@ -392,6 +393,7 @@ function sitemapIndex(files: string[]) {
     `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`,
     `  <sitemap><loc>${escapeXml(`${BASE_URL}/news-sitemap.xml`)}</loc></sitemap>`,
     `  <sitemap><loc>${escapeXml(`${BASE_URL}/sitemap-0.xml`)}</loc></sitemap>`,
+    `  <sitemap><loc>${escapeXml(`${BASE_URL}/sitemap-admissions.xml`)}</loc></sitemap>`,
     ...files.map((file) => `  <sitemap><loc>${escapeXml(`${BASE_URL}/${file}`)}</loc></sitemap>`),
     `</sitemapindex>`,
   ].join("\n");
