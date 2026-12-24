@@ -195,10 +195,9 @@
   const courses = ['Engineering', 'Management', 'Commerce', 'Computer Application', 'Law', 'Pharmacy', 'Humanities and Social Sciences', 'Design', 'Biosciences', 'Hospitality Management', 'Allied Sciences', 'Nursing', 'Paramedical Sciences', 'Other'];
   const states = ['Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Lakshadweep', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'];
   function normalizePhone(value) {
-    const digits = value.replace(/\D/g, '').replace(/^0+/, '');
-    const hasCountryCode = digits.startsWith('91') &&
-      (digits.length >= 12 || /^\s*\+/.test(value));
-    return (hasCountryCode ? digits.slice(2) : digits).slice(0, 10);
+    const compact = value.trim().replace(/[\s().-]/g, '');
+    const match = /^(?:\+91|0091|91|0)?([6-9]\d{9})$/.exec(compact);
+    return match?.[1] || '';
   }
 
   // Contact details are committed before study preferences are requested.
@@ -254,14 +253,14 @@
     const container = form.closest('#apply') || form.parentElement;
     const contactPanel = $('.step-panel', form);
     const phoneField = form.elements.phone;
-    // Read the whole autofill or paste before limiting the national number.
+    // Wait for the complete number before removing a trunk or country prefix.
     phoneField.removeAttribute('maxlength');
-    function formatPhone(event) {
-      if (event?.type === 'input' && ['+', '+9'].includes(phoneField.value)) return;
+    function formatPhone() {
       const national = normalizePhone(phoneField.value);
-      if (phoneField.value !== national) phoneField.value = national;
+      if (national) phoneField.value = national;
     }
-    for (const event of ['input', 'change', 'blur']) phoneField.addEventListener(event, formatPhone);
+    phoneField.addEventListener('change', formatPhone);
+    phoneField.addEventListener('blur', formatPhone);
     formatPhone();
     const heading = $('h2', container);
     const originalHeading = heading?.textContent.trim();
@@ -310,7 +309,7 @@
     function validateContact() {
       formatPhone();
       const errors={};const name=form.elements.name.value.trim();const phone=normalizePhone(form.elements.phone.value);const email=form.elements.email.value.trim();
-      if(name.length<2||name.length>80||!/^[\p{L} .'-]+$/u.test(name))errors.name='Please enter your full name using letters.';
+      if(name.length<2||name.length>80||!/\p{L}/u.test(name)||!/^[\p{L}\p{M}\u200c\u200d .’'-]+$/u.test(name))errors.name='Please enter your full name using letters.';
       if(!/^[6-9]\d{9}$/.test(phone))errors.phone='Enter a valid Indian mobile number.';
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))errors.email='Enter a valid email address.';
       if(!form.elements.contactConsent.checked)errors.contactConsent='Please agree to contact about your enquiry.';
@@ -370,7 +369,13 @@
           const saved=await apiCall(leadId?'contact':'create',{...payload,id:leadId});leadId=saved.id;
           if(pendingSaved){const shortlisted=pendingSaved(details.course);context.textContent=[collegeList.find(c=>c.id===(details.campus||selection))?.name,details.course,shortlisted?'Shortlisted. Your course interest is saved.':'Your course interest is saved.'].filter(Boolean).join(' - ');}pendingSaved=null;
           showPreferences();
-        }catch(err){if(err.fields)report(err.fields);feedback(leadId?'Your contact enquiry is saved, but we could not load your preferences. Please refresh to continue.':(['Failed to fetch','The operation was aborted due to timeout'].includes(err.message)?'We could not save your enquiry. Check your connection and try again.':err.message),true);}
+        }catch(err){
+          if(err.fields)report(err.fields);
+          const message = err.name === 'TimeoutError' || err instanceof TypeError
+            ? 'Check your connection and try again.'
+            : err.message;
+          feedback(leadId ? 'We could not confirm your contact changes. '+message : message, true);
+        }
         finally{button.disabled=false;button.removeAttribute('aria-busy');button.innerHTML=label;}
       }else{
         const errors={};if(!form.elements.state.value)errors.state='Select your state.';if(form.elements.city.value.trim().length<2)errors.city='Enter your city.';if(form.elements.course.value.trim().length<2)errors.course='Choose or type your preferred course.';
