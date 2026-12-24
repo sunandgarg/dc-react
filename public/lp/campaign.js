@@ -36,13 +36,13 @@
     revealTargets.forEach(el => observer.observe(el));
   } else revealTargets.forEach(el => el.classList.add('is-in'));
 
-  const header = $('header');
+  const header = route === '/' ? null : $('header');
   function updateHeader() { header?.classList.toggle('is-scrolled', scrollY > 8); }
   addEventListener('scroll', updateHeader, { passive: true });
   updateHeader();
 
   // Mobile menu copies the existing page's navigation, preserving local URLs.
-  const nav = $('header nav');
+  const nav = header?.querySelector('nav');
   if (nav && header) {
     const button = document.createElement('button');
     button.type = 'button';

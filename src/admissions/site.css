@@ -1,0 +1,2 @@
+/* postcss.config.js scopes the canonical site theme to the shared page chrome. */
+@import "../index.css";

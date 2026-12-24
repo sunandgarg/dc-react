@@ -26,7 +26,7 @@ const DEFAULT_SUGGESTIONS = [
   "How to get scholarships?",
 ];
 
-export function FloatingBot() {
+export function FloatingBot({ showLauncher = true }: { showLauncher?: boolean } = {}) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [isOpen, setIsOpen] = useState(false);
@@ -200,7 +200,7 @@ export function FloatingBot() {
     <>
       {/* Floating button */}
       <AnimatePresence>
-        {!isOpen && (
+        {!isOpen && showLauncher && (
           <motion.button
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
