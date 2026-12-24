@@ -1,3 +1,4 @@
+import { LP_SOURCE } from "./lp-enquiry.mjs";
 import { randomUUID } from "node:crypto";
 import { prisma } from "./db.mjs";
 
@@ -59,7 +60,7 @@ export function isLeadReadyForAutomation(lead) {
 }
 
 export function isLeadAutomationAllowed(lead) {
-  return (lead?.site_scope || "dekhocampus") === "dekhocampus" && lead?.consent_terms_accepted === true;
+  return (lead?.site_scope || "dekhocampus") === "dekhocampus" && lead?.consent_terms_accepted === true && lead.source_category !== LP_SOURCE;
 }
 
 function leadData(lead) {

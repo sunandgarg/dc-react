@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { PrismaClient } from "@prisma/client";
 import "../src/database-url.mjs";
+import { ensureLpEnquiryReceipts } from "../src/lp-enquiry.mjs";
 import { ensureContentReviewTable } from "../src/content-review.mjs";
 import { ensureArticleTranslationQueue } from "../src/article-translation-queue.mjs";
 import { prisma as appPrisma } from "../src/db.mjs";
@@ -43,6 +44,7 @@ try {
     \`created_at\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     INDEX \`ix_internal_ad_events_time_ad\` (\`created_at\`, \`ad_id\`)
   )`);
+  await ensureLpEnquiryReceipts(appPrisma);
   await ensureContentReviewTable();
   await ensureArticleTranslationQueue(appPrisma);
 } finally {

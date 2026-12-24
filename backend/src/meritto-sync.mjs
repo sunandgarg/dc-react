@@ -1,3 +1,4 @@
+import { LP_SOURCE } from "./lp-enquiry.mjs";
 import { prisma } from "./db.mjs";
 
 const ENDPOINT = "https://api.nopaperforms.io/lead/v1/createOrUpdate";
@@ -28,7 +29,7 @@ export async function syncMerittoLead(leadId) {
   if (!secret || !access) throw new Error("Meritto sync is enabled without both API keys");
 
   const lead = await prisma.leads.findUnique({ where: { id: leadId } });
-  if (!lead || lead.site_scope !== "dekhocampus" || !lead.consent_terms_accepted) return { skipped: "ineligible" };
+  if (!lead || lead.site_scope !== "dekhocampus" || !lead.consent_terms_accepted || lead.source_category === LP_SOURCE) return { skipped: "ineligible" };
 
   const headers = { "content-type": "application/json", "secret-key": secret, "access-key": access };
   const response = await fetch(ENDPOINT, {

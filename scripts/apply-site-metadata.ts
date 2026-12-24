@@ -106,6 +106,7 @@ Sitemap: ${absoluteSiteUrl("/sitemap.xml")}
 Sitemap: ${absoluteSiteUrl("/sitemap-index.xml")}
 Sitemap: ${absoluteSiteUrl("/news-sitemap.xml")}
 Sitemap: ${absoluteSiteUrl("/sitemap-0.xml")}
+Sitemap: ${absoluteSiteUrl("/lp/sitemap.xml")}
 `;
   writeFileSync(robotsPath, content);
 }

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { handleRest, handleRpc } from "./rest.mjs";
 import { articleTranslationQueueStatus } from "./article-translation-queue.mjs";
 import { prisma } from "./db.mjs";
+import { LP_SOURCE, saveLpEnquiry } from "./lp-enquiry.mjs";
 import { auditImpersonatedWrite, handleAuth, resolveNativeIdentity, sendPhoneOtp, verifyPhoneOtp, verifyLeadOtpProof, verifyStudyBundleProof } from "./auth.mjs";
 import { internalAdStats, recordInternalAdEvent } from "./internal-ad-stats.mjs";
 import { JEE_PAPERS_ZIP_PATH, UCEED_PAPERS_ZIP_PATH, signStorageDownload, handleStorage } from "./storage.mjs";
@@ -670,7 +671,7 @@ async function saveLead(request) {
     const leadId = String(input.lead_id);
     const result = await prisma.$transaction(async (tx) => {
       const updated = await tx.leads.updateMany({
-        where: { id: leadId, phone, site_scope: siteScope },
+        where: { id: leadId, phone, site_scope: siteScope, OR: [{ source_category: null }, { source_category: { not: LP_SOURCE } }] },
         data: {
         ...(otpVerified ? { otp_verified: true } : {}),
         current_situation: input.current_situation ? String(input.current_situation) : null,
@@ -941,6 +942,13 @@ export async function handleRequest(request) {
         const path = isUceed ? UCEED_PAPERS_ZIP_PATH : JEE_PAPERS_ZIP_PATH;
         const downloadUrl = await signStorageDownload(isUceed ? "private-study-material" : "study-material", path, { expiresIn: 300, downloadName: path.split("/").at(-1) });
         return json(200, { download_url: downloadUrl }, requestId, request, { "cache-control": "private, no-store" });
+      }
+      if (functionMatch[1] === "lp-enquiry") {
+        if (request.method !== "POST") throw new HttpError(405, "METHOD_NOT_ALLOWED", "Use POST for an admission enquiry");
+        if (siteScopeForRequest(request) !== "dekhocampus") throw new HttpError(403, "SITE_SCOPE", "This enquiry belongs to DekhoCampus");
+        if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) throw new HttpError(415, "CONTENT_TYPE", "Use application/json");
+        const input = await readRateLimitedPublicJson(request, "save-lead", 8192);
+        return json(200, await saveLpEnquiry(prisma, input), requestId, request, { "cache-control": "private, no-store" });
       }
       if (functionMatch[1] === "save-lead") return json(200, await saveLead(request), requestId, request);
       if (functionMatch[1] === "cat-experience") {
