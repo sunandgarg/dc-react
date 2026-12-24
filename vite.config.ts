@@ -1,7 +1,8 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import type { IncomingMessage, ServerResponse } from "node:http";
 
 // PDF.js decoders, fonts and CMaps are self-hosted; no third-party viewer/CDN.
 const pdfjsRoot = path.resolve(import.meta.dirname, "node_modules/pdfjs-dist");
@@ -21,6 +22,23 @@ const pdfAssetsPlugin: Plugin = {
       response.end(readFileSync(asset.path));
     });
   },
+};
+
+function campaignDocument(request: IncomingMessage, response: ServerResponse, next: () => void) {
+  const pathname = request.url?.split("?")[0] || "";
+  if (!["GET", "HEAD"].includes(request.method || "") || !/^\/lp(?:\/[a-z0-9-]+)?\/?$/.test(pathname)) return next();
+  const root = path.join(import.meta.dirname, "public");
+  const document = path.join(root, pathname.replace(/\/$/, "") + ".html");
+  const found = existsSync(document);
+  response.statusCode = found ? 200 : 404;
+  response.setHeader("Content-Type", "text/html; charset=utf-8");
+  response.end(request.method === "HEAD" ? undefined : readFileSync(found ? document : path.join(root, "lp/404.html")));
+}
+
+const campaignPagesPlugin: Plugin = {
+  name: "admissions-campaign-documents",
+  configureServer(server) { server.middlewares.use(campaignDocument); },
+  configurePreviewServer(server) { server.middlewares.use(campaignDocument); },
 };
 
 const buildId =
@@ -81,6 +99,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     pdfAssetsPlugin,
+    campaignPagesPlugin,
     emitBuildVersionPlugin,
     prioritizeStylesPlugin,
   ].filter(Boolean),

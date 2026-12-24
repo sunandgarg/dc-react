@@ -1,0 +1,423 @@
+/* DekhoCampus frontend and first-party enquiry service. */
+(() => {
+  'use strict';
+  const site = JSON.parse(document.getElementById('site-info').textContent);
+  const config = site.config;
+  const route = document.body.dataset.route || '/';
+  const $ = (selector, node = document) => node.querySelector(selector);
+  const $$ = (selector, node = document) => Array.from(node.querySelectorAll(selector));
+  const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const arrow = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fetchJSON = url => fetch(url).then(response => { if (!response.ok) throw new Error(`Could not load ${url}`); return response.json(); });
+  const resources = new Map();
+  function loadOnce(url) {
+    if (!resources.has(url)) resources.set(url, fetchJSON(url).catch(error => { resources.delete(url); throw error; }));
+    return resources.get(url);
+  }
+  const getDepartments = id => {
+    if(!id)return Promise.resolve([]);
+    if(site.colleges.find(c=>c.id===id)?.route===route)return Promise.resolve(site.departments);
+    return loadOnce('/lp/data/programmes/'+encodeURIComponent(id)+'.json');
+  };
+  const requestEnquiry = (detail = {}) => document.dispatchEvent(new CustomEvent('dekhocampus:enquire', { detail }));
+
+  if (config.logoCrop) {
+    Object.entries(config.logoCrop).forEach(([key, value]) => document.documentElement.style.setProperty(`--logo-${key}`, value));
+  }
+
+  // Progressive reveal: content remains visible if JavaScript is unavailable.
+  const revealTargets = $$('[data-reveal],[data-reveal-line]');
+  if (!route.startsWith('/lp/') && 'IntersectionObserver' in window && !reduceMotion) {
+    document.documentElement.classList.add('js');
+    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+      if (entry.isIntersecting) { entry.target.classList.add('is-in'); observer.unobserve(entry.target); }
+    }), { threshold: 0.06, rootMargin: '0px 0px 20px 0px' });
+    revealTargets.forEach(el => observer.observe(el));
+  } else revealTargets.forEach(el => el.classList.add('is-in'));
+
+  const header = $('header');
+  function updateHeader() { header?.classList.toggle('is-scrolled', scrollY > 8); }
+  addEventListener('scroll', updateHeader, { passive: true });
+  updateHeader();
+
+  // Mobile menu copies the existing page's navigation, preserving local URLs.
+  const nav = $('header nav');
+  if (nav && header) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'local-menu-button';
+    button.setAttribute('aria-label', 'Open navigation');
+    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-controls', 'local-mobile-menu');
+    button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+    header.firstElementChild.lastElementChild.prepend(button);
+    const menu = document.createElement('nav');
+    menu.id = 'local-mobile-menu'; menu.className = 'local-menu'; menu.hidden = true;
+    menu.setAttribute('aria-label', 'Mobile navigation');
+    $$('a', nav).forEach(a => { const item = a.cloneNode(true); item.removeAttribute('class'); menu.append(item); });
+    header.append(menu);
+    const closeMenu = () => { menu.hidden = true; button.setAttribute('aria-expanded', 'false'); button.setAttribute('aria-label', 'Open navigation'); };
+    button.addEventListener('click', () => {
+      menu.hidden = !menu.hidden;
+      button.setAttribute('aria-expanded', String(!menu.hidden));
+      button.setAttribute('aria-label', menu.hidden ? 'Open navigation' : 'Close navigation');
+    });
+    menu.addEventListener('click', event => { if (event.target.closest('a')) closeMenu(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !menu.hidden) { closeMenu(); button.focus(); } });
+    document.addEventListener('click', event => { if (!header.contains(event.target)) closeMenu(); });
+  }
+
+  const tabs = $$('[role="tab"]');
+  const panel = $('[role="tabpanel"]');
+  if (panel && tabs.length && site.departments.length) {
+    const departments = site.departments;
+    const entries = departments.map((department, index) => department.courses.map((name, position) => ({
+      name, key: index + ':' + position, department: department.name, campusId: department.campusId || ''
+    })));
+    const all = entries.flat();
+    const tools = document.createElement('div');
+    tools.className = 'course-tools';
+    tools.innerHTML = '<div class="course-search"><label for="programme-search">Find your programme</label><input type="search" id="programme-search" placeholder="Search by course or subject" maxlength="120" aria-controls="programme-cards"></div><div class="shortlist-box" hidden><strong>Your course shortlist</strong><ul></ul></div>';
+    panel.parentElement.before(tools);
+    const search = $('#programme-search', tools);
+    const shortlistBox = $('.shortlist-box', tools);
+    const saved = new Map();
+    panel.className = 'programme-panel';
+    panel.innerHTML = '<div class="programme-heading"><h3></h3><span role="status" aria-live="polite" aria-atomic="true"></span></div><ul class="programme-cards" id="programme-cards"></ul><div class="programme-pager"><button type="button" data-prev aria-label="Previous courses">←</button><button type="button" data-next aria-label="Next courses">→</button><button type="button" data-expand aria-controls="programme-cards" aria-expanded="false">Show all</button></div><a class="programme-enquiry" href="#apply">Ask about fees and eligibility →</a>';
+    const cards = $('ul', panel);
+    const status = $('[role=status]', panel);
+    const prev = $('[data-prev]',panel), next = $('[data-next]',panel), expand = $('[data-expand]',panel);
+    const tabList = tabs[0].parentElement;
+    const mobile = matchMedia('(max-width: 700px)');
+    let departmentIndex = 0, page = 0, expanded = false;
+    const selectedClass = tabs[0].className, otherClass = tabs[1]?.className || selectedClass;
+    const tokens = value => value.toLocaleLowerCase().normalize('NFKC').match(/[\p{L}\p{N}]+/gu) || [];
+
+    function showShortlist() {
+      const list=$('ul',shortlistBox);
+      list.replaceChildren();
+      for (const entry of saved.values()) {
+        const item=document.createElement('li'), remove=document.createElement('button');
+        remove.type='button'; remove.textContent='Remove';
+        remove.setAttribute('aria-label','Remove '+entry.name+' from shortlist');
+        remove.addEventListener('click',()=>{saved.delete(entry.key);showShortlist();draw();search.focus({preventScroll:true});});
+        item.append(document.createTextNode(entry.name+' '),remove); list.append(item);
+      }
+      shortlistBox.hidden = saved.size===0;
+    }
+
+    function card(entry) {
+      const item = document.createElement('li');
+      const title = document.createElement('button');
+      title.className='programme-name';title.type='button';
+      const campusName = (site.colleges.find(c=>c.id===entry.campusId)?.name || '').replace(/^Amity University\s*/,'');
+      const localName = campusName || (route.includes('/amity-university-') ? (site.colleges.find(c=>c.route===route)?.name || '').replace(/^Amity University\s*/,'') : '');
+      const suffix = localName ? ' - '+localName : '';
+      title.textContent = suffix && entry.name.endsWith(suffix) ? entry.name.slice(0,-suffix.length) : entry.name;
+      title.addEventListener('click',()=>requestEnquiry({course:entry.name,campusId:entry.campusId}));
+      const save = document.createElement('button');
+      save.type='button';save.className='programme-shortlist';save.dataset.courseKey=entry.key;
+      save.textContent=saved.has(entry.key)?'Shortlisted ✓':'Shortlist +';
+      save.setAttribute('aria-pressed',String(saved.has(entry.key)));
+      save.setAttribute('aria-label','Shortlist '+entry.name);
+      save.addEventListener('click',()=>requestEnquiry({
+        course:entry.name,campusId:entry.campusId,action:'shortlist',onSaved:course=>{
+          if(course!==entry.name)return false;
+          saved.set(entry.key,entry);showShortlist();draw();return true;
+        }
+      }));
+      item.append(title,save);return item;
+    }
+
+    function draw() {
+      const words=tokens(search.value);
+      const group=departments[departmentIndex];
+      const matches=words.length?all.filter(entry=>{
+        const available=tokens(entry.name+' '+entry.department);
+        return words.every(word=>available.some(token=>token.startsWith(word)));
+      }):entries[departmentIndex];
+      const size=mobile.matches?4:6;
+      const last=Math.max(0,Math.ceil(matches.length/size)-1);
+      page=Math.min(page,last);
+      const start=expanded?0:page*size, end=expanded?matches.length:Math.min(matches.length,start+size);
+      $('h3',panel).textContent=words.length?'Search results':group.name;
+      status.textContent=matches.length?(start+1)+' to '+end+' of '+matches.length:'No matching courses. Try a different subject.';
+      cards.replaceChildren(...matches.slice(start,end).map(card));
+      prev.disabled=page===0;next.disabled=page>=last;
+      prev.hidden=next.hidden=expanded||last===0;
+      expand.hidden=last===0;expand.setAttribute('aria-expanded',String(expanded));
+      expand.textContent=expanded?'Show fewer':'Show all '+matches.length;
+    }
+
+    function changePage(move) { page=Math.max(0,page+move);draw(); }
+    function selectDepartment(index, focus=false) {
+      departmentIndex=index;page=0;expanded=false;search.value='';
+      tabs.forEach((tab,i)=>{
+        tab.className=i===index?selectedClass:otherClass;
+        tab.setAttribute('aria-selected',String(i===index));tab.tabIndex=i===index?0:-1;
+      });
+      panel.setAttribute('aria-labelledby',tabs[index].id);
+      if(focus)tabs[index].focus();
+      draw();
+    }
+    tabs.forEach((tab,index)=>{
+      tab.id='department-'+index;tab.setAttribute('aria-controls',panel.id);
+      tab.addEventListener('click',()=>{
+        selectDepartment(index);
+        if(departments[index].campusId)requestEnquiry({campusId:departments[index].campusId});
+      });
+      tab.addEventListener('keydown',event=>{
+        const target={ArrowLeft:(index+tabs.length-1)%tabs.length,ArrowUp:(index+tabs.length-1)%tabs.length,ArrowRight:(index+1)%tabs.length,ArrowDown:(index+1)%tabs.length,Home:0,End:tabs.length-1}[event.key];
+        if(target!==undefined){event.preventDefault();selectDepartment(target,true);}
+      });
+    });
+    tabList.classList.add('programme-tabs');
+    search.addEventListener('input',()=>{page=0;expanded=false;draw();});
+    prev.addEventListener('click',()=>changePage(-1));next.addEventListener('click',()=>changePage(1));
+    expand.addEventListener('click',()=>{expanded=!expanded;page=0;draw();if(!expanded)panel.scrollIntoView({block:'start'});});
+    $('.programme-enquiry',panel).addEventListener('click',event=>{
+      event.preventDefault();event.stopPropagation();
+      requestEnquiry({course:search.value.trim()||departments[departmentIndex].name,campusId:departments[departmentIndex].campusId||''});
+    });
+    let startTouch;
+    cards.addEventListener('touchstart',event=>{const t=event.touches[0];startTouch=[t.clientX,t.clientY];},{passive:true});
+    cards.addEventListener('touchcancel',()=>{startTouch=null;},{passive:true});
+    cards.addEventListener('touchend',event=>{
+      if(!startTouch||expanded)return;
+      const t=event.changedTouches[0],dx=t.clientX-startTouch[0],dy=t.clientY-startTouch[1];startTouch=null;
+      if(Math.abs(dx)>55 && Math.abs(dx)>1.5*Math.abs(dy))changePage(dx<0?1:-1);
+    },{passive:true});
+    mobile.addEventListener('change',()=>{page=0;draw();});
+    selectDepartment(0);
+  }
+
+  const courses = ['Engineering', 'Management', 'Commerce', 'Computer Application', 'Law', 'Pharmacy', 'Humanities and Social Sciences', 'Design', 'Biosciences', 'Hospitality Management', 'Allied Sciences', 'Nursing', 'Paramedical Sciences', 'Other'];
+  const states = ['Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Lakshadweep', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'];
+  function normalizePhone(value) {
+    const digits = value.replace(/\D/g, '').replace(/^0+/, '');
+    const hasCountryCode = digits.startsWith('91') &&
+      (digits.length >= 12 || /^\s*\+/.test(value));
+    return (hasCountryCode ? digits.slice(2) : digits).slice(0, 10);
+  }
+
+  // Contact details are committed before study preferences are requested.
+  // Only campaign tags and an opaque enquiry session reference enter browser storage.
+  const session = (() => {
+    try { return window.sessionStorage; } catch { return null; }
+  })();
+  let sessionKey;
+  const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid'];
+  const query = new URLSearchParams(location.search);
+  let attribution = {};
+  try { attribution = JSON.parse(session?.getItem('dc.lp.attribution') || '{}') || {}; } catch { /* private browsing */ }
+  if (campaignKeys.some(key => query.has(key))) {
+    attribution = Object.fromEntries(campaignKeys.filter(key => query.get(key)).map(key => [key, query.get(key).slice(0, 150)]));
+    try { session?.setItem('dc.lp.attribution', JSON.stringify(attribution)); } catch { /* keep current visit */ }
+  }
+  function enquirySession() {
+    if (sessionKey) return sessionKey;
+    try { sessionKey = session?.getItem('dc.lp.session'); } catch { /* keep current page usable */ }
+    if (!sessionKey) {
+      sessionKey = crypto.randomUUID();
+      try { session?.setItem('dc.lp.session', sessionKey); } catch { /* current page only */ }
+    }
+    return sessionKey;
+  }
+  async function apiCall(action, payload) {
+    const response = await fetch('/v1/functions/lp-enquiry', {
+      method: 'POST', credentials: 'omit',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, action, sessionKey: enquirySession() }),
+      signal: AbortSignal.timeout(20000)
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result?.success) {
+      const message = result?.message || result?.error?.message || 'Unable to save right now. Please try again.';
+      throw new Error(message);
+    }
+    return result;
+  }
+
+  $$('[data-withdraw]').forEach(button=>button.addEventListener('click',async()=>{
+    const container=button.closest('.privacy-choices'),feedback=$('.choice-feedback',container);
+    const buttons=$$('button',container);
+    buttons.forEach(item=>item.disabled=true);
+    try{
+      const result = await apiCall('withdraw',{scope:button.dataset.withdraw});
+      feedback.textContent = result.count ? 'Contact is switched off for enquiries from this session.' : 'There are no active enquiries in this session.';
+    }catch(error){feedback.textContent='We could not save this change. Please retry or email '+config.contactEmail+'.';}
+    finally{buttons.forEach(item=>item.disabled=false);}
+  }));
+
+  $$('form[data-enquiry]').forEach((form, formIndex) => {
+    const container = form.closest('#apply') || form.parentElement;
+    const contactPanel = $('.step-panel', form);
+    const phoneField = form.elements.phone;
+    // Read the whole autofill or paste before limiting the national number.
+    phoneField.removeAttribute('maxlength');
+    function formatPhone(event) {
+      if (event?.type === 'input' && ['+', '+9'].includes(phoneField.value)) return;
+      const national = normalizePhone(phoneField.value);
+      if (phoneField.value !== national) phoneField.value = national;
+    }
+    for (const event of ['input', 'change', 'blur']) phoneField.addEventListener(event, formatPhone);
+    formatPhone();
+    const heading = $('h2', container);
+    const originalHeading = heading?.textContent.trim();
+    let stage = 'contact', leadId = null, requestKey = crypto.randomUUID();
+    let selection = form.dataset.college || '';
+    const collegeList = site.colleges;
+    let preferencePanel, success;
+    let details = { state: '', city: '', course: '', campus: '' };
+    let pendingSaved;
+    const context=document.createElement('p');context.className='enquiry-context';context.hidden=true;contactPanel.before(context);
+    const placeholder=document.createComment('Enquiry form home');container.before(placeholder);
+    const modal=document.createElement('dialog');modal.className='lead-dialog';modal.setAttribute('aria-label','DekhoCampus admission enquiry');
+    modal.innerHTML='<div class="lead-dialog-bar"><span>DekhoCampus · Admission guidance</span><button type="button" aria-label="Close enquiry form">×</button></div><div class="lead-dialog-content"></div>';
+    (container.closest('.min-h-dvh')||document.body).append(modal);
+    let returnFocus;
+    $('button',modal).addEventListener('click',()=>modal.close());
+    modal.addEventListener('click',event=>{if(event.target===modal)modal.close();});
+    modal.addEventListener('close',()=>{placeholder.after(container);document.body.classList.remove('enquiry-modal-open');returnFocus?.focus({preventScroll:true});});
+    function openForm(detail={}){
+      if(stage==='preferences')remember();
+      const next=detail.collegeId||selection;
+      if(next!==selection){selection=next;leadId=null;requestKey=crypto.randomUUID();details={state:details.state,city:details.city,course:'',campus:''};success?.remove();success=null;showContact();}
+      if(detail.campusId&&detail.campusId!==details.campus){details.campus=detail.campusId;if(!detail.course)details.course='';}
+      if(detail.course)details.course=detail.course.slice(0,240);
+      if(detail.onSaved||detail.course||detail.campusId||detail.collegeId)pendingSaved=detail.onSaved;
+      const label=collegeList.find(c=>c.id===(details.campus||selection))?.name||originalHeading;
+      context.textContent=[label,details.course,detail.action==='shortlist'?'Submit your enquiry to shortlist this course.':''].filter(Boolean).join(' - ');context.hidden=false;
+      if(stage==='complete'&&(detail.course||detail.campusId)){success?.remove();success=null;showPreferences();}
+      else if(stage==='preferences')renderPreferences();
+      if(!modal.open){returnFocus=document.activeElement;$('.lead-dialog-content',modal).append(container);modal.showModal();document.body.classList.add('enquiry-modal-open');}
+      (stage==='contact'?form.elements.name:stage==='preferences'?form.elements.state:success)?.focus({preventScroll:true});
+    }
+    document.addEventListener('dekhocampus:enquire',event=>openForm(event.detail));
+    const id = name => `enquiry-${formIndex}-${name}`;
+    const message = document.createElement('p'); message.className='enquiry-feedback';message.setAttribute('role','status');message.hidden=true;
+    form.append(message);
+    function feedback(value, failure=false) { message.textContent=value;message.hidden=!value;message.classList.toggle('is-error',failure); }
+    function error(name, value) {
+      const input=form.elements.namedItem(name);if(!input)return;
+      input.setAttribute('aria-invalid',String(!!value));
+      let output=document.getElementById(id(name+'-error'));
+      if(!output){output=document.createElement('p');output.id=id(name+'-error');output.className='local-error';output.setAttribute('aria-live','polite');(input.closest('.local-form-field,.local-consent')||input.parentElement).after(output);}
+      output.textContent=value||'';output.hidden=!value;input.setAttribute('aria-describedby',output.id);
+    }
+    function report(errors) { Object.entries(errors).forEach(([key,value])=>error(key,value));form.elements.namedItem(Object.keys(errors)[0])?.focus(); }
+    function validateContact() {
+      formatPhone();
+      const errors={};const name=form.elements.name.value.trim();const phone=normalizePhone(form.elements.phone.value);const email=form.elements.email.value.trim();
+      if(name.length<2||name.length>80||!/^[\p{L} .'-]+$/u.test(name))errors.name='Please enter your full name using letters.';
+      if(!/^[6-9]\d{9}$/.test(phone))errors.phone='Enter a valid Indian mobile number.';
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))errors.email='Enter a valid email address.';
+      if(!form.elements.contactConsent.checked)errors.contactConsent='Please agree to contact about your enquiry.';
+      ['name','phone','email','contactConsent'].forEach(key=>error(key,errors[key]));return errors;
+    }
+    function remember() {
+      if(!preferencePanel)return;
+      ['state','city','course','campus'].forEach(key=>{if(form.elements[key])details[key]=form.elements[key].value;});
+      if(form.elements.university)selection=form.elements.university.value;
+    }
+    const options=items=>items.map(value=>`<option value="${escape(value)}">${escape(value)}</option>`).join('');
+    const field=(name,label,control)=>`<div class="local-form-field"><label for="${id(name)}">${label}</label>${control}</div>`;
+    function renderPreferences(){
+      preferencePanel?.remove();preferencePanel=document.createElement('div');preferencePanel.className='step-panel';
+      const university=form.dataset.college?'':field('university','College',`<select class="local-input" name="university" id="${id('university')}"><option value="">Help me choose</option>${collegeList.map(c=>`<option value="${escape(c.id)}">${escape(c.name)}</option>`).join('')}</select>`);
+      const campus=selection==='amity-all'?field('campus','Preferred Amity campus',`<select class="local-input" name="campus" id="${id('campus')}"><option value="">Help me choose</option>${collegeList.filter(c=>c.id.startsWith('amity-')&&c.id!=='amity-all').map(c=>`<option value="${escape(c.id)}">${escape(c.name)}</option>`).join('')}</select>`):'';
+      preferencePanel.innerHTML='<p class="enquiry-saved-note">Your contact enquiry is saved. Add your preferences for more relevant guidance.</p>'+university+campus+`<div class="local-two-col">${field('state','State',`<select name="state" id="${id('state')}" class="local-input" autocomplete="address-level1" required><option value="">Select state</option>${options(states)}</select>`)}${field('city','City',`<input name="city" id="${id('city')}" list="${id('cities')}" autocomplete="address-level2" class="local-input" placeholder="Your city" maxlength="100" required><datalist id="${id('cities')}"></datalist>`)}</div>`+
+        field('course','Course',`<input name="course" id="${id('course')}" class="local-input" list="${id('courses')}" placeholder="Choose or type your preferred course" maxlength="240" required><datalist id="${id('courses')}"></datalist>`)+
+        `<div class="local-form-actions"><button type="button" class="local-back" aria-label="Edit contact details">←</button><button type="submit" class="local-primary press">Save my preferences ${arrow}</button></div>`;
+      contactPanel.after(preferencePanel);
+      if(form.elements.university)form.elements.university.value=selection;
+      ['state','city','course','campus'].forEach(key=>{if(form.elements[key])form.elements[key].value=details[key];});
+      const addOptions=(list,values)=>{
+        list.replaceChildren();
+        for(const value of new Set(values)){const option=document.createElement('option');option.value=value;list.append(option);}
+      };
+      const updateCities=async()=>{
+        const list=document.getElementById(id('cities')),state=form.elements.state.value;
+        if(!state){list.replaceChildren();return;}
+        const places=await loadOnce('/lp/data/places.json').catch(()=>({}));
+        if(list.isConnected && form.elements.state.value===state)addOptions(list,places[state]||[]);
+      };
+      const activeCollege=()=>form.elements.campus?.value||form.elements.university?.value||selection;
+      const updateCourses=async()=>{
+        const list=document.getElementById(id('courses')),selected=activeCollege();
+        const groups=await getDepartments(selected).catch(()=>[]);
+        if(list.isConnected && selected===activeCollege())addOptions(list,groups.length?groups.flatMap(group=>group.courses):courses);
+      };
+      form.elements.state.addEventListener('change',()=>{form.elements.city.value='';updateCities();});
+      form.elements.university?.addEventListener('change',()=>{remember();details.campus='';details.course='';renderPreferences();});
+      form.elements.campus?.addEventListener('change',()=>{details.campus=form.elements.campus.value;details.course='';form.elements.course.value='';updateCourses();});
+      $('.local-back',preferencePanel).addEventListener('click',()=>{remember();showContact();});
+      updateCities();updateCourses();
+    }
+    function showContact(){stage='contact';contactPanel.hidden=false;if(preferencePanel)preferencePanel.hidden=true;if(heading)heading.textContent=originalHeading;feedback('');form.elements.name.focus({preventScroll:true});}
+    function showPreferences(){stage='preferences';renderPreferences();contactPanel.hidden=true;if(heading)heading.textContent='Your study preferences';(form.elements.university||form.elements.state).focus({preventScroll:true});if(!modal.open)container.scrollIntoView({behavior:reduceMotion?'instant':'smooth',block:'start'});else modal.scrollTop=0;}
+    form.addEventListener('input',event=>{if(event.target.name)error(event.target.name,'');});
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();if(form.elements.website?.value)return;feedback('');
+      const active=stage==='contact'?contactPanel:preferencePanel;
+      const button=$('button[type="submit"]',active);if(button.disabled)return;
+      if(stage==='contact'){
+        const errors=validateContact();if(Object.keys(errors).length){report(errors);return;}
+        const payload={name:form.elements.name.value.trim(),email:form.elements.email.value.trim(),phone:normalizePhone(form.elements.phone.value),consent:form.elements.contactConsent.checked,consentVersion:'2026-12-direct-v3',collegeId:selection,campusId:details.campus,course:details.course,landingPath:route==='/'?'/lp':route,requestKey,website:'',attribution};
+        button.disabled=true;button.setAttribute('aria-busy','true');const label=button.innerHTML;button.textContent='Saving your enquiry…';
+        try{
+          const saved=await apiCall(leadId?'contact':'create',{...payload,id:leadId});leadId=saved.id;
+          if(pendingSaved){const shortlisted=pendingSaved(details.course);context.textContent=[collegeList.find(c=>c.id===(details.campus||selection))?.name,details.course,shortlisted?'Shortlisted. Your course interest is saved.':'Your course interest is saved.'].filter(Boolean).join(' - ');}pendingSaved=null;
+          showPreferences();
+        }catch(err){if(err.fields)report(err.fields);feedback(leadId?'Your contact enquiry is saved, but we could not load your preferences. Please refresh to continue.':(['Failed to fetch','The operation was aborted due to timeout'].includes(err.message)?'We could not save your enquiry. Check your connection and try again.':err.message),true);}
+        finally{button.disabled=false;button.removeAttribute('aria-busy');button.innerHTML=label;}
+      }else{
+        const errors={};if(!form.elements.state.value)errors.state='Select your state.';if(form.elements.city.value.trim().length<2)errors.city='Enter your city.';if(form.elements.course.value.trim().length<2)errors.course='Choose or type your preferred course.';
+        ['state','city','course'].forEach(key=>error(key,errors[key]));if(Object.keys(errors).length){report(errors);return;}
+        remember();button.disabled=true;const label=button.innerHTML;button.textContent='Saving…';
+        try{
+          await apiCall('preferences',{id:leadId,state:details.state,city:details.city.trim(),course:details.course.trim(),collegeId:selection,campusId:details.campus});
+          if(pendingSaved){const shortlisted=pendingSaved(details.course);context.textContent=[collegeList.find(c=>c.id===(details.campus||selection))?.name,details.course,shortlisted?'Shortlisted. Your course interest is saved.':'Your course interest is saved.'].filter(Boolean).join(' - ');}pendingSaved=null;
+          preferencePanel.hidden=true;stage='complete';if(heading)heading.textContent='Thank you for your enquiry';
+          success=document.createElement('div');success.className='local-success';success.setAttribute('role','status');success.tabIndex=-1;
+          success.innerHTML=`<div class="local-success-icon" aria-hidden="true">✓</div><h3>Your preferences are saved.</h3><p>${escape(config.brand)} has received your contact details and study preferences. An enquiry does not reserve a university seat.</p><button class="local-primary press" type="button">Make another enquiry ${arrow}</button>`;
+          preferencePanel.after(success);success.focus();
+          $('button',success).addEventListener('click',()=>{form.reset();details={state:'',city:'',course:'',campus:''};selection=form.dataset.college||'';leadId=null;requestKey=crypto.randomUUID();success.remove();success=null;context.hidden=true;showContact();});
+        }catch(err){if(err.fields)report(err.fields);feedback('Your contact details are already saved. '+(err.message||'Please retry saving your preferences.'),true);}
+        finally{button.disabled=false;button.innerHTML=label;}
+      }
+    });
+  });
+
+  // Promotional actions stay on this page and open the same accessible enquiry form.
+  document.addEventListener('click',event=>{
+    const trigger=event.target.closest('a[href="#apply"],[data-college-select],[data-campus-select],[data-campus-preview]');
+    if(!trigger||!$('form[data-enquiry]'))return;
+    event.preventDefault();
+    requestEnquiry({collegeId:trigger.dataset.collegeSelect,campusId:trigger.dataset.campusSelect});
+  });
+  $$('#campus img, #placements img').forEach(img=>{
+    if(img.closest('button,a'))return;
+    img.classList.add('campus-zoom');img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','Enquire about campus facilities');
+    img.addEventListener('click',()=>requestEnquiry());
+    img.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();requestEnquiry();}});
+  });
+
+  $$('.planning-section').forEach(section=>{
+    const boxes=$$('input[type="checkbox"]',section);
+    boxes.forEach(box=>box.addEventListener('change',()=>{
+      const count=boxes.filter(item=>item.checked).length;
+      $('.planning-status',section).textContent=count===boxes.length?'Your checklist is complete. Confirm current details with the university before applying.':`${count} of ${boxes.length} planning steps checked. Your choices stay on this page only.`;
+    }));
+  });
+  const collegeCards=$$('[data-college-card]');
+  if(collegeCards.length){
+    const searchBox=document.createElement('div');searchBox.className='college-search course-search';
+    searchBox.innerHTML='<label for="college-search">Find a college</label><input type="search" id="college-search" placeholder="Search by college name or city…" maxlength="100"><p role="status" aria-live="polite"></p>';
+    collegeCards[0].parentElement.before(searchBox);
+    const input=$('input',searchBox);const status=$('p',searchBox);
+    const update=()=>{const value=input.value.trim().toLocaleLowerCase();let count=0;collegeCards.forEach(card=>{const match=card.textContent.toLocaleLowerCase().includes(value);card.hidden=!match;if(match)count++;});status.textContent=count?`${count} ${count === 1 ? 'college' : 'colleges'} to explore`:'No colleges found. Try a different name or city.';};
+    input.addEventListener('input',update);update();
+  }
+})();

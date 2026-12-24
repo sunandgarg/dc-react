@@ -60,7 +60,10 @@ test("the second step updates and requeues the original lead", async (t) => {
   }));
   assert.equal(response.status, 200);
   assert.equal((await response.json()).lead_id, "saved-id");
-  assert.deepEqual(changed.where, { id: "saved-id", phone: "9876543210", site_scope: "dekhocampus" });
+  assert.deepEqual(changed.where, {
+    id: "saved-id", phone: "9876543210", site_scope: "dekhocampus",
+    OR: [{ source_category: null }, { source_category: { not: "lp_direct_enquiry" } }],
+  });
   assert.equal(changed.data.state, "Delhi");
   assert.equal(changed.data.city, "New Delhi");
   assert.equal(queuedId, "saved-id");

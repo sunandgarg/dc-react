@@ -1,3 +1,4 @@
+import { LP_SOURCE } from "./lp-enquiry.mjs";
 import { prisma } from "./db.mjs";
 
 const ENDPOINT = "https://lms.dekhocampus.com/api/inbound/generic-lead";
@@ -41,7 +42,7 @@ export async function syncLmsLead(leadId) {
   if (!key) throw new Error("LMS sync is enabled without its API key");
 
   const lead = await prisma.leads.findUnique({ where: { id: leadId } });
-  if (!lead || lead.site_scope !== "dekhocampus" || !lead.consent_terms_accepted) return { skipped: "ineligible" };
+  if (!lead || lead.site_scope !== "dekhocampus" || !lead.consent_terms_accepted || lead.source_category === LP_SOURCE) return { skipped: "ineligible" };
 
   const response = await fetch(ENDPOINT, {
     method: "POST",
