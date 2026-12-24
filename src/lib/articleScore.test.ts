@@ -52,6 +52,16 @@ describe("scoreArticleForEditor", () => {
     expect(report.geo.checks.some((check) => check.status === "fail")).toBe(false);
   });
 
+  it("counts same-site article links regardless of format and excludes page jumps and other origins", () => {
+    const content = [
+      "/news/first", "https://dekhocampus.com/news/second", "//www.dekhocampus.com/news/third",
+      "../exams", "#same-page", "?view=full", "//example.org/path",
+      "https://dekhocampus.com.example.org/news", "mailto:editor@example.org", "https://[",
+    ].map(href => `<a href="${href}">Read</a>`).join("");
+    const result = scoreArticleForEditor({ content }).seo.checks.find(check => check.key === "seo-links");
+    expect(result?.detail).toBe("4 internal links");
+  });
+
   it("flags missing metadata, raw markdown, prompt residue, and shallow content", () => {
     const report = scoreArticleForEditor({
       title: "A short post",

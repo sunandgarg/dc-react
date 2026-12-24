@@ -94,8 +94,20 @@ function parseContent(value: string) {
     .map((section) => wordCount(htmlText(section.body.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] || "")))
     .filter((count) => count > 0);
   const links = [...value.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>/gi)].map((match) => match[1]);
-  const internalLinks = links.filter((href) => href.startsWith("/") || href.startsWith("#")).length;
-  const externalLinks = links.filter((href) => /^https?:\/\//i.test(href)).length;
+  let internalLinks = 0;
+  let externalLinks = 0;
+  for (const href of links) {
+    const target = href.trim();
+    if (!target || target.startsWith("#") || target.startsWith("?")) continue;
+    try {
+      const url = new URL(target, "https://dekhocampus.com/news/");
+      if (url.protocol !== "http:" && url.protocol !== "https:") continue;
+      if (url.hostname === "dekhocampus.com" || url.hostname === "www.dekhocampus.com") internalLinks++;
+      else externalLinks++;
+    } catch {
+      // Ignore invalid destinations in partially edited HTML.
+    }
+  }
   const visible = htmlText(value);
   return { headings, paragraphs, answerParagraphs, internalLinks, externalLinks, visible };
 }
