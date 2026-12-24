@@ -1,0 +1,588 @@
+{
+  "geu": {
+    "city": "Dehradun",
+    "photo": "e59791e1ec-bg-geu-1200-cff0959e.webp",
+    "width": 1200,
+    "height": 839,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/assets/c7b1f643a1-geu-wordmark-white.svg",
+    "primary": "#282896",
+    "accent": "#FFCB05",
+    "accentText": "#17130E",
+    "facts": [
+      [
+        "₹61.99 L",
+        "Highest package (Batch 2025)"
+      ],
+      [
+        "#48",
+        "NIRF 2025 University rank"
+      ],
+      [
+        "6,200+",
+        "Total offers"
+      ]
+    ]
+  },
+  "upes": {
+    "city": "Dehradun",
+    "photo": "6c73daa11c-bg-upes-1200-c5e55a55.webp",
+    "width": 1200,
+    "height": 675,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/assets/0d26cf1738-upes-wordmark-white.svg",
+    "primary": "#39414C",
+    "accent": "#EB417A",
+    "accentText": "#000000",
+    "facts": [
+      [
+        "23",
+        "Years of legacy"
+      ],
+      [
+        "#1",
+        "QS Academic Reputation (2025)"
+      ],
+      [
+        "₹52 LPA",
+        "Highest CTC 2024-25"
+      ]
+    ]
+  },
+  "uttaranchal": {
+    "city": "Dehradun",
+    "photo": "36800148bc-bg-uttaranchal-1200-fd5bda8a.webp",
+    "width": 1200,
+    "height": 675,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/assets/84f22be52b-uttaranchal-wordmark-white.svg",
+    "primary": "#21337D",
+    "accent": "#61B239",
+    "accentText": "#17130E",
+    "facts": [
+      [
+        "25+",
+        "Years of experience"
+      ],
+      [
+        "1,200+",
+        "Recruiters on campus"
+      ],
+      [
+        "₹50 LPA+",
+        "Highest domestic package"
+      ]
+    ]
+  },
+  "dbs": {
+    "city": "Dehradun",
+    "photo": "21ca5797d1-bg-dbs-1200-559823a1.webp",
+    "width": 1200,
+    "height": 675,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/assets/a31a29bf31-dbs-wordmark-white.svg",
+    "primary": "#68176B",
+    "accent": "#F5C842",
+    "accentText": "#17130E",
+    "facts": [
+      [
+        "400+",
+        "Recruiters"
+      ],
+      [
+        "92%",
+        "Placement rate"
+      ],
+      [
+        "1,500+",
+        "Students placed"
+      ]
+    ]
+  },
+  "quantum": {
+    "city": "Roorkee",
+    "photo": "e59c59f4e1-bg-quantum-1200-40faf319.webp",
+    "width": 1200,
+    "height": 675,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/assets/095eae86de-quantum-wordmark-white.svg",
+    "primary": "#812972",
+    "accent": "#E71F79",
+    "accentText": "#000000",
+    "facts": [
+      [
+        "No. 1",
+        "Private university in Uttarakhand"
+      ],
+      [
+        "100+",
+        "Academic programs"
+      ],
+      [
+        "₹36 LPA",
+        "Highest package"
+      ]
+    ]
+  },
+  "imsUnison": {
+    "city": "Dehradun",
+    "photo": "5ec67eddf2-bg-ims-unison-1200-a2f0c0b7.webp",
+    "width": 1200,
+    "height": 800,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/assets/50b9acc261-ims-unison-wordmark-white.svg",
+    "primary": "#0E3C6F",
+    "accent": "#E35F13",
+    "accentText": "#17130E",
+    "facts": [
+      [
+        "1996",
+        "Established"
+      ],
+      [
+        "#8",
+        "BBA private institutes (Times 2025)"
+      ],
+      [
+        "90%",
+        "Placement year on year"
+      ]
+    ]
+  },
+  "dbuu": {
+    "city": "Dehradun",
+    "photo": "67144945e5-bg-dbuu-1200-5d3812cc.webp",
+    "width": 1200,
+    "height": 696,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/assets/6048e98cc8-dbuu-wordmark-white.svg",
+    "primary": "#C92039",
+    "accent": "#172B52",
+    "accentText": "#FFFFFF",
+    "facts": [
+      [
+        "22+",
+        "Years of excellence"
+      ],
+      [
+        "850+",
+        "Recruiters"
+      ],
+      [
+        "₹44.4 LPA",
+        "Highest package"
+      ]
+    ]
+  },
+  "rit": {
+    "city": "Roorkee",
+    "photo": "28b759cb9b-bg-rit-1200-cec67acc.webp",
+    "width": 1200,
+    "height": 630,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/assets/7991fc6bfe-rit-wordmark-white.svg",
+    "primary": "#264087",
+    "accent": "#FDB813",
+    "accentText": "#17130E",
+    "facts": [
+      [
+        "A++",
+        "NAAC accreditation"
+      ],
+      [
+        "₹22 LPA",
+        "Highest package"
+      ],
+      [
+        "200+",
+        "Employers onboarded"
+      ]
+    ]
+  },
+  "niu": {
+    "city": "Greater Noida",
+    "photo": "cc8f51eaa4-bg-niu-1200-d59d956f.webp",
+    "width": 1200,
+    "height": 800,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/assets/f5acb3995e-niu-wordmark-white.svg",
+    "primary": "#002147",
+    "accent": "#F56E03",
+    "accentText": "#17130E",
+    "facts": [
+      [
+        "A+",
+        "NAAC grade (3.44/4)"
+      ],
+      [
+        "75",
+        "Acre campus"
+      ],
+      [
+        "150+",
+        "Courses in 14 schools"
+      ]
+    ]
+  },
+  "gniot": {
+    "city": "Greater Noida",
+    "photo": "0d18ebe29f-bg-gniot-1200-51719009.webp",
+    "width": 1200,
+    "height": 675,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/assets/a4f6020880-gniot-wordmark-white.svg",
+    "primary": "#223B77",
+    "accent": "#FFCD01",
+    "accentText": "#17130E",
+    "facts": [
+      [
+        "A+",
+        "NAAC accredited"
+      ],
+      [
+        "20.5K+",
+        "Proud alumni"
+      ],
+      [
+        "400+",
+        "Recruiters on board"
+      ]
+    ]
+  },
+  "iilm": {
+    "city": "Gurugram",
+    "photo": "4955a33477-bg-iilm-1200-59463853.webp",
+    "width": 1200,
+    "height": 735,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/assets/2cec861837-iilm-wordmark-white.svg",
+    "primary": "#1A305C",
+    "accent": "#81202C",
+    "accentText": "#FFFFFF",
+    "facts": [
+      [
+        "30",
+        "Years of legacy"
+      ],
+      [
+        "16,000",
+        "Alumni"
+      ],
+      [
+        "400+",
+        "Placement partners"
+      ]
+    ]
+  },
+  "amity-noida": {
+    "city": "Noida",
+    "region": "Uttar Pradesh",
+    "photo": "amity-noida-supplied-641-1482783b.webp",
+    "width": 641,
+    "height": 436,
+    "widths": [
+      384,
+      641
+    ],
+    "logo": "/lp/brand/amity.webp",
+    "primary": "#113e72",
+    "accent": "#ffce3d",
+    "accentText": "#17130E"
+  },
+  "amity-gurugram": {
+    "city": "Gurugram",
+    "region": "Haryana",
+    "photo": "amity-gurugram-campus-1200-5e83b697.webp",
+    "width": 1200,
+    "height": 659,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/brand/amity.webp",
+    "primary": "#113e72",
+    "accent": "#ffce3d",
+    "accentText": "#17130E"
+  },
+  "amity-jaipur": {
+    "city": "Jaipur",
+    "region": "Rajasthan",
+    "photo": "amity-jaipur-campus-1200-b86fd828.webp",
+    "width": 1200,
+    "height": 659,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/brand/amity.webp",
+    "primary": "#113e72",
+    "accent": "#ffce3d",
+    "accentText": "#17130E"
+  },
+  "amity-mumbai": {
+    "city": "Mumbai",
+    "region": "Maharashtra",
+    "photo": "amity-mumbai-campus-1200-cd0f205d.webp",
+    "width": 1200,
+    "height": 659,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/brand/amity.webp",
+    "primary": "#113e72",
+    "accent": "#ffce3d",
+    "accentText": "#17130E"
+  },
+  "amity-gwalior": {
+    "city": "Gwalior",
+    "region": "Madhya Pradesh",
+    "photo": "amity-gwalior-campus-1200-4a8926c6.webp",
+    "width": 1200,
+    "height": 659,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/brand/amity.webp",
+    "primary": "#113e72",
+    "accent": "#ffce3d",
+    "accentText": "#17130E"
+  },
+  "amity-raipur": {
+    "city": "Raipur",
+    "region": "Chhattisgarh",
+    "photo": "amity-raipur-campus-1200-968e352e.webp",
+    "width": 1200,
+    "height": 659,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/brand/amity.webp",
+    "primary": "#113e72",
+    "accent": "#ffce3d",
+    "accentText": "#17130E"
+  },
+  "amity-lucknow": {
+    "city": "Lucknow",
+    "region": "Uttar Pradesh",
+    "photo": "amity-lucknow-campus-1200-cfdbbd26.webp",
+    "width": 1200,
+    "height": 659,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/brand/amity.webp",
+    "primary": "#113e72",
+    "accent": "#ffce3d",
+    "accentText": "#17130E"
+  },
+  "amity-bengaluru": {
+    "city": "Bengaluru",
+    "region": "Karnataka",
+    "photo": "amity-bengaluru-campus-1200-6cfe6155.webp",
+    "width": 1200,
+    "height": 659,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/brand/amity.webp",
+    "primary": "#113e72",
+    "accent": "#ffce3d",
+    "accentText": "#17130E"
+  },
+  "amity-all": {
+    "city": "Across India",
+    "region": "Compare campuses",
+    "photo": "amity-noida-supplied-641-1482783b.webp",
+    "width": 641,
+    "height": 436,
+    "widths": [
+      384,
+      641
+    ],
+    "logo": "/lp/brand/amity.webp",
+    "primary": "#113e72",
+    "accent": "#ffce3d",
+    "accentText": "#17130E"
+  },
+  "dsu": {
+    "city": "Bengaluru",
+    "region": "Karnataka",
+    "photo": "dsu-campus-supplied-633-543c6000.webp",
+    "width": 633,
+    "height": 315,
+    "widths": [
+      384,
+      633
+    ],
+    "logo": "/lp/brand/dsu.webp",
+    "primary": "#152d54",
+    "accent": "#f6ba46",
+    "accentText": "#17130E"
+  },
+  "apex": {
+    "city": "Jaipur",
+    "region": "Rajasthan",
+    "photo": "apex-jaipur-campus-722-2de759a6.webp",
+    "width": 722,
+    "height": 289,
+    "widths": [
+      384,
+      722
+    ],
+    "logo": "/lp/brand/apex.webp",
+    "primary": "#572c62",
+    "accent": "#ffc83c",
+    "accentText": "#17130E"
+  },
+  "amity-mohali": {
+    "city": "Mohali",
+    "region": "Punjab",
+    "photo": "amity-mohali-campus-468-6a2f9cc0.webp",
+    "width": 468,
+    "height": 400,
+    "widths": [
+      384,
+      468
+    ],
+    "logo": "/lp/brand/amity.webp",
+    "primary": "#113e72",
+    "accent": "#ffce3d",
+    "accentText": "#17130E"
+  },
+  "amity-patna": {
+    "city": "Patna",
+    "region": "Bihar",
+    "photo": "amity-patna-campus-1200-fce2c212.webp",
+    "width": 1200,
+    "height": 600,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/brand/amity.webp",
+    "primary": "#113e72",
+    "accent": "#ffce3d",
+    "accentText": "#17130E"
+  },
+  "amity-kolkata": {
+    "city": "Kolkata",
+    "region": "West Bengal",
+    "photo": "amity-kolkata-campus-1200-1e16ad07.webp",
+    "width": 1200,
+    "height": 659,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/brand/amity.webp",
+    "primary": "#113e72",
+    "accent": "#ffce3d",
+    "accentText": "#17130E"
+  },
+  "amity-ranchi": {
+    "city": "Ranchi",
+    "region": "Jharkhand",
+    "photo": "amity-ranchi-campus-1200-1f8b0b7f.webp",
+    "width": 1200,
+    "height": 659,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/brand/amity.webp",
+    "primary": "#113e72",
+    "accent": "#ffce3d",
+    "accentText": "#17130E"
+  },
+  "amity-greater-noida": {
+    "city": "Greater Noida",
+    "region": "Uttar Pradesh",
+    "photo": "amity-greater-noida-campus-1200-600c5788.webp",
+    "width": 1200,
+    "height": 659,
+    "widths": [
+      384,
+      700,
+      1200
+    ],
+    "logo": "/lp/brand/amity.webp",
+    "primary": "#113e72",
+    "accent": "#ffce3d",
+    "accentText": "#17130E"
+  },
+  "uid": {
+    "city": "Ahmedabad + 2",
+    "region": "Ahmedabad · Delhi NCR · Bengaluru",
+    "photo": "uid-ahmedabad-542-474e91ae.webp",
+    "width": 542,
+    "height": 304,
+    "widths": [
+      384,
+      542
+    ],
+    "logo": "/lp/brand/uid.webp",
+    "primary": "#3e254d",
+    "accent": "#f6c167",
+    "accentText": "#17130E",
+    "locations": 3
+  }
+}

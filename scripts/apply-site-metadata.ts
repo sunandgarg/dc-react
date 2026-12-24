@@ -36,7 +36,14 @@ function writeCampaignHeaders() {
   const documents = readdirSync(resolve(distDir, "lp"))
     .filter(file => file.endsWith(".html") && file !== "404.html")
     .map(file => `/lp/${file.slice(0, -5)}`);
-  const rules = ["/lp", ...documents].map(route => [
+  const routes = ["/lp", ...documents.sort()];
+  const sitemap = [
+    '<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...routes.map(route => `  <url><loc>${absoluteSiteUrl(route)}</loc></url>`), "</urlset>", "",
+  ].join("\n");
+  writeFileSync(resolve(distDir, "sitemap-admissions.xml"), sitemap);
+  writeFileSync(resolve(distDir, "lp/sitemap.xml"), sitemap);
+  const rules = routes.map(route => [
     absoluteSiteUrl(route),
     "  Cache-Control: no-cache, no-store, must-revalidate",
     "  X-Robots-Tag: index, follow",
@@ -120,7 +127,7 @@ Sitemap: ${absoluteSiteUrl("/sitemap.xml")}
 Sitemap: ${absoluteSiteUrl("/sitemap-index.xml")}
 Sitemap: ${absoluteSiteUrl("/news-sitemap.xml")}
 Sitemap: ${absoluteSiteUrl("/sitemap-0.xml")}
-Sitemap: ${absoluteSiteUrl("/lp/sitemap.xml")}
+Sitemap: ${absoluteSiteUrl("/sitemap-admissions.xml")}
 `;
   writeFileSync(robotsPath, content);
 }

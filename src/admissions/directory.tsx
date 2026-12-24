@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { AuthProvider } from "@/hooks/useAuth";
+import { AdmissionsMeasurement } from "./Measurement";
 import "./site.css";
 import "./directory.css";
 
@@ -29,6 +30,7 @@ createRoot(header).render(
     <AuthProvider>
       <Router location={window.location} navigator={navigator}>
         <Navbar />
+        <AdmissionsMeasurement />
         {createPortal(<Footer />, footer)}
         <Suspense fallback={null}><FloatingBot showLauncher={false} /></Suspense>
       </Router>

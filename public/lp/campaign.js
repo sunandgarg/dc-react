@@ -273,6 +273,7 @@
     const context=document.createElement('p');context.className='enquiry-context';context.hidden=true;contactPanel.before(context);
     const placeholder=document.createComment('Enquiry form home');container.before(placeholder);
     const modal=document.createElement('dialog');modal.className='lead-dialog';modal.setAttribute('aria-label','DekhoCampus admission enquiry');
+    modal.setAttribute('data-clarity-mask','true');modal.setAttribute('data-hj-suppress','');
     modal.innerHTML='<div class="lead-dialog-bar"><span>DekhoCampus · Admission guidance</span><button type="button" aria-label="Close enquiry form">×</button></div><div class="lead-dialog-content"></div>';
     (container.closest('.min-h-dvh')||document.body).append(modal);
     let returnFocus;
@@ -366,7 +367,9 @@
         const payload={name:form.elements.name.value.trim(),email:form.elements.email.value.trim(),phone:normalizePhone(form.elements.phone.value),consent:form.elements.contactConsent.checked,consentVersion:'2026-12-direct-v3',collegeId:selection,campusId:details.campus,course:details.course,landingPath:route==='/'?'/lp':route,requestKey,website:'',attribution};
         button.disabled=true;button.setAttribute('aria-busy','true');const label=button.innerHTML;button.textContent='Saving your enquiry…';
         try{
-          const saved=await apiCall(leadId?'contact':'create',{...payload,id:leadId});leadId=saved.id;
+          const isNew = !leadId;
+          const saved=await apiCall(isNew?'create':'contact',{...payload,id:leadId});leadId=saved.id;
+          if(isNew && leadId) document.dispatchEvent(new CustomEvent('dc:admissions-lead-saved',{detail:{id:leadId}}));
           if(pendingSaved){const shortlisted=pendingSaved(details.course);context.textContent=[collegeList.find(c=>c.id===(details.campus||selection))?.name,details.course,shortlisted?'Shortlisted. Your course interest is saved.':'Your course interest is saved.'].filter(Boolean).join(' - ');}pendingSaved=null;
           showPreferences();
         }catch(err){
@@ -422,7 +425,7 @@
     searchBox.innerHTML='<label for="college-search">Find a college</label><input type="search" id="college-search" placeholder="Search by college name or city…" maxlength="100"><p role="status" aria-live="polite"></p>';
     collegeCards[0].parentElement.before(searchBox);
     const input=$('input',searchBox);const status=$('p',searchBox);
-    const update=()=>{const value=input.value.trim().toLocaleLowerCase();let count=0;collegeCards.forEach(card=>{const match=card.textContent.toLocaleLowerCase().includes(value);card.hidden=!match;if(match)count++;});status.textContent=count?`${count} ${count === 1 ? 'college' : 'colleges'} to explore`:'No colleges found. Try a different name or city.';};
+    const update=()=>{const value=input.value.trim().toLocaleLowerCase();let count=0;collegeCards.forEach(card=>{const match=(card.textContent+' '+(card.dataset.search||'')).toLocaleLowerCase().includes(value);card.hidden=!match;if(match)count++;});status.textContent=count?`${count} ${count === 1 ? 'college' : 'colleges'} to explore`:'No colleges found. Try a different name or city.';};
     input.addEventListener('input',update);update();
   }
 })();

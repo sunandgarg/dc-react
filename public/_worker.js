@@ -396,6 +396,23 @@ async function proxyToApiWithCache(request, context) {
   return cacheable;
 }
 
+// The origin publishes database sitemaps independently of Pages deployments.
+// Merge the Pages-owned admissions child into either public index, even when
+// the origin index was generated before this frontend release.
+async function serveSitemapIndex(request, context) {
+  const requestHeaders = new Headers(request.headers);
+  for (const name of ["if-none-match", "if-modified-since", "range", "if-range"]) requestHeaders.delete(name);
+  const upstream = await proxyToApiWithCache(new Request(request, { headers: requestHeaders }), context);
+  if (upstream.status !== 200 || !upstream.headers.get("content-type")?.includes("xml")) return upstream;
+  const headers = new Headers(upstream.headers);
+  for (const name of ["etag", "last-modified", "content-length", "content-encoding", "content-md5", "accept-ranges"]) headers.delete(name);
+  if (request.method === "HEAD") return new Response(null, { headers });
+  const xml = await upstream.text();
+  const location = "<loc>https://dekhocampus.com/sitemap-admissions.xml</loc>";
+  const body = xml.includes(location) ? xml : xml.replace("</sitemapindex>", `  <sitemap>${location}</sitemap>\n</sitemapindex>`);
+  return new Response(body, { headers });
+}
+
 async function fetchPublicEntity(entityType, publicSlug) {
   const fetchRows = async (filter) => {
     const query = new URLSearchParams({
@@ -951,6 +968,9 @@ export default {
     }
     let response;
     try {
+      if (["/sitemap.xml", "/sitemap-index.xml"].includes(url.pathname) && ["GET", "HEAD"].includes(request.method)) {
+        return withSecurityHeaders(await serveSitemapIndex(request, context));
+      }
       if (url.pathname.startsWith("/cucet-data/")) return await proxyCucetProgramFinder(request, url.pathname);
       if (url.pathname === "/lpu" || url.pathname === "/lpu/") {
         response = withSecurityHeaders(await env.ASSETS.fetch(new Request(new URL("/lpu/index.html", url))));

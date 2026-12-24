@@ -1,8 +1,9 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { admissionsDirectoryCards } from "./scripts/admissions/cards.ts";
 
 // PDF.js decoders, fonts and CMaps are self-hosted; no third-party viewer/CDN.
 const pdfjsRoot = path.resolve(import.meta.dirname, "node_modules/pdfjs-dist");
@@ -24,23 +25,32 @@ const pdfAssetsPlugin: Plugin = {
   },
 };
 
+const campaignInputs = Object.fromEntries(readdirSync(path.resolve(import.meta.dirname, "lp"))
+  .filter(file => file.endsWith(".html"))
+  .map(file => ["lp/" + file.slice(0, -5), path.resolve(import.meta.dirname, "lp", file)]));
+
 function campaignDocument(request: IncomingMessage, response: ServerResponse, next: () => void) {
   const pathname = request.url?.split("?")[0] || "";
   if (!["GET", "HEAD"].includes(request.method || "") || !/^\/lp(?:\/[a-z0-9-]+)?\/?$/.test(pathname)) return next();
-  if (pathname === "/lp" || pathname === "/lp/") {
-    request.url = request.url!.replace(pathname, "/lp.html");
+  const route = pathname.replace(/\/$/, "");
+  if (route === "/lp" || Object.hasOwn(campaignInputs, route.slice(1))) {
+    request.url = request.url!.replace(pathname, route + ".html");
     return next();
   }
-  const root = path.join(import.meta.dirname, "public");
-  const document = path.join(root, pathname.replace(/\/$/, "") + ".html");
-  const found = existsSync(document);
-  response.statusCode = found ? 200 : 404;
+  response.statusCode = 404;
   response.setHeader("Content-Type", "text/html; charset=utf-8");
-  response.end(request.method === "HEAD" ? undefined : readFileSync(found ? document : path.join(root, "lp/404.html")));
+  response.end(request.method === "HEAD" ? undefined : readFileSync(path.resolve(import.meta.dirname, "public/lp/404.html")));
 }
 
 const campaignPagesPlugin: Plugin = {
   name: "admissions-campaign-documents",
+  transformIndexHtml: {
+    order: "pre",
+    handler(html) {
+      const marker = "<!-- admissions-directory-cards -->";
+      return html.includes(marker) ? html.replace(marker, admissionsDirectoryCards) : html;
+    },
+  },
   configureServer(server) { server.middlewares.use(campaignDocument); },
   configurePreviewServer(server) { server.middlewares.use(campaignDocument); },
 };
@@ -125,6 +135,7 @@ export default defineConfig(({ mode }) => ({
       input: {
         index: path.resolve(import.meta.dirname, "index.html"),
         lp: path.resolve(import.meta.dirname, "lp.html"),
+        ...campaignInputs,
       },
       output: {
         codeSplitting: {
