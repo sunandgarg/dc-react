@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const html = readFileSync("public/lp.html", "utf8");
+const html = readFileSync("lp.html", "utf8");
 const script = readFileSync("public/lp/campaign.js", "utf8");
 
 describe("admissions campaign contact form", () => {

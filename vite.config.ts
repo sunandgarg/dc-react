@@ -27,6 +27,10 @@ const pdfAssetsPlugin: Plugin = {
 function campaignDocument(request: IncomingMessage, response: ServerResponse, next: () => void) {
   const pathname = request.url?.split("?")[0] || "";
   if (!["GET", "HEAD"].includes(request.method || "") || !/^\/lp(?:\/[a-z0-9-]+)?\/?$/.test(pathname)) return next();
+  if (pathname === "/lp" || pathname === "/lp/") {
+    request.url = request.url!.replace(pathname, "/lp.html");
+    return next();
+  }
   const root = path.join(import.meta.dirname, "public");
   const document = path.join(root, pathname.replace(/\/$/, "") + ".html");
   const found = existsSync(document);
@@ -118,6 +122,10 @@ export default defineConfig(({ mode }) => ({
     minify: "esbuild",
     chunkSizeWarningLimit: 1200,
     rolldownOptions: {
+      input: {
+        index: path.resolve(import.meta.dirname, "index.html"),
+        lp: path.resolve(import.meta.dirname, "lp.html"),
+      },
       output: {
         codeSplitting: {
           groups: [
