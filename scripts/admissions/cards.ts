@@ -48,7 +48,7 @@ export function admissionsDirectoryCards() {
     const campusName = id === "amity-all" ? "Amity University Noida" : id === "uid" ? name + ", Ahmedabad" : name;
     const universityName = id.startsWith("amity-") ? "Amity University" : name;
     const facts = cardFacts(id, card).map(([value, label]) =>
-      `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join("");
+      `<div><dt>${escape(label)}</dt><dd${label === "State" ? ' class="lp-card-place"' : ""}>${escape(value)}</dd></div>`).join("");
     const keywords = escape([id, card.region].filter(Boolean).join(" "));
     return `<article class="lp-college-card" data-college-card data-search="${keywords}" style="--lp-ink:${card.primary};--lp-accent:${card.accent};--lp-on-accent:${card.accentText}">
   <a class="lp-card-photo" href="${route}" aria-label="Explore ${escape(name)}">
