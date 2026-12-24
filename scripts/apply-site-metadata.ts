@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
 import { applyEdgeSeo, edgeSeoFor } from "../public/edge-seo.js";
 import { SITE_CONFIG, SITE_URL, absoluteSiteUrl } from "../src/lib/constant";
@@ -29,6 +29,20 @@ function updateIndexHtml() {
     throw new Error("The RSS discovery link must point to the canonical news feed");
   }
   writeFileSync(indexPath, next);
+}
+
+// Apply indexing and cache headers to published campaign HTML on the canonical host.
+function writeCampaignHeaders() {
+  const documents = readdirSync(resolve(distDir, "lp"))
+    .filter(file => file.endsWith(".html") && file !== "404.html")
+    .map(file => `/lp/${file.slice(0, -5)}`);
+  const rules = ["/lp", ...documents].map(route => [
+    absoluteSiteUrl(route),
+    "  Cache-Control: no-cache, no-store, must-revalidate",
+    "  X-Robots-Tag: index, follow",
+  ].join("\n"));
+  const baseHeaders = readFileSync(resolve("public/_headers"), "utf8").trimEnd();
+  writeFileSync(resolve(distDir, "_headers"), [baseHeaders, ...rules].join("\n\n") + "\n");
 }
 
 function writeRobots() {
@@ -188,6 +202,7 @@ for (const route of ["/ad/jee-main-2027", "/ad/jee-main-2027-application", "/ad/
   }
   writeFileSync(output, html);
 }
+writeCampaignHeaders();
 writeRobots();
 writeLlms();
 console.log(`[site-metadata] applied for ${SITE_URL}`);
