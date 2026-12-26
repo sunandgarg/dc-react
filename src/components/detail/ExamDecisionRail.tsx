@@ -22,8 +22,8 @@ export function ExamDecisionRail({ exam, onDownloadSample }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-3xl p-6 md:p-7 shadow-xl shadow-slate-200/60 border border-slate-100">
-        <p className="text-center text-slate-500 text-xs md:text-sm mb-6">Check the official notice for current application dates.</p>
+      <div className="bg-card rounded-3xl p-5 md:p-6 shadow-sm border border-primary/15">
+        <p className="text-center text-muted-foreground text-xs md:text-sm mb-6">Check the official notice for current application dates.</p>
 
         <div className="flex justify-center mb-4"><IITAlumniBadge showTagline={false} /></div>
 
@@ -34,24 +34,24 @@ export function ExamDecisionRail({ exam, onDownloadSample }: Props) {
               setDestination(exam.registration_url && exam.registration_url !== "#" ? exam.registration_url : null);
               setOpen(true);
             }}
-            className="w-full h-auto bg-[#e85d3a] hover:bg-[#d14b2d] text-white font-bold py-4 rounded-2xl shadow-lg shadow-orange-200 hover:scale-[1.02] transition-transform text-sm md:text-base"
+            className="w-full h-auto whitespace-normal bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-4 rounded-xl  text-sm md:text-base"
           >
             {exam.registration_url && exam.registration_url !== "#" ? <ExternalLink className="w-4 h-4 mr-2" /> : <ArrowRight className="w-4 h-4 mr-2" />}
             {exam.registration_url && exam.registration_url !== "#" ? "View application portal" : "Ask about applications"}
           </Button>
 
           <Button
-            onClick={() => { try { trackEvent("cta_click", { page: "exam", cta: "Talk to Mentor", exam_slug: exam.slug, entity_name: exam.name }); } catch {}; setDestination(null); setOpen(true); }}
+            onClick={() => { try { trackEvent("cta_click", { page: "exam", cta: "Talk to a counsellor", exam_slug: exam.slug, entity_name: exam.name }); } catch {}; setDestination(null); setOpen(true); }}
             variant="outline"
-            className="w-full h-auto border-2 border-[#e85d3a] text-[#e85d3a] hover:bg-orange-50 font-bold py-4 rounded-2xl"
+            className="w-full h-auto whitespace-normal border border-border text-foreground hover:bg-primary/5 font-bold py-4 rounded-xl"
           >
-            Talk to Mentor
+            Talk to a counsellor
           </Button>
 
           {hasSamplePaper && <Button
             onClick={() => { try { trackEvent("cta_click", { page: "exam", cta: "Download Sample Paper", exam_slug: exam.slug, entity_name: exam.name }); } catch {}; (onDownloadSample ?? (() => setOpen(true)))(); }}
             variant="ghost"
-            className="w-full bg-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50 font-semibold py-2 text-sm"
+            className="w-full bg-transparent text-muted-foreground hover:text-foreground hover:bg-muted font-semibold py-2 text-sm"
           >
             <Download className="w-4 h-4 mr-2" /> Download Sample Paper
           </Button>}
