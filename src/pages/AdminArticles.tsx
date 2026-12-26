@@ -50,6 +50,7 @@ import { ArticleScorePanel } from "@/components/admin/ArticleScorePanel";
 import { articleCreatedSince, sortArticleAuthors, type ArticleAuthorOption } from "@/lib/adminArticleFilters";
 import { useArticleCategories } from "@/hooks/useArticleCategories";
 import { ArticlePublicationDashboard } from "@/components/admin/ArticlePublicationDashboard";
+import { ArticleLifecycleTimes } from "@/components/admin/ArticleLifecycleTimes";
 
 const STATUSES = ["Draft", "Published"];
 const VERTICALS = ["Engineering", "Medical", "Management", "Law", "Design", "Science", "General"];
@@ -223,7 +224,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
         backendClient.from("article_links").select("entity_type,entity_slug").eq("article_id", id),
       ]);
       if (faqResult.error || linksResult.error) throw faqResult.error || linksResult.error;
-      const { id: _id, created_at: _created, updated_at: _updated, created_by: _creator, featured_rank: _rank, language_versions: _versions, ...copy } = row;
+      const { id: _id, created_at: _created, published_at: _published, updated_at: _updated, created_by: _creator, featured_rank: _rank, language_versions: _versions, ...copy } = row;
       setEditing({ ...copy, slug: `${row.slug}-copy-${Date.now().toString(36)}`, status: "Draft", is_active: false, views: 0, english_article_id: null,
         faqs: normalizeArticleFaqDrafts(faqResult.data || []) || [], entity_links: (linksResult.data || []) as EntityLinkDraft[] });
     } catch (error) { toast.error(`Could not duplicate article: ${error instanceof Error ? error.message : String(error)}`); }
@@ -569,19 +570,9 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
                   <Badge variant={a.status === "Published" ? "default" : "secondary"} className="text-[10px]">{a.status}</Badge>
                 </div>
                 <p className="text-xs text-muted-foreground break-words">
-                  {a.author} • {a.views} views • {" "}
-                  <time dateTime={a.created_at} className="tabular-nums">
-                    {new Date(a.created_at).toLocaleString("en-IN", {
-                      timeZone: "Asia/Kolkata",
-                      day: "2-digit",
-                      month: "2-digit",
-                      year: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      hour12: true,
-                    }).toUpperCase()} IST
-                  </time>
+                  {a.author} • {a.views} views
                 </p>
+                <ArticleLifecycleTimes {...a} />
               </div>
               <div className="flex gap-1">
                 <a href={isSarkari ? `https://sarkari.dekhocampus.com/news/${a.slug}` : `/news/${a.slug}`} target="_blank" rel="noopener noreferrer" title="Open public page" className="inline-flex items-center justify-center w-8 h-8 rounded-md hover:bg-muted text-muted-foreground hover:text-primary"><ExternalLink className="w-3.5 h-3.5" /></a>

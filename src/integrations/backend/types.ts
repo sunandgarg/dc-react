@@ -892,6 +892,7 @@ export type Database = {
           category: string
           content: string
           created_at: string
+          published_at: string | null
           created_by: string | null
           description: string
           featured_image: string
@@ -917,6 +918,7 @@ export type Database = {
           category?: string
           content?: string
           created_at?: string
+          published_at?: string | null
           created_by?: string | null
           description?: string
           featured_image?: string
@@ -942,6 +944,7 @@ export type Database = {
           category?: string
           content?: string
           created_at?: string
+          published_at?: string | null
           created_by?: string | null
           description?: string
           featured_image?: string

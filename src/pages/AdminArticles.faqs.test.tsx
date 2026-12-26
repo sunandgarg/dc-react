@@ -61,6 +61,16 @@ beforeEach(() => {
 afterEach(() => { cleanup(); clientList.splice(0).forEach((client) => client.clear()); });
 
 describe("article FAQ workflow", () => {
+  it("shows distinct created, published and last updated timestamps on each article card", () => {
+    mocks.articles = [{ ...draft, id: "published", status: "Published", created_at: "2026-12-26T04:00:00Z", published_at: "2026-12-26T05:00:00Z", updated_at: "2026-12-26T06:00:00Z" }];
+    mount();
+    expect(screen.getByText("Created:")).toBeInTheDocument();
+    expect(screen.getByText("Published:")).toBeInTheDocument();
+    expect(screen.getByText("Last updated:")).toBeInTheDocument();
+    expect(screen.getByText("26/12/2026, 09:30 AM IST")).toBeInTheDocument();
+    expect(screen.getByText("26/12/2026, 10:30 AM IST")).toBeInTheDocument();
+    expect(screen.getByText("26/12/2026, 11:30 AM IST")).toBeInTheDocument();
+  });
   it("shows custom date fields on the all articles list", () => {
     mount();
     fireEvent.change(screen.getByRole("combobox", { name: "Article date filter" }), { target: { value: "custom" } });
@@ -69,7 +79,7 @@ describe("article FAQ workflow", () => {
   });
   it("opens a complete duplicate as a new editable draft", async () => {
     mocks.role = "admin";
-    mocks.articles = [{ ...draft, id: "original", status: "Published", is_active: true, created_by: "another-writer" }];
+    mocks.articles = [{ ...draft, id: "original", status: "Published", is_active: true, created_by: "another-writer", published_at: "2026-12-26T04:00:00Z" }];
     mocks.faqData = [{ question: "Original FAQ?", answer: "Original answer.", display_order: 0, is_active: true }];
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Duplicate Admission guide" }));
@@ -82,6 +92,7 @@ describe("article FAQ workflow", () => {
     await waitFor(() => expect(mocks.writes[0]).toMatchObject({ title: draft.title, content: draft.content, status: "Draft", is_active: false }));
     expect(mocks.writes[0]).not.toHaveProperty("id");
     expect(mocks.writes[0]).not.toHaveProperty("created_by");
+    expect(mocks.writes[0]).not.toHaveProperty("published_at");
   });
   it("lets a writer save an incomplete private draft before submitting it", async () => {
     mount();

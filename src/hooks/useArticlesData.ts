@@ -38,6 +38,7 @@ export type DbArticle = {
   is_active: boolean;
   featured_rank?: number | null;
   created_at: string;
+  published_at?: string | null;
   updated_at: string;
   site_scope: SiteScope;
 };
@@ -155,7 +156,7 @@ export function useAdminArticles(search: string | undefined, page: number, pageS
     queryFn: async ({ signal }) => {
       let query = backendClient
         .from("articles")
-        .select("id,title,slug,featured_image,category,status,author,created_by,views,created_at", { count: "exact" })
+        .select("id,title,slug,featured_image,category,status,author,created_by,views,created_at,published_at,updated_at", { count: "exact" })
         .eq("site_scope", siteScope)
         .order("created_at", { ascending: false });
 
@@ -228,7 +229,7 @@ export function useSaveArticle(siteScope: SiteScope = DEFAULT_SITE_SCOPE) {
       const normalized = { ...article, slug: cleanSlug || article.slug, site_scope: siteScope };
       let savedArticle: Pick<DbArticle, "id" | "slug"> | null = null;
       if (normalized.id) {
-        const { id, created_at, updated_at, ...rest } = normalized;
+        const { id, created_at, published_at, updated_at, ...rest } = normalized;
         const response = await backendClient
           .from("articles")
           .update(rest)
@@ -242,7 +243,7 @@ export function useSaveArticle(siteScope: SiteScope = DEFAULT_SITE_SCOPE) {
         savedArticle = data as Pick<DbArticle, "id" | "slug"> | null;
         if (!pendingReview && !savedArticle) throw new Error("Article was not updated. Reload it before saving again.");
       } else {
-        const { id, created_at, updated_at, ...rest } = normalized;
+        const { id, created_at, published_at, updated_at, ...rest } = normalized;
         const response = await backendClient.from("articles").insert(rest).select("id,slug").maybeSingle();
         const { data, error } = response;
         if (error) throw error;

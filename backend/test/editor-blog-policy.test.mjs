@@ -116,7 +116,7 @@ test("manager can publish articles and higher editorial roles take precedence ov
 test("non-publishing editors are forced into draft state by the server", () => {
   assert.deepEqual(
     forceDraftPayload("articles", { title: "Draft", status: "Published", is_active: true }),
-    { title: "Draft", status: "Draft", is_active: false },
+    { title: "Draft", status: "Draft", is_active: false, published_at: null },
   );
   assert.deepEqual(
     forceDraftPayload("exams", { name: "Exam", status: "Applications Open", is_active: true }),
