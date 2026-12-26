@@ -174,16 +174,6 @@
     body.dc-mobile-bottom-nav-visible {
       --dc-mobile-bottom-nav-offset: calc(4rem + env(safe-area-inset-bottom));
     }
-
-    /* Detail enquiries have their own action bar. Keep contact launchers clear
-       of its actions and do not stack the generic navigation over it. */
-    body.dc-course-exam-actions-visible {
-      --dc-mobile-bottom-nav-offset: calc(8rem + env(safe-area-inset-bottom));
-    }
-
-    body.dc-course-exam-actions-visible nav[aria-label="Mobile navigation"] {
-      display: none;
-    }
   }
 
   #root {
@@ -1128,5 +1118,21 @@
     max-width: 100%;
     margin: 0.25rem auto;
     border-radius: 0.5rem;
+  }
+}
+
+/* Keep this after the viewport-width guard so desktop zoom can use the full
+   available layout width; mobile keeps the original overflow guard. */
+@layer base {
+  @media screen and (min-width: 1024px) {
+    html {
+      zoom: 0.85;
+      width: 100%;
+      max-width: none;
+    }
+
+    body, #root {
+      max-width: 100%;
+    }
   }
 }

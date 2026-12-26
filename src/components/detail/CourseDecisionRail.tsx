@@ -1,45 +1,100 @@
-import { ArrowRight, Download, ListChecks } from "lucide-react";
+import { ArrowRight, Download, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LeadCaptureForm } from "@/components/LeadCaptureForm";
 import { IITAlumniBadge } from "@/components/IITAlumniBadge";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { trackEvent } from "@/lib/analytics";
-import { displayText } from "@/lib/displayText";
 
-interface Props { course: any; }
+interface Props {
+  course: any;
+}
 
+/**
+ * 2026 redesign - sticky decision rail for a course.
+ * Primary (Find Colleges) → Secondary (Talk to Counselor) → Tertiary (Syllabus PDF).
+ */
 export function CourseDecisionRail({ course }: Props) {
-  const [intent, setIntent] = useState<"guidance" | "syllabus" | null>(null);
-  const name = displayText(course.name, "this course");
-  const syllabusUrl = typeof course.syllabus_pdf_url === "string" && course.syllabus_pdf_url !== "#" ? course.syllabus_pdf_url : "";
-  const openGuidance = (cta: string) => {
-    try { trackEvent("cta_click", { page: "course", cta, course_slug: course.slug, entity_name: name }); } catch {}
-    setIntent("guidance");
-  };
+  const [open, setOpen] = useState(false);
 
-  return <div className="space-y-4">
-    <div className="rounded-3xl border border-primary/15 bg-card p-5 shadow-sm md:p-6">
-      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">Make your next decision</p>
-      <h2 className="mt-2 text-lg font-bold text-foreground">Find your fit in {name}</h2>
-      <p className="mb-5 mt-2 text-sm leading-relaxed text-muted-foreground">Compare eligibility, fees and college options with your goals in mind. Application dates depend on the college.</p>
-      <div className="mb-4 flex justify-center"><IITAlumniBadge showTagline={false} /></div>
-      <div className="space-y-3">
-        <Button onClick={() => openGuidance("Find Best Colleges")} className="h-auto min-h-12 w-full whitespace-normal rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90"><ArrowRight className="mr-2 h-4 w-4 shrink-0" />Get college guidance</Button>
-        <Button onClick={() => openGuidance("Talk to Counselor")} variant="outline" className="h-auto min-h-12 w-full whitespace-normal rounded-xl py-3">Talk to a counsellor</Button>
-        {syllabusUrl ? <Button onClick={() => { try { trackEvent("cta_click", { page: "course", cta: "Download Syllabus", course_slug: course.slug }); } catch {}; setIntent("syllabus"); }} variant="ghost" className="h-auto min-h-10 w-full whitespace-normal rounded-xl py-2"><Download className="mr-2 h-4 w-4" />Syllabus PDF</Button> : <Button asChild variant="ghost" className="h-auto min-h-10 w-full whitespace-normal rounded-xl py-2"><a href="#syllabus"><ListChecks className="mr-2 h-4 w-4" />Explore syllabus</a></Button>}
+  return (
+    <div className="space-y-4">
+      <div className="bg-white rounded-3xl p-6 md:p-7 shadow-xl shadow-slate-200/60 border border-slate-100">
+        <div className="text-center mb-6">
+          <p className="text-slate-500 text-xs md:text-sm mb-2">Course guidance</p>
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-orange-50 text-[#e85d3a] rounded-full text-xs font-bold">
+            <span className="w-2 h-2 bg-[#e85d3a] rounded-full" />
+            Explore college options
+          </div>
+        </div>
+
+        <div className="flex justify-center mb-4"><IITAlumniBadge showTagline={false} /></div>
+
+        <div className="space-y-3">
+          <Button
+            onClick={() => { try { trackEvent("cta_click", { page: "course", cta: "Find Best Colleges", course_slug: course.slug, entity_name: course.name }); } catch {}; setOpen(true); }}
+            className="w-full h-auto bg-[#e85d3a] hover:bg-[#d14b2d] text-white font-bold py-4 rounded-2xl shadow-lg shadow-orange-200 hover:scale-[1.02] transition-transform text-sm md:text-base"
+          >
+            <ArrowRight className="w-4 h-4 mr-2" /> Find Best Colleges
+          </Button>
+
+          <Button
+            onClick={() => { try { trackEvent("cta_click", { page: "course", cta: "Talk to Counselor", course_slug: course.slug, entity_name: course.name }); } catch {}; setOpen(true); }}
+            variant="outline"
+            className="w-full h-auto border-2 border-[#e85d3a] text-[#e85d3a] hover:bg-orange-50 font-bold py-4 rounded-2xl"
+          >
+            Talk to Counselor
+          </Button>
+
+          {course.syllabus_pdf_url && course.syllabus_pdf_url !== "#" ? (
+            <a href={course.syllabus_pdf_url} target="_blank" rel="noopener noreferrer" className="block" onClick={() => { try { trackEvent("cta_click", { page: "course", cta: "Download Syllabus", course_slug: course.slug, entity_name: course.name }); } catch {} }}>
+              <Button
+                variant="ghost"
+                className="w-full bg-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50 font-semibold py-2 text-sm"
+              >
+                <Download className="w-4 h-4 mr-2" /> Download Syllabus
+              </Button>
+            </a>
+          ) : (
+            <Button
+              onClick={() => { try { trackEvent("cta_click", { page: "course", cta: "Download Syllabus", course_slug: course.slug, entity_name: course.name }); } catch {}; setOpen(true); }}
+              variant="ghost"
+              className="w-full bg-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50 font-semibold py-2 text-sm"
+            >
+              <Download className="w-4 h-4 mr-2" /> Ask about syllabus
+            </Button>
+          )}
+        </div>
+
+        <div className="mt-7 pt-5 border-t border-slate-100 space-y-3">
+          <p className="text-xs text-slate-500 font-medium leading-tight">Compare eligibility, fees and admission steps before choosing a college.</p>
+
+          {course.avg_salary && (
+            <div className="flex items-center gap-2 text-[#e85d3a] text-xs font-bold">
+              <Star className="w-4 h-4 fill-current" />
+              Avg starting package: {course.avg_salary}
+            </div>
+          )}
+        </div>
       </div>
-      <p className="mt-5 border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">Ask about course options before deciding where to apply.</p>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-md p-0 overflow-hidden">
+          <DialogHeader className="px-5 pt-5">
+            <DialogTitle>Get free guidance for {course.name}</DialogTitle>
+          </DialogHeader>
+          <div className="p-5 pt-3">
+            <LeadCaptureForm
+              variant="inline"
+              title=""
+              subtitle="Our counselor will call you back shortly"
+              source={`course_rail_${course.slug}`}
+              interestedCourseSlug={course.slug}
+              onSuccess={() => setOpen(false)}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
-    <Dialog open={intent !== null} onOpenChange={(open) => { if (!open) setIntent(null); }}>
-      <DialogContent className="max-w-md overflow-hidden p-0">
-        <DialogHeader className="px-5 pt-5"><DialogTitle>{intent === "syllabus" ? `Get the ${name} syllabus` : `Plan your ${name} choices`}</DialogTitle></DialogHeader>
-        <div className="p-5 pt-3"><LeadCaptureForm variant="inline" simple title="" subtitle={intent === "syllabus" ? "Share your details to continue to the available syllabus PDF." : "Get help comparing course options, eligibility and fees."} source={`course_rail_${course.slug}`} interestedCourseSlug={course.slug} onSuccess={() => {
-          const downloadSyllabus = intent === "syllabus";
-          setIntent(null);
-          if (downloadSyllabus && syllabusUrl) window.location.assign(syllabusUrl);
-        }} /></div>
-      </DialogContent>
-    </Dialog>
-  </div>;
+  );
 }

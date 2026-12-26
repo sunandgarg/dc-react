@@ -1,4 +1,4 @@
-import { useEffect, useState, forwardRef } from "react";
+import { useState, forwardRef } from "react";
 import { X, FileText, Download, Phone, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LeadCaptureForm } from "@/components/LeadCaptureForm";
@@ -25,12 +25,6 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
   const [collegeLeadAction, setCollegeLeadAction] = useState<"brochure" | "fees" | null>(null);
   const directAmityApply = type === "college" && isAmityNoidaCollege(slug);
 
-  useEffect(() => {
-    if (type === "college") return;
-    document.body.classList.add("dc-course-exam-actions-visible");
-    return () => document.body.classList.remove("dc-course-exam-actions-visible");
-  }, [type]);
-
   const scrollToSection = (id: string) => {
     setShowTOC(false);
     const el = document.getElementById(id);
@@ -51,8 +45,8 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
             <div className="flex-1 min-w-0">
               <p className="text-xs font-medium truncate">
                 {type === "college" && (directAmityApply ? `${collegeName} - official admissions` : `${collegeName} - admission guidance`)}
-                {type === "course" && `${brandName || "Course"} - college guidance`}
-                {type === "exam" && `${brandName || "Exam"} - preparation guidance`}
+                {type === "course" && "Find the Best Colleges for This Course"}
+                {type === "exam" && "Get Expert Preparation Strategy - Free!"}
               </p>
             </div>
             <Button
@@ -62,7 +56,7 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
               className="ml-2 text-xs h-7 px-3 rounded-full shrink-0"
               onClick={directAmityApply ? undefined : () => setShowLeadForm(true)}
             >
-              {directAmityApply ? <a href={AMITY_NOIDA_APPLY_URL} onClick={() => trackEvent("cta_click", { page: "college", cta: "Apply Now", college_slug: slug, apply_mode: "link" })}>Apply Now</a> : "Get guidance"}
+              {directAmityApply ? <a href={AMITY_NOIDA_APPLY_URL} onClick={() => trackEvent("cta_click", { page: "college", cta: "Apply Now", college_slug: slug, apply_mode: "link" })}>Apply Now</a> : "Apply Now"}
             </Button>
             <button
               aria-label="Dismiss admissions banner"
@@ -110,13 +104,13 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
                 className="flex-1 h-10 rounded-xl text-sm gap-1.5"
                 onClick={() => setShowLeadForm(true)}
               >
-                <List className="w-4 h-4" /> College guidance
+                <List className="w-4 h-4" /> View Colleges
               </Button>
               <Button
                 className="flex-1 h-10 rounded-xl text-sm gap-1.5 bg-accent text-accent-foreground hover:bg-accent/90"
                 onClick={() => setShowLeadForm(true)}
               >
-                <Phone className="w-4 h-4" /> Course advice
+                <Download className="w-4 h-4" /> Course guidance
               </Button>
             </>
           )}
@@ -127,13 +121,13 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
                 className="flex-1 h-10 rounded-xl text-sm gap-1.5"
                 onClick={() => setShowLeadForm(true)}
               >
-                <Phone className="w-4 h-4" /> Preparation help
+                <Phone className="w-4 h-4" /> Counselling Info
               </Button>
               <Button
                 className="flex-1 h-10 rounded-xl text-sm gap-1.5 bg-accent text-accent-foreground hover:bg-accent/90"
                 onClick={() => setShowLeadForm(true)}
               >
-                <FileText className="w-4 h-4" /> Exam guidance
+                <Download className="w-4 h-4" /> Guide
               </Button>
             </>
           )}
@@ -176,17 +170,16 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
       {/* Lead form dialog */}
       {!directAmityApply && <Dialog open={showLeadForm} onOpenChange={setShowLeadForm}>
         <DialogContent className="max-w-md mx-auto p-0 overflow-hidden">
-          <DialogHeader className="sr-only"><DialogTitle>{type === "college" ? `Plan your admission to ${collegeName}` : "Get guidance"}</DialogTitle></DialogHeader>
+          <DialogHeader className="sr-only"><DialogTitle>Get guidance</DialogTitle></DialogHeader>
           <div className="p-1">
             <LeadCaptureForm
               variant="card"
-              simple={type !== "college"}
               title={
                 type === "college"
-                  ? `Plan your admission to ${collegeName}`
+                  ? `Get details for ${collegeName}`
                   : type === "course"
-                  ? `Plan your ${brandName || "course"} choices`
-                  : `Plan your ${brandName || "exam"} preparation`
+                  ? "Get Course Details"
+                  : "Get Exam Preparation Help"
               }
               source={`mobile_bottom_${type}_${slug}`}
               interestedCollegeSlug={type === "college" ? slug : undefined}
