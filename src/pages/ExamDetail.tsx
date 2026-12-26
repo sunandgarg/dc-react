@@ -367,7 +367,7 @@ export default function ExamDetail() {
             </RichSection>
 
             {/* Important Dates */}
-            <RichSection id="dates" title={<>Important Dates</>}>
+            <RichSection id="dates" title={<>Important Dates</>} defaultOpen>
               {exam.dates_content && <RichText html={exam.dates_content} />}
               <div className="space-y-0">
                 {(exam.important_dates && exam.important_dates.length > 0 ? exam.important_dates : [
@@ -426,7 +426,7 @@ export default function ExamDetail() {
             </RichSection>
 
             {/* Syllabus */}
-            <RichSection id="syllabus" title={<>Syllabus</>}>
+            <RichSection id="syllabus" title={<>Syllabus</>} defaultOpen>
               {syllabusRichHtml && <RichText html={syllabusRichHtml} />}
               {syllabusBadges.length > 0 && (
                 <div className="flex flex-wrap gap-2">
@@ -446,7 +446,7 @@ export default function ExamDetail() {
             </RichSection>
 
             {/* Pattern */}
-            <RichSection id="pattern" title={<>Exam Pattern</>}>
+            <RichSection id="pattern" title={<>Exam Pattern</>} defaultOpen>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
                 {[
                   { label: "Mode", value: exam.mode },

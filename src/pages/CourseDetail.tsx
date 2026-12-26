@@ -387,12 +387,12 @@ export default function CourseDetail() {
             </RichSection>
 
             {/* Eligibility */}
-            <RichSection id="eligibility" title={<>Eligibility Criteria</>}>
+            <RichSection id="eligibility" title={<>Eligibility Criteria</>} defaultOpen>
               <RichText html={course.eligibility} />
             </RichSection>
 
             {/* Syllabus */}
-            <RichSection id="syllabus" title={<>Syllabus & Subjects</>}>
+            <RichSection id="syllabus" title={<>Syllabus & Subjects</>} defaultOpen>
               {course.syllabus_content && (
                 <RichText html={course.syllabus_content} />
               )}
@@ -427,7 +427,7 @@ export default function CourseDetail() {
 
 
             {/* Fees */}
-            <RichSection id="fees" title={<>Fee Structure</>}>
+            <RichSection id="fees" title={<>Fee Structure</>} defaultOpen>
               {/* FIX: grid-cols-3 on mobile with small content is fine, but added min-w-0 and text truncation */}
               <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-4">
                 <div className="bg-muted rounded-xl p-2 sm:p-3 text-center min-w-0">
