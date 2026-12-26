@@ -174,6 +174,7 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
           <div className="p-1">
             <LeadCaptureForm
               variant="card"
+              simple={type !== "college"}
               title={
                 type === "college"
                   ? `Plan your admission to ${collegeName}`

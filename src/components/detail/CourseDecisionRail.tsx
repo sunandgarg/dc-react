@@ -34,7 +34,7 @@ export function CourseDecisionRail({ course }: Props) {
     <Dialog open={intent !== null} onOpenChange={(open) => { if (!open) setIntent(null); }}>
       <DialogContent className="max-w-md overflow-hidden p-0">
         <DialogHeader className="px-5 pt-5"><DialogTitle>{intent === "syllabus" ? `Get the ${name} syllabus` : `Plan your ${name} choices`}</DialogTitle></DialogHeader>
-        <div className="p-5 pt-3"><LeadCaptureForm variant="inline" title="" subtitle={intent === "syllabus" ? "Share your details to continue to the available syllabus PDF." : "Get help comparing course options, eligibility and fees."} source={`course_rail_${course.slug}`} interestedCourseSlug={course.slug} onSuccess={() => {
+        <div className="p-5 pt-3"><LeadCaptureForm variant="inline" simple title="" subtitle={intent === "syllabus" ? "Share your details to continue to the available syllabus PDF." : "Get help comparing course options, eligibility and fees."} source={`course_rail_${course.slug}`} interestedCourseSlug={course.slug} onSuccess={() => {
           const downloadSyllabus = intent === "syllabus";
           setIntent(null);
           if (downloadSyllabus && syllabusUrl) window.location.assign(syllabusUrl);

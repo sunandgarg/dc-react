@@ -318,6 +318,7 @@ export default function CourseDetail() {
             <div className="p-5 pt-3">
               <LeadCaptureForm
                 variant="inline"
+                simple
                 title=""
                 subtitle={leadOpen === "syllabus" ? "Share your details to continue to the available syllabus PDF." : "Get help comparing course options, eligibility and fees."}
                 source={`course_hero_${leadOpen || "apply"}_${course.slug}`}
@@ -673,7 +674,7 @@ export default function CourseDetail() {
             prioritizeLeadForm
             advertisement={isPgdm ? <FiibAdmissionAd /> : undefined}
             title={courseName}
-            leadForm={<LeadCaptureForm variant="sidebar" title={`Plan your ${courseName} choices`} subtitle="Get help with college options, eligibility and fees." source={`course_detail_sidebar_${course.slug}`} interestedCourseSlug={course.slug} />}
+            leadForm={<LeadCaptureForm variant="sidebar" simple title={`Plan your ${courseName} choices`} subtitle="Get help with college options, eligibility and fees." source={`course_detail_sidebar_${course.slug}`} interestedCourseSlug={course.slug} />}
           >
               <CourseDecisionRail course={course} />
 

@@ -599,7 +599,7 @@ export default function ExamDetail() {
             pageKey="exam-detail"
             prioritizeLeadForm
             title={exam.name}
-            leadForm={<LeadCaptureForm variant="sidebar" title={`Plan your ${shortName} preparation`} subtitle="Get help with eligibility, preparation and application steps." source={`exam_detail_sidebar_${exam.slug}`} interestedExamSlug={exam.slug} brandLogoUrl={resolveExamLogo(exam)} brandName={exam.name} />}
+            leadForm={<LeadCaptureForm variant="sidebar" simple title={`Plan your ${shortName} preparation`} subtitle="Get help with eligibility, preparation and application steps." source={`exam_detail_sidebar_${exam.slug}`} interestedExamSlug={exam.slug} brandLogoUrl={resolveExamLogo(exam)} brandName={exam.name} />}
           >
               <ExamDecisionRail
                 exam={exam}

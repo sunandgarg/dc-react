@@ -15,7 +15,7 @@ Baseline production commit: `0e5d0752fd284c2ea282985e0a6a14736a49f906` (college 
 - Exam guidance and application intent are separate. Guidance stays on the page; only the application enquiry continues to a saved HTTP(S) portal after success. Missing portals do not produce fabricated application routes. Existing application lead source IDs remain unchanged.
 - Available syllabus PDFs use the existing lead form before continuation. If no file exists, the CTA links to the syllabus section rather than promising a missing download. Existing exam paper download gates remain intact.
 - Existing detailed sections, primary evidence, FAQs, bylines, logos, video resources and exam tab indexability rules remain in place. Summary facts are grouped into the overview; duplicate top fact cards are removed. News and secondary enquiry rails move below the core decision content.
-- Mobile course/exam actions say guidance rather than suggesting an official application. Their source and entity contexts remain unchanged. Amity college direct-link exceptions remain covered by regression tests.
+- Primary course/exam enquiry forms use the existing simple mode to show the supplied guidance copy without generic urgency. Mobile course/exam actions say guidance rather than suggesting an official application. Their source and entity contexts remain unchanged. Amity college direct-link exceptions remain covered by regression tests.
 
 ## Validation before preview
 
