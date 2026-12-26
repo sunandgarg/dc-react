@@ -8,7 +8,7 @@ Layout baseline: `24297339371f3c903c79f121d789e72a67ae5c2a`, immediately before 
 
 - Restored the previous image-first college/course presentation, exam hero/actions, content order, overview summaries, section behaviour and shared sidebar arrangement.
 - Removed the conversion-only hero, decision paths, form-priority option, separate exam enquiry component and their feature-specific tests.
-- Retained the functional Amity Noida periodic-popup exemption and its regression tests, plus neutral copy that does not manufacture open intakes or visitor counts. Missing syllabus files are described as enquiries rather than available downloads.
+- Retained the functional Amity Noida periodic-popup exemption and its regression tests, accessible labels for the mobile dialog/dismiss control, plus neutral copy that does not manufacture open intakes or visitor counts. Missing syllabus files are described as enquiries rather than available downloads.
 - Added `zoom: 0.85` on the document only for screen viewports at least 1024px wide. Mobile and print retain their sizing. Browser zoom controls remain available. CSS zoom recalculates layout rather than leaving transformed blank space: [MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/zoom).
 - No content records, URLs, canonical rules, sitemap settings, article timestamp functionality, CRM integration or access permissions were changed.
 

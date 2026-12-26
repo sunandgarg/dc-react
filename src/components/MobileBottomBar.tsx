@@ -59,6 +59,7 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
               {directAmityApply ? <a href={AMITY_NOIDA_APPLY_URL} onClick={() => trackEvent("cta_click", { page: "college", cta: "Apply Now", college_slug: slug, apply_mode: "link" })}>Apply Now</a> : "Apply Now"}
             </Button>
             <button
+              aria-label="Dismiss admissions banner"
               onClick={() => setShowAd(false)}
               className="ml-2 p-1 hover:bg-primary-foreground/10 rounded-full shrink-0"
             >
@@ -169,6 +170,7 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
       {/* Lead form dialog */}
       {!directAmityApply && <Dialog open={showLeadForm} onOpenChange={setShowLeadForm}>
         <DialogContent className="max-w-md mx-auto p-0 overflow-hidden">
+          <DialogHeader className="sr-only"><DialogTitle>Get guidance</DialogTitle></DialogHeader>
           <div className="p-1">
             <LeadCaptureForm
               variant="card"
