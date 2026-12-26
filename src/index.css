@@ -159,6 +159,15 @@
     scroll-padding-top: 88px;
   }
 
+  /* Compact desktop presentation requested by the site owner.
+     Use layout-aware zoom so fixed controls, portals and page widths scale together.
+     Mobile layouts and print output retain their own sizing. */
+  @media screen and (min-width: 1024px) {
+    html {
+      zoom: 0.85;
+    }
+  }
+
   /* Any element used as an in-page scroll target should clear the sticky header */
   [id] { scroll-margin-top: 88px; }
 
@@ -173,16 +182,6 @@
   @media (max-width: 1023px) {
     body.dc-mobile-bottom-nav-visible {
       --dc-mobile-bottom-nav-offset: calc(4rem + env(safe-area-inset-bottom));
-    }
-
-    /* Detail enquiries have their own action bar. Keep contact launchers clear
-       of its actions and do not stack the generic navigation over it. */
-    body.dc-course-exam-actions-visible {
-      --dc-mobile-bottom-nav-offset: calc(8rem + env(safe-area-inset-bottom));
-    }
-
-    body.dc-course-exam-actions-visible nav[aria-label="Mobile navigation"] {
-      display: none;
     }
   }
 

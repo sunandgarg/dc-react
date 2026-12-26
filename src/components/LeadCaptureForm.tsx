@@ -457,7 +457,6 @@ export function LeadCaptureForm({
         <div className="text-center mb-3">
           <FormBrandLogo url={brandLogoUrl} name={brandName} className="w-11 h-11 rounded-lg bg-transparent p-1 object-contain mx-auto mb-2" />
           <h4 className="font-bold text-foreground text-sm">{title}</h4>
-          {simple && subtitle && <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{subtitle}</p>}
           <IITAlumniBadge className="mt-1.5" />
         </div>
 

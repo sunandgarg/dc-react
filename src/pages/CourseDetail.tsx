@@ -3,6 +3,7 @@ import { AlsoCheckSection } from "@/components/AlsoCheckSection";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { buildCourseHref } from "@/lib/entityUrls";
 import { useSEO } from "@/hooks/useSEO";
+import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import {
   Clock,
@@ -49,8 +50,6 @@ import { CourseTrustBento } from "@/components/detail/CourseTrustBento";
 import { CourseAIInsight } from "@/components/detail/CourseAIInsight";
 import { CourseDecisionRail } from "@/components/detail/CourseDecisionRail";
 import { EntityDetailSidebar } from "@/components/detail/EntityDetailSidebar";
-import { EntityConversionHero } from "@/components/detail/EntityConversionHero";
-import { DetailDecisionPath } from "@/components/detail/DetailDecisionPath";
 import { trackEvent } from "@/lib/analytics";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ArrowRight } from "lucide-react";
@@ -252,9 +251,7 @@ export default function CourseDetail() {
   const avgFees = compactDisplayText(course.avg_fees, "-", 36);
   const avgSalary = compactDisplayText(course.avg_salary, "-", 36);
   const growth = compactDisplayText(course.growth, "-", 36);
-  const syllabusPdfUrl = typeof course.syllabus_pdf_url === "string" && course.syllabus_pdf_url !== "#" ? course.syllabus_pdf_url : "";
-  const heroFacts = [...new Set([category, level, /\b(?:years?|months?|weeks?|semesters?|days?|hours?)\b/i.test(duration) ? duration : ""])]
-    .filter((value) => value && !["General", "Course", "-"].includes(value));
+  const shortDescription = stripMarkup(course.short_description || course.description || "").slice(0, 220);
   const subjects = (course.subjects || []).map((item) => compactDisplayText(item, "", 46)).filter(Boolean);
   const specializations = (course.specializations || []).map((item) => compactDisplayText(item, "", 46)).filter(Boolean);
 
@@ -267,39 +264,90 @@ export default function CourseDetail() {
       <main className="container px-3 md:px-6 py-4 md:py-6 pb-24 md:pb-6 w-full">
         <PageBreadcrumb items={[{ label: "Courses", href: "/courses" }, { label: courseName }]} />
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,370px)] lg:items-stretch">
-          <div className="min-w-0">
+        <div className="grid items-start gap-6 lg:grid-cols-3 lg:items-stretch">
+          <div className="min-w-0 lg:col-span-2">
 
-        <EntityConversionHero
-          id="course-page-title"
-          title={courseName}
-          fullName={fullName}
-          eyebrow="Your course. Your next step."
-          description={<>Explore {courseName} eligibility, fees and college options. Get help choosing a course that fits your interests, qualifications and budget.</>}
-          imageUrl={course.image || undefined}
-          imageAlt={`${courseName} course`}
-          badges={heroFacts.length ? heroFacts.map((fact) => <Badge key={fact} variant="outline" className={HERO_BADGE_CLASS}>{fact}</Badge>) : undefined}
-          actions={<>
-            <Button onClick={() => { try { trackEvent("cta_click", { page: "course", cta: "Find Best Colleges", course_slug: course.slug }); } catch {}; setLeadOpen("apply"); }} className="h-auto min-h-12 whitespace-normal rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90">
-              <ArrowRight className="mr-2 h-4 w-4 shrink-0" /> Get course &amp; college guidance
-            </Button>
-            <Button asChild variant="outline" className={`${HERO_SECONDARY_ACTION_CLASS} min-h-12 text-sm`}>
-              <a href="#top-colleges">Explore colleges</a>
-            </Button>
-          </>}
-          help="Share your contact details, then tell us the course and colleges you are considering."
-          byline={<AuthorByline authorId={(course as any).author_id} />}
-          resources={<>
-            <Button variant="outline" onClick={() => { try { trackEvent("cta_click", { page: "course", cta: "Talk to Counselor", course_slug: course.slug }); } catch {}; setLeadOpen("talk"); }} className={HERO_SECONDARY_ACTION_CLASS}>Talk to a counsellor</Button>
-            {syllabusPdfUrl ? <Button variant="outline" onClick={() => { try { trackEvent("cta_click", { page: "course", cta: "Download Syllabus", course_slug: course.slug }); } catch {}; setLeadOpen("syllabus"); }} className={HERO_SECONDARY_ACTION_CLASS}><Download className="h-3.5 w-3.5" /> Syllabus PDF</Button> : <Button asChild variant="outline" className={HERO_SECONDARY_ACTION_CLASS}><a href="#syllabus">Explore syllabus</a></Button>}
-            <YouTubeVideoButton url={(course as any).youtube_video_url} category="course" title={`${courseName} Overview`} label={`Watch ${compactEntityLabel(courseName)}`} className="h-10 rounded-xl px-4 text-xs font-semibold" />
-          </>}
-        />
-        <DetailDecisionPath label="Plan your course choice" items={[
-          { id: "eligibility", title: "Check eligibility", description: "Understand the qualifications you need." },
-          { id: "fees", title: "Compare fees", description: "Plan a budget before shortlisting." },
-          { id: "top-colleges", title: "Shortlist colleges", description: "Explore colleges offering this course." },
-        ]} />
+        {/* Hero Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-card rounded-2xl border border-border overflow-hidden mb-4"
+        >
+          <div className="relative">
+            <img
+              src={course.image}
+              alt={`${courseName} course`}
+              width="1600"
+              height="560"
+              loading="eager"
+              decoding="async"
+              {...{ fetchpriority: "high" }}
+              className="w-full h-40 sm:h-48 md:h-56 object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-foreground/60 to-transparent" />
+          </div>
+          <div className="p-4 md:p-6">
+            <div className="flex flex-wrap items-center gap-1.5 mb-2">
+              <Badge variant="outline" className={HERO_BADGE_CLASS}>{category}</Badge>
+              <Badge variant="outline" className={HERO_BADGE_CLASS}>{level}</Badge>
+              <Badge variant="outline" className={HERO_BADGE_CLASS}>
+                {duration}
+              </Badge>
+            </div>
+            <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-foreground mb-1 break-words leading-snug">
+              {courseName}{" "}
+              {fullName && fullName !== courseName && <span className="text-muted-foreground font-medium">({fullName})</span>}
+            </h1>
+            {/* GenZ 2026: video CTA right under the title */}
+            <div className="mt-2 mb-2">
+              <YouTubeVideoButton
+                url={(course as any).youtube_video_url}
+                category="course"
+                title={`${courseName} Overview`}
+                label={`Watch ${compactEntityLabel(courseName)}`}
+                className="h-10 rounded-xl px-4 text-xs font-semibold"
+              />
+            </div>
+            <p className="text-sm text-muted-foreground line-clamp-3">
+              {shortDescription}
+            </p>
+            {/* Hero action row - 2026 highlighted CTAs */}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button
+                onClick={() => { try { trackEvent("cta_click", { page: "course", cta: "Find Best Colleges", course_slug: course.slug }); } catch {}; setLeadOpen("apply"); }}
+                className="h-10 rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground hover:bg-primary/90"
+              >
+                <ArrowRight className="w-3.5 h-3.5" /> Find Best Colleges
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => { try { trackEvent("cta_click", { page: "course", cta: "Talk to Counselor", course_slug: course.slug }); } catch {}; setLeadOpen("talk"); }}
+                className={HERO_SECONDARY_ACTION_CLASS}
+              >
+                Talk to Counselor
+              </Button>
+              {(course as any).syllabus_pdf_url && (course as any).syllabus_pdf_url !== "#" ? (
+                <a
+                  href={(course as any).syllabus_pdf_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => { try { trackEvent("cta_click", { page: "course", cta: "Download Syllabus", course_slug: course.slug }); } catch {} }}
+                >
+                  <Button variant="outline" className={HERO_SECONDARY_ACTION_CLASS}><Download className="w-3.5 h-3.5" /> Syllabus PDF</Button>
+                </a>
+              ) : (
+                <Button
+                  variant="outline"
+                  onClick={() => { try { trackEvent("cta_click", { page: "course", cta: "Download Syllabus", course_slug: course.slug }); } catch {}; setLeadOpen("syllabus"); }}
+                  className={HERO_SECONDARY_ACTION_CLASS}
+                >
+                  <BookOpen className="w-3.5 h-3.5" /> Ask about syllabus
+                </Button>
+              )}
+            </div>
+            <div className="mt-2"><AuthorByline authorId={(course as any).author_id} /></div>
+          </div>
+        </motion.div>
 
         {isPgdm && <div className="lg:hidden"><FiibAdmissionAd wide /></div>}
 
@@ -309,35 +357,65 @@ export default function CourseDetail() {
             <DialogHeader className="px-5 pt-5">
               <DialogTitle>
                 {leadOpen === "talk" ? `Talk to a counselor about ${courseName}` :
-                 leadOpen === "syllabus" ? `Get the ${courseName} syllabus` :
-                 `Plan your ${courseName} college choices`}
+                 leadOpen === "syllabus" ? `Ask about the ${courseName} syllabus` :
+                 `Find best colleges for ${courseName}`}
               </DialogTitle>
             </DialogHeader>
             <div className="p-5 pt-3">
               <LeadCaptureForm
                 variant="inline"
-                simple
                 title=""
-                subtitle={leadOpen === "syllabus" ? "Share your details to continue to the available syllabus PDF." : "Get help comparing course options, eligibility and fees."}
+                subtitle="Our counselor will call you back shortly"
                 source={`course_hero_${leadOpen || "apply"}_${course.slug}`}
                 interestedCourseSlug={course.slug}
-                onSuccess={() => {
-                  const downloadSyllabus = leadOpen === "syllabus";
-                  setLeadOpen(null);
-                  if (downloadSyllabus && syllabusPdfUrl) window.location.assign(syllabusPdfUrl);
-                }}
+                onSuccess={() => setLeadOpen(null)}
               />
             </div>
           </DialogContent>
         </Dialog>
 
+        {/* 2026 Trust bento + AI insight */}
+        <div className="mt-2 space-y-4 md:space-y-5">
+          <CourseTrustBento course={course} />
+          <CourseAIInsight course={course} />
+        </div>
+
         <ScrollSpy sections={COURSE_SECTIONS} baseUrl={buildCourseHref(course as any)} updateUrlOnScroll className="mt-6 mb-6 -mx-3 px-3 md:mx-0 md:px-0 rounded-none md:rounded-xl" />
+
+        <div className="mb-6">
+          <WhatsNewSection
+            entityName={courseName}
+            entityType="course"
+            entitySlug={course.slug}
+            category={category}
+          />
+        </div>
+
+
+        <div className="lg:hidden mb-6">
+          <CourseDecisionRail course={course} />
+        </div>
 
         <div className="space-y-6 min-w-0">
             <PageSummary html={(course as any).page_summary} entityName={courseName} kind="course" />
+            {/* Quick Stats - FIX: changed sm:grid-cols-4 to grid-cols-2 sm:grid-cols-4 so mobile shows 2 columns */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 md:gap-3">
+              {[
+                { icon: Clock, label: "Duration", value: duration, color: "text-primary" },
+                { icon: TrendingUp, label: "Growth", value: growth, color: "text-success" },
+                { icon: Briefcase, label: "Avg Salary", value: avgSalary, color: "text-golden" },
+              ].map((stat) => (
+                <div key={stat.label} className="bg-card rounded-xl border border-border p-3 text-center min-w-0">
+                  <stat.icon className={`w-5 h-5 mx-auto mb-1 ${stat.color}`} />
+                  {/* FIX: added truncate and text-xs for small screens to prevent overflow */}
+                  <p className="text-xs sm:text-sm font-bold text-foreground truncate">{stat.value}</p>
+                  <p className="text-xs text-muted-foreground">{stat.label}</p>
+                </div>
+              ))}
+            </div>
+
             {/* Overview */}
-            <RichSection id="overview" title={<>About {courseName}</>} defaultOpen>
-              <div className="mb-5 space-y-4"><CourseTrustBento course={course} /><CourseAIInsight course={course} /></div>
+            <RichSection id="overview" title={<>About</>} defaultOpen>
               <RichText html={course.description} />
               {course.about_content && (
                 <RichText html={course.about_content} />
@@ -386,12 +464,12 @@ export default function CourseDetail() {
             </RichSection>
 
             {/* Eligibility */}
-            <RichSection id="eligibility" title={<>Eligibility Criteria</>} defaultOpen>
+            <RichSection id="eligibility" title={<>Eligibility Criteria</>}>
               <RichText html={course.eligibility} />
             </RichSection>
 
             {/* Syllabus */}
-            <RichSection id="syllabus" title={<>Syllabus & Subjects</>} defaultOpen>
+            <RichSection id="syllabus" title={<>Syllabus & Subjects</>}>
               {course.syllabus_content && (
                 <RichText html={course.syllabus_content} />
               )}
@@ -415,18 +493,21 @@ export default function CourseDetail() {
                   title="Related Syllabus & Subjects"
                 />
               </div>
-              {syllabusPdfUrl && (
+              {course.syllabus_pdf_url && course.syllabus_pdf_url !== "#" && (
                 <div className="mt-3">
-                  <Button size="sm" variant="outline" className="rounded-xl text-xs gap-1" onClick={() => { try { trackEvent("cta_click", { page: "course", cta: "Download Syllabus", course_slug: course.slug }); } catch {}; setLeadOpen("syllabus"); }}>
-                    <Download className="w-3.5 h-3.5" />Download Syllabus PDF
-                  </Button>
+                  <a href={course.syllabus_pdf_url} target="_blank" rel="noopener noreferrer">
+                    <Button size="sm" variant="outline" className="rounded-xl text-xs gap-1">
+                      <Download className="w-3.5 h-3.5" />
+                      Download Syllabus PDF
+                    </Button>
+                  </a>
                 </div>
               )}
             </RichSection>
 
 
             {/* Fees */}
-            <RichSection id="fees" title={<>Fee Structure</>} defaultOpen>
+            <RichSection id="fees" title={<>Fee Structure</>}>
               {/* FIX: grid-cols-3 on mobile with small content is fine, but added min-w-0 and text truncation */}
               <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-4">
                 <div className="bg-muted rounded-xl p-2 sm:p-3 text-center min-w-0">
@@ -636,8 +717,6 @@ export default function CourseDetail() {
 
 
 
-            <WhatsNewSection entityName={courseName} entityType="course" entitySlug={course.slug} category={category} />
-
             <LatestNewsSection entityType="course" entitySlug={course.slug} entityName={courseName} />
 
             {/* Carousel: overflow-hidden contains bleed, touch-pan-y lets vertical scroll pass through */}
@@ -651,8 +730,6 @@ export default function CourseDetail() {
               source={`course_detail_${course.slug}`}
               interestedCourseSlug={course.slug}
             />
-
-            <div className="lg:hidden"><CourseDecisionRail course={course} /></div>
 
             {/* Useful Links */}
             <UsefulLinks
@@ -669,10 +746,9 @@ export default function CourseDetail() {
 
           <EntityDetailSidebar
             pageKey="course-detail"
-            prioritizeLeadForm
             advertisement={isPgdm ? <FiibAdmissionAd /> : undefined}
             title={courseName}
-            leadForm={<LeadCaptureForm variant="sidebar" simple title={`Plan your ${courseName} choices`} subtitle="Get help with college options, eligibility and fees." source={`course_detail_sidebar_${course.slug}`} interestedCourseSlug={course.slug} />}
+            leadForm={<LeadCaptureForm variant="sidebar" title={`Explore ${courseName}`} subtitle="Free course and college guidance" source={`course_detail_sidebar_${course.slug}`} interestedCourseSlug={course.slug} />}
           >
               <CourseDecisionRail course={course} />
 
@@ -704,8 +780,8 @@ export default function CourseDetail() {
         <div className="mt-10">
           <LeadCaptureForm
             variant="banner"
-            title={`Ready to shortlist colleges for ${courseName}?`}
-            subtitle="Tell us your goals and budget. Get help comparing the options."
+            title={`Want to study ${courseName}? Get free expert guidance!`}
+            subtitle="Our counselors help you pick the best college for this course"
             source={`course_detail_bottom_${course.slug}`}
             interestedCourseSlug={course.slug}
           />
@@ -714,7 +790,7 @@ export default function CourseDetail() {
 
       <AlsoCheckSection />
       <Footer />
-      <MobileBottomBar type="course" slug={course.slug} brandName={courseName} sections={COURSE_SECTIONS} />
+      <MobileBottomBar type="course" slug={course.slug} sections={COURSE_SECTIONS} />
     </div>
   );
 }
