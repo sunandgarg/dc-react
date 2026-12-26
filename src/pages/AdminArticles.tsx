@@ -568,7 +568,20 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
                   {a.category && <Badge variant="outline" className="text-[10px]">{a.category}</Badge>}
                   <Badge variant={a.status === "Published" ? "default" : "secondary"} className="text-[10px]">{a.status}</Badge>
                 </div>
-                <p className="text-xs text-muted-foreground truncate">{a.author} • {a.views} views • {new Date(a.created_at).toLocaleDateString()}</p>
+                <p className="text-xs text-muted-foreground break-words">
+                  {a.author} • {a.views} views • {" "}
+                  <time dateTime={a.created_at} className="tabular-nums">
+                    {new Date(a.created_at).toLocaleString("en-IN", {
+                      timeZone: "Asia/Kolkata",
+                      day: "2-digit",
+                      month: "2-digit",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hour12: true,
+                    }).toUpperCase()} IST
+                  </time>
+                </p>
               </div>
               <div className="flex gap-1">
                 <a href={isSarkari ? `https://sarkari.dekhocampus.com/news/${a.slug}` : `/news/${a.slug}`} target="_blank" rel="noopener noreferrer" title="Open public page" className="inline-flex items-center justify-center w-8 h-8 rounded-md hover:bg-muted text-muted-foreground hover:text-primary"><ExternalLink className="w-3.5 h-3.5" /></a>
