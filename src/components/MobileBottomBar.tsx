@@ -45,8 +45,8 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
             <div className="flex-1 min-w-0">
               <p className="text-xs font-medium truncate">
                 {type === "college" && (directAmityApply ? `${collegeName} - official admissions` : `${collegeName} - admission guidance`)}
-                {type === "course" && "Find the Best Colleges for This Course"}
-                {type === "exam" && "Get Expert Preparation Strategy - Free!"}
+                {type === "course" && `${brandName || "Course"} - college guidance`}
+                {type === "exam" && `${brandName || "Exam"} - preparation guidance`}
               </p>
             </div>
             <Button
@@ -56,7 +56,7 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
               className="ml-2 text-xs h-7 px-3 rounded-full shrink-0"
               onClick={directAmityApply ? undefined : () => setShowLeadForm(true)}
             >
-              {directAmityApply ? <a href={AMITY_NOIDA_APPLY_URL} onClick={() => trackEvent("cta_click", { page: "college", cta: "Apply Now", college_slug: slug, apply_mode: "link" })}>Apply Now</a> : type === "college" ? "Get guidance" : "Apply Now"}
+              {directAmityApply ? <a href={AMITY_NOIDA_APPLY_URL} onClick={() => trackEvent("cta_click", { page: "college", cta: "Apply Now", college_slug: slug, apply_mode: "link" })}>Apply Now</a> : "Get guidance"}
             </Button>
             <button
               aria-label="Dismiss admissions banner"
@@ -104,13 +104,13 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
                 className="flex-1 h-10 rounded-xl text-sm gap-1.5"
                 onClick={() => setShowLeadForm(true)}
               >
-                <List className="w-4 h-4" /> View Colleges
+                <List className="w-4 h-4" /> College guidance
               </Button>
               <Button
                 className="flex-1 h-10 rounded-xl text-sm gap-1.5 bg-accent text-accent-foreground hover:bg-accent/90"
                 onClick={() => setShowLeadForm(true)}
               >
-                <Download className="w-4 h-4" /> Download Guide
+                <Phone className="w-4 h-4" /> Course advice
               </Button>
             </>
           )}
@@ -121,13 +121,13 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
                 className="flex-1 h-10 rounded-xl text-sm gap-1.5"
                 onClick={() => setShowLeadForm(true)}
               >
-                <Phone className="w-4 h-4" /> Counselling Info
+                <Phone className="w-4 h-4" /> Preparation help
               </Button>
               <Button
                 className="flex-1 h-10 rounded-xl text-sm gap-1.5 bg-accent text-accent-foreground hover:bg-accent/90"
                 onClick={() => setShowLeadForm(true)}
               >
-                <Download className="w-4 h-4" /> Guide
+                <FileText className="w-4 h-4" /> Exam guidance
               </Button>
             </>
           )}
@@ -178,8 +178,8 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
                 type === "college"
                   ? `Plan your admission to ${collegeName}`
                   : type === "course"
-                  ? "Get Course Details"
-                  : "Get Exam Preparation Help"
+                  ? `Plan your ${brandName || "course"} choices`
+                  : `Plan your ${brandName || "exam"} preparation`
               }
               source={`mobile_bottom_${type}_${slug}`}
               interestedCollegeSlug={type === "college" ? slug : undefined}

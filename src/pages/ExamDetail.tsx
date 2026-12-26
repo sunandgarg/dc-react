@@ -12,7 +12,7 @@ import { Footer } from "@/components/Footer";
 import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { AuthorByline } from "@/components/AuthorByline";
 import { LeadCaptureForm } from "@/components/LeadCaptureForm";
-import { LeadGateDialog } from "@/components/LeadGateDialog";
+import { ExamEnquiryGate } from "@/components/detail/ExamEnquiryGate";
 import { DynamicAdBanner } from "@/components/DynamicAdBanner";
 import { ScrollSpy, type ScrollSection } from "@/components/ScrollSpy";
 import { FAQSection } from "@/components/FAQSection";
@@ -36,6 +36,8 @@ import { ExamTrustBento } from "@/components/detail/ExamTrustBento";
 import { ExamAIInsight } from "@/components/detail/ExamAIInsight";
 import { ExamDecisionRail } from "@/components/detail/ExamDecisionRail";
 import { EntityDetailSidebar } from "@/components/detail/EntityDetailSidebar";
+import { EntityConversionHero } from "@/components/detail/EntityConversionHero";
+import { DetailDecisionPath } from "@/components/detail/DetailDecisionPath";
 import { trackEvent } from "@/lib/analytics";
 import { compactEntityLabel } from "@/lib/compactEntityLabel";
 import { absoluteCanonical, absoluteSiteUrl } from "@/lib/constant";
@@ -97,7 +99,7 @@ export default function ExamDetail() {
 
   const [gateOpen, setGateOpen] = useState(false);
   const [gateFile, setGateFile] = useState<{ url: string; name: string; source: string } | null>(null);
-  const [applyGateOpen, setApplyGateOpen] = useState(false);
+  const [leadIntent, setLeadIntent] = useState<"guidance" | "application" | null>(null);
   const openGate = (url: string, name: string, source: string) => {
     if (!url || url === "#") return;
     setGateFile({ url, name, source });
@@ -105,7 +107,7 @@ export default function ExamDetail() {
   };
   const openApplyGate = () => {
     try { trackEvent("cta_click", { page: "exam", cta: "Apply Now", exam_slug: exam?.slug }); } catch {}
-    setApplyGateOpen(true);
+    setLeadIntent("application");
   };
 
   useSEO({
@@ -207,8 +209,8 @@ export default function ExamDetail() {
           ...(strategy ? [{ label: strategy.label }] : []),
         ]} />
 
-        <div className="grid items-start gap-6 lg:grid-cols-3 lg:items-stretch">
-          <div className="min-w-0 lg:col-span-2">
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,370px)] lg:items-stretch">
+          <div className="min-w-0">
 
         {strategy && (
           <section
@@ -242,84 +244,45 @@ export default function ExamDetail() {
             )}
           </section>
         )}
-        {/* Hero Card */}
-        <div className="bg-card rounded-2xl border border-border overflow-hidden mb-0">
-          <div className="p-4 md:p-6">
-            <div className="mb-4 flex justify-center md:justify-start">
-              <ExamLogo exam={exam} className="h-24 w-24 md:h-28 md:w-28" eager />
-            </div>
-            <div className="flex items-center gap-2 mb-2 flex-wrap">
-              <Badge variant="outline" className={HERO_BADGE_CLASS}>{exam.category}</Badge>
-              <Badge variant="outline" className={HERO_BADGE_CLASS}>{exam.level}</Badge>
-              {exam.status && !/^(draft|published)$/i.test(exam.status) && <Badge variant="outline" className={HERO_BADGE_CLASS}>{exam.status}</Badge>}
-            </div>
-            <h1 data-h className="text-xl md:text-2xl font-bold text-foreground mb-1 break-words">{shortName}</h1>
-            {fullName && <p className="text-sm leading-relaxed text-muted-foreground mb-2">{fullName}</p>}
-
-            <div className="mb-3"><AuthorByline authorId={(exam as any).author_id} /></div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <Button size="sm" className="h-10 rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground hover:bg-primary/90" onClick={openApplyGate}>
-                <ExternalLink className="w-3.5 h-3.5" />Application Portal
-              </Button>
-              {(samplePaperUrl || questionPapers.length > 0) && (
-                <Button
-                  size="sm" variant="outline" className={HERO_SECONDARY_ACTION_CLASS}
-                  onClick={() => document.getElementById("previous-papers")?.scrollIntoView({ behavior: "smooth" })}
-                >
-                  <Download className="w-3.5 h-3.5" />Available Papers
-                </Button>
-              )}
-              {exam.website && exam.website !== "#" && (
-                <a href={exam.website} target="_blank" rel="noopener noreferrer" onClick={() => { try { trackEvent("cta_click", { page: "exam", cta: "Official Website", exam_slug: exam.slug }); } catch {} }}>
-                  <Button size="sm" variant="outline" className={HERO_SECONDARY_ACTION_CLASS}><Globe className="w-3.5 h-3.5" />Official Website</Button>
-                </a>
-              )}
-              <YouTubeVideoButton url={(exam as any).youtube_video_url} category="exam" title={`${exam.name} Guide`} label={`Watch ${compactExamName}`} className="h-10 max-w-full rounded-xl px-3 text-xs font-semibold" />
-              <YouTubeVideoButton url={(exam as any).how_to_apply_video_url} fallbackKey="how_to_apply_exam" category="exam" title={`How to Apply ${exam.name}`} label={`Apply for ${compactExamName}`} className="h-10 max-w-full rounded-xl px-3 text-xs font-semibold" />
-            </div>
-          </div>
-        </div>
-
-        {/* 2026 Trust bento + AI insight */}
-        <div className="mt-4 space-y-4 md:space-y-5">
-          <ExamTrustBento exam={exam} />
-          <ExamAIInsight exam={exam} />
-        </div>
+        <EntityConversionHero
+          id="exam-page-title"
+          headingLevel={strategy ? 2 : 1}
+          title={shortName}
+          fullName={fullName}
+          eyebrow="Your exam. Your next step."
+          logo={<ExamLogo exam={exam} className="h-16 w-16 shrink-0 md:h-20 md:w-20" eager />}
+          description={<>Plan for {shortName} with eligibility, important dates, the syllabus and exam pattern in one place. Get guidance on what to prepare and what to do next.</>}
+          badges={<>
+            {exam.category && <Badge variant="outline" className={HERO_BADGE_CLASS}>{exam.category}</Badge>}
+            {exam.level && <Badge variant="outline" className={HERO_BADGE_CLASS}>{exam.level}</Badge>}
+            {exam.status && !/^(draft|published)$/i.test(exam.status) && <Badge variant="outline" className={HERO_BADGE_CLASS}>{exam.status}</Badge>}
+          </>}
+          actions={<>
+            <Button className="h-auto min-h-12 whitespace-normal rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90" onClick={() => { try { trackEvent("cta_click", { page: "exam", cta: "Get exam guidance", exam_slug: exam.slug }); } catch {}; setLeadIntent("guidance"); }}>
+              Get exam guidance
+            </Button>
+            <Button asChild variant="outline" className={`${HERO_SECONDARY_ACTION_CLASS} min-h-12 text-sm`}><a href="#dates">Check important dates</a></Button>
+          </>}
+          help="Guidance is an enquiry to DekhoCampus. Submit the exam application through its official portal."
+          byline={<AuthorByline authorId={(exam as any).author_id} />}
+          resources={<>
+            <Button variant="outline" className={HERO_SECONDARY_ACTION_CLASS} onClick={openApplyGate}><ExternalLink className="h-3.5 w-3.5" />{exam.registration_url && exam.registration_url !== "#" ? "Application portal" : "Ask about applications"}</Button>
+            {(samplePaperUrl || questionPapers.length > 0) && <Button asChild variant="outline" className={HERO_SECONDARY_ACTION_CLASS}><a href="#previous-papers"><Download className="h-3.5 w-3.5" />Available papers</a></Button>}
+            {exam.website && exam.website !== "#" && <Button asChild variant="outline" className={HERO_SECONDARY_ACTION_CLASS}><a href={exam.website} target="_blank" rel="noopener noreferrer" onClick={() => { try { trackEvent("cta_click", { page: "exam", cta: "Official Website", exam_slug: exam.slug }); } catch {} }}><Globe className="h-3.5 w-3.5" />Official website</a></Button>}
+            <YouTubeVideoButton url={(exam as any).youtube_video_url} category="exam" title={`${exam.name} Guide`} label={`Watch ${compactExamName}`} className="h-10 max-w-full rounded-xl px-3 text-xs font-semibold" />
+            <YouTubeVideoButton url={(exam as any).how_to_apply_video_url} fallbackKey="how_to_apply_exam" category="exam" title={`How to Apply ${exam.name}`} label={`How to apply for ${compactExamName}`} className="h-10 max-w-full rounded-xl px-3 text-xs font-semibold" />
+          </>}
+        />
+        <DetailDecisionPath label="Plan your exam preparation" items={[
+          { id: "dates", title: "Plan your timeline", description: "Find application and exam dates." },
+          { id: "syllabus", title: "Know what to study", description: "Review the subjects and topics." },
+          { id: "pattern", title: "Understand the test", description: "Check the format before you practise." },
+        ]} />
 
         <ScrollSpy sections={EXAM_SECTIONS} baseUrl={strategy ? undefined : buildExamHref(exam as any)} updateUrlOnScroll={!strategy} className="mt-6 mb-6 -mx-3 px-3 md:mx-0 md:px-0 rounded-none md:rounded-xl" />
 
-        <div className="mb-6">
-          <WhatsNewSection entityName={exam.name} entityType="exam" entitySlug={exam.slug} category={exam.category} />
-        </div>
-
-
-        <div className="lg:hidden mb-6">
-          <ExamDecisionRail
-            exam={exam}
-            onDownloadSample={() =>
-              openGate(samplePaperUrl, `${exam.name}-sample-paper.pdf`, `exam_rail_sample_${exam.slug}`)
-            }
-          />
-        </div>
-
         <div className="space-y-6">
             <PageSummary html={(exam as any).page_summary} entityName={exam.name} kind="exam" />
-            {/* Quick Stats */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {[
-                { icon: Calendar, label: "Exam Date", value: formatExamDate(exam.exam_date), color: "text-primary" },
-                { icon: Users, label: "Applicants", value: exam.applicants, color: "text-accent" },
-                { icon: Award, label: "Mode", value: exam.mode, color: "text-golden" },
-                { icon: Clock, label: "Duration", value: exam.duration, color: "text-success" },
-              ].map((stat) => (
-                <div key={stat.label} className="bg-card rounded-xl border border-border p-3 text-center">
-                  <stat.icon className={`w-5 h-5 mx-auto mb-1 ${stat.color}`} />
-                  <p className="text-sm font-bold text-foreground">{stat.value}</p>
-                  <p className="text-xs text-muted-foreground">{stat.label}</p>
-                </div>
-              ))}
-            </div>
-
             {/* Show only papers that have an uploaded file. */}
             {(samplePaperUrl || questionPapers.length > 0) && <section id="previous-papers" className="relative overflow-hidden rounded-2xl border-2 border-primary/40 bg-gradient-to-br from-primary/10 via-background to-accent/10 p-5 scroll-mt-32">
               <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-primary/20 blur-2xl pointer-events-none" />
@@ -356,7 +319,8 @@ export default function ExamDetail() {
             </section>}
 
             {/* Overview */}
-            <RichSection id="overview" title={<>About</>} defaultOpen>
+            <RichSection id="overview" title={<>About {shortName}</>} defaultOpen>
+              <div className="mb-5 space-y-4"><ExamTrustBento exam={exam} /><ExamAIInsight exam={exam} /></div>
               {exam.summary_content && <RichText html={exam.summary_content} />}
               <RichText html={exam.description} />
               <div className="grid sm:grid-cols-2 gap-3">
@@ -610,9 +574,13 @@ export default function ExamDetail() {
 
 
 
+            <WhatsNewSection entityName={exam.name} entityType="exam" entitySlug={exam.slug} category={exam.category} />
+
             <LatestNewsSection entityType="exam" entitySlug={exam.slug} entityName={exam.name} />
 
             <LeadCaptureForm variant="inline" title={`Get preparation tips for ${exam.name}`} source={`exam_detail_${exam.slug}`} interestedExamSlug={exam.slug} brandLogoUrl={resolveExamLogo(exam)} brandName={exam.name} />
+
+            <div className="lg:hidden"><ExamDecisionRail exam={exam} onDownloadSample={() => openGate(samplePaperUrl, `${exam.name}-sample-paper.pdf`, `exam_rail_sample_${exam.slug}`)} /></div>
 
             {/* Useful Links */}
             <UsefulLinks
@@ -629,8 +597,9 @@ export default function ExamDetail() {
 
           <EntityDetailSidebar
             pageKey="exam-detail"
+            prioritizeLeadForm
             title={exam.name}
-            leadForm={<LeadCaptureForm variant="sidebar" title={`Prepare for ${exam.short_name || exam.name}`} subtitle="Free preparation guidance" source={`exam_detail_sidebar_${exam.slug}`} interestedExamSlug={exam.slug} brandLogoUrl={resolveExamLogo(exam)} brandName={exam.name} />}
+            leadForm={<LeadCaptureForm variant="sidebar" title={`Plan your ${shortName} preparation`} subtitle="Get help with eligibility, preparation and application steps." source={`exam_detail_sidebar_${exam.slug}`} interestedExamSlug={exam.slug} brandLogoUrl={resolveExamLogo(exam)} brandName={exam.name} />}
           >
               <ExamDecisionRail
                 exam={exam}
@@ -682,20 +651,14 @@ export default function ExamDetail() {
           meta={{ exam: exam.slug, strategy: strategy?.slug }}
         />
       )}
-      <LeadGateDialog
-        open={applyGateOpen}
-        onOpenChange={setApplyGateOpen}
-        title={`Apply for ${exam.name}`}
-        subtitle="Share your contact details, then choose your course and location."
-        source={`exam_apply_${exam.slug}`}
-        simple
-        interestedExamSlug={exam.slug}
-        brandLogoUrl={resolveExamLogo(exam)}
-        brandName={exam.name}
-        onSuccess={() => {
-          setApplyGateOpen(false);
-          if (exam.registration_url && exam.registration_url !== "#") window.location.assign(exam.registration_url);
-        }}
+      <ExamEnquiryGate
+        intent={leadIntent}
+        onClose={() => setLeadIntent(null)}
+        name={exam.name}
+        slug={exam.slug}
+        registrationUrl={exam.registration_url}
+        logoUrl={resolveExamLogo(exam)}
+        onApplicationContinue={(url) => window.location.assign(url)}
       />
     </div>
   );
