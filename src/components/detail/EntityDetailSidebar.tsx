@@ -9,9 +9,10 @@ interface EntityDetailSidebarProps {
   advertisement?: ReactNode;
   leadForm: ReactNode;
   children: ReactNode;
+  prioritizeLeadForm?: boolean;
 }
 
-export function EntityDetailSidebar({ pageKey, title, advertisement, leadForm, children }: EntityDetailSidebarProps) {
+export function EntityDetailSidebar({ pageKey, title, advertisement, leadForm, children, prioritizeLeadForm = false }: EntityDetailSidebarProps) {
   const shareUrl = typeof window === "undefined" ? "" : window.location.href;
   const encodedUrl = encodeURIComponent(shareUrl);
   const encodedTitle = encodeURIComponent(title);
@@ -25,9 +26,7 @@ export function EntityDetailSidebar({ pageKey, title, advertisement, leadForm, c
     }
   };
 
-  return (
-    <aside className="hidden min-w-0 self-stretch lg:flex lg:flex-col" aria-label="Page actions and free guidance">
-      {advertisement ?? <section className="overflow-hidden rounded-2xl border border-border bg-card p-2" aria-label="Advertisement">
+  const advertisementBlock = advertisement ?? <section className="overflow-hidden rounded-2xl border border-border bg-card p-2" aria-label="Advertisement">
         <p className="pb-1 text-center text-[10px] font-medium uppercase text-muted-foreground">Advertisement</p>
         <GoogleAd
           placement="article"
@@ -38,9 +37,9 @@ export function EntityDetailSidebar({ pageKey, title, advertisement, leadForm, c
           reservedHeight={250}
           className="mx-auto h-[250px] w-full max-w-[336px]"
         />
-      </section>}
+      </section>;
 
-      <section className="mt-4 rounded-2xl border border-border bg-card p-4 shadow-sm" aria-label="Share this page">
+  const shareBlock = <section className="rounded-2xl border border-border bg-card p-4 shadow-sm" aria-label="Share this page">
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
             <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted-foreground">Keep this page handy</p>
@@ -62,7 +61,23 @@ export function EntityDetailSidebar({ pageKey, title, advertisement, leadForm, c
             <Mail className="h-4 w-4" /> Email
           </a>
         </div>
-      </section>
+      </section>;
+
+  if (prioritizeLeadForm) {
+    return <aside className="hidden min-w-0 self-stretch lg:block" aria-label="Page actions and free guidance">
+      <div className="sticky top-[6.5rem] max-h-[calc(100dvh-7rem)] space-y-4 overflow-y-auto overscroll-contain rounded-2xl pb-1">
+        {leadForm}
+        {children}
+        {advertisementBlock}
+        {shareBlock}
+      </div>
+    </aside>;
+  }
+
+  return (
+    <aside className="hidden min-w-0 self-stretch lg:flex lg:flex-col" aria-label="Page actions and free guidance">
+      {advertisementBlock}
+      <div className="mt-4">{shareBlock}</div>
 
       <div className="relative mt-4 min-h-[26rem] flex-1">
         <div className="sticky top-[6.5rem] max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain rounded-2xl">
