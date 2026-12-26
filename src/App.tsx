@@ -14,7 +14,7 @@ import { AdminActionGuard } from "@/components/AdminActionGuard";
 import { UserTrackingProvider } from "@/hooks/useUserTracking";
 import { CookieConsent } from "@/components/CookieConsent";
 import { ArticleLeadLinks } from "@/components/ArticleLeadLinks";
-import { PeriodicLeadPopup } from "@/components/PeriodicLeadPopup";
+import { GlobalPeriodicLeadPopup } from "@/components/GlobalPeriodicLeadPopup";
 
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { ScrollLockGuard } from "@/components/ScrollLockGuard";
@@ -63,13 +63,6 @@ function GlobalMobileNavigation() {
   const { pathname } = useLocation();
   if (pathname === "/apply" || pathname.startsWith("/admin") || pathname.startsWith("/lp") || pathname.startsWith("/ad/") || pathname.startsWith("/landing/")) return null;
   return <HomeMobileBottomNav />;
-}
-
-function GlobalPeriodicLeadPopup() {
-  const { pathname } = useLocation();
-  if (/^\/(admin|auth|dashboard|onboarding|target-dashboard|my-targets)(\/|$)/.test(pathname)) return null;
-  if (pathname === "/ad/design") return <PeriodicLeadPopup key="design" title="Get the free design guide and UCEED papers" subtitle="Save your details to open the guide and official past papers." source="design_ad_popup" fixedCourse="B.Des" interestedExamSlug="uceed" contactOnly />;
-  return <PeriodicLeadPopup key="site" />;
 }
 
 function RouteSeoPolicy() {

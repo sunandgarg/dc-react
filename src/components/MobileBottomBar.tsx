@@ -44,7 +44,7 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
           <div className="relative bg-primary text-primary-foreground px-3 py-2 flex items-center justify-between">
             <div className="flex-1 min-w-0">
               <p className="text-xs font-medium truncate">
-                {type === "college" && (directAmityApply ? `${collegeName} - explore 2027 admissions` : `${collegeName} - Apply Now for ${new Date().getFullYear()} Admissions`)}
+                {type === "college" && (directAmityApply ? `${collegeName} - official admissions` : `${collegeName} - admission guidance`)}
                 {type === "course" && "Find the Best Colleges for This Course"}
                 {type === "exam" && "Get Expert Preparation Strategy - Free!"}
               </p>
@@ -56,9 +56,10 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
               className="ml-2 text-xs h-7 px-3 rounded-full shrink-0"
               onClick={directAmityApply ? undefined : () => setShowLeadForm(true)}
             >
-              {directAmityApply ? <a href={AMITY_NOIDA_APPLY_URL} onClick={() => trackEvent("cta_click", { page: "college", cta: "Apply Now", college_slug: slug, apply_mode: "link" })}>Apply Now</a> : "Apply Now"}
+              {directAmityApply ? <a href={AMITY_NOIDA_APPLY_URL} onClick={() => trackEvent("cta_click", { page: "college", cta: "Apply Now", college_slug: slug, apply_mode: "link" })}>Apply Now</a> : type === "college" ? "Get guidance" : "Apply Now"}
             </Button>
             <button
+              aria-label="Dismiss admissions banner"
               onClick={() => setShowAd(false)}
               className="ml-2 p-1 hover:bg-primary-foreground/10 rounded-full shrink-0"
             >
@@ -169,12 +170,13 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
       {/* Lead form dialog */}
       {!directAmityApply && <Dialog open={showLeadForm} onOpenChange={setShowLeadForm}>
         <DialogContent className="max-w-md mx-auto p-0 overflow-hidden">
+          <DialogHeader className="sr-only"><DialogTitle>{type === "college" ? `Plan your admission to ${collegeName}` : "Get guidance"}</DialogTitle></DialogHeader>
           <div className="p-1">
             <LeadCaptureForm
               variant="card"
               title={
                 type === "college"
-                  ? `Get details for ${collegeName}`
+                  ? `Plan your admission to ${collegeName}`
                   : type === "course"
                   ? "Get Course Details"
                   : "Get Exam Preparation Help"

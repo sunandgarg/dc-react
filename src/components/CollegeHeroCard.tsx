@@ -1,5 +1,4 @@
-import { MapPin, Calendar, Shield, Globe } from "lucide-react";
-import { motion } from "framer-motion";
+import { MapPin, Calendar, Shield, Globe, ArrowRight, ArrowDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ApplyButton } from "@/components/ApplyButton";
@@ -7,6 +6,7 @@ import { YouTubeVideoButton } from "@/components/YouTubeVideoButton";
 import { CompareToggleButton } from "@/components/CompareToggleButton";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { trackEvent } from "@/lib/analytics";
+import { isAmityNoidaCollege } from "@/lib/amityNoida";
 
 interface Props {
   college: any;
@@ -14,12 +14,11 @@ interface Props {
   onCompare?: () => void;
 }
 
-/**
- * 2026 redesign - hero matches Exam detail layout:
- * image on top, logo floating, all meta + CTAs in a card BELOW the image.
- */
 export function CollegeHeroCard({ college }: Props) {
   const hasImage = !!college.image;
+  const name = college.short_name || college.name;
+  const directApply = isAmityNoidaCollege(college.slug);
+  const website = typeof college.website === "string" && /^https?:\/\//i.test(college.website) ? college.website : undefined;
   const tags: string[] = (college.tags || [])
     .filter((tag: string) => {
       const normalized = String(tag || "").toLowerCase();
@@ -30,37 +29,15 @@ export function CollegeHeroCard({ college }: Props) {
   const secondaryActionClass = "h-10 rounded-xl border-border bg-background text-xs font-semibold text-foreground hover:border-primary/40 hover:bg-primary/5";
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="bg-card rounded-2xl border border-border overflow-hidden mb-0"
-    >
-      {/* Image */}
-      <div className="relative">
-        {hasImage ? (
-          <img
-            src={college.image}
-            alt={`${college.name} campus`}
-            width="1600"
-            height="560"
-            className="w-full h-48 md:h-56 object-cover object-center"
-            loading="eager"
-            decoding="async"
-            {...{ fetchpriority: "high" }}
-          />
-        ) : (
-          <div className="w-full h-48 md:h-56 bg-gradient-to-br from-slate-300 to-slate-500" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-foreground/60 to-transparent" />
-        {college.logo && (
-          <div className="absolute left-4 -bottom-6 md:left-6 md:-bottom-8 w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-card border border-border shadow-md p-1.5 flex items-center justify-center overflow-hidden">
-            <img src={college.logo} alt={`${college.name} logo`} className="entity-logo-safe w-full h-full rounded-xl" />
-          </div>
-        )}
-      </div>
-
-      {/* Content below image */}
-      <div className={`p-4 md:p-6 ${college.logo ? "pt-10 md:pt-12" : ""}`}>
+    <section aria-labelledby="college-page-title" className="overflow-hidden rounded-3xl border border-primary/15 bg-card shadow-sm">
+      <div className={`grid ${hasImage ? "xl:grid-cols-[minmax(0,1fr)_minmax(190px,0.55fr)]" : ""}`}>
+      <div className="min-w-0 bg-gradient-to-br from-primary/[0.06] via-card to-card p-5 md:p-7">
+        <div className="mb-4 flex items-center gap-3">
+          {college.logo && <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-card p-1.5 md:h-16 md:w-16">
+            <img src={college.logo} alt={`${college.name} logo`} className="entity-logo-safe h-full w-full" />
+          </div>}
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">Your college. Your next step.</p>
+        </div>
         <div className="flex items-center gap-2 mb-2 flex-wrap">
           {tags.length > 0
             ? tags.map((t) => (
@@ -75,7 +52,7 @@ export function CollegeHeroCard({ college }: Props) {
           )}
         </div>
 
-        <h1 data-h className="text-xl md:text-2xl font-bold text-foreground mb-1">{college.name}</h1>
+        <h1 id="college-page-title" data-h className="mb-3 break-words text-xl font-extrabold leading-tight tracking-tight text-foreground sm:text-2xl md:text-3xl">{college.name}</h1>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs md:text-sm text-muted-foreground mb-3">
           {college.location && (
@@ -90,16 +67,39 @@ export function CollegeHeroCard({ college }: Props) {
           )}
         </div>
 
-        {/* Action row */}
-        <div className="flex items-center gap-2 flex-wrap">
+        <p className="mb-5 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
+          Explore courses, understand the fees and plan your admission to {name}. Start with the details that matter to your next decision.
+        </p>
+
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap" aria-label="Admission and course actions">
           <ApplyButton
             collegeSlug={college.slug}
             collegeName={college.name}
             applyMode={(college as any).apply_cta_mode}
             applyUrl={(college as any).apply_url}
-            className="h-10 rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground hover:bg-primary/90"
-            label="Apply Now"
+            className="h-auto min-h-12 whitespace-normal rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90"
+            label={directApply ? "Apply on the official website" : "Get admission guidance"}
+            icon={<ArrowRight className="mr-2 h-4 w-4 shrink-0" />}
+            formTitle={`Plan your admission to ${name}`}
+            formSubtitle="Share your contact details, then tell us the course you are considering."
           />
+          <Button asChild variant="outline" className={`${secondaryActionClass} min-h-12 px-4 text-sm`}>
+            <a href="#courses" onClick={() => trackEvent("cta_click", { page: "college", cta: "Explore courses and fees", college_slug: college.slug })}>
+              Explore courses &amp; fees <ArrowDown className="ml-2 h-4 w-4 shrink-0" />
+            </a>
+          </Button>
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+          {directApply ? "Continue to Amity Noida’s official admissions portal." : "Get help with course choices, eligibility and application steps."}
+        </p>
+      </div>
+      {hasImage && <div className="relative min-w-0 overflow-hidden border-t border-border xl:border-l xl:border-t-0">
+        <img src={college.image} alt={`${college.name} campus`} width="1600" height="900" className="h-36 w-full object-cover sm:h-44 xl:h-full xl:min-h-80" loading="eager" decoding="async" {...{ fetchpriority: "high" }} />
+        <span className="absolute bottom-3 left-3 rounded-lg bg-black/65 px-3 py-1 text-[11px] font-medium text-white">Explore the campus</span>
+      </div>}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 border-t border-border bg-muted/20 px-5 py-3 md:px-7" aria-label="College resources">
           {college.brochure_url && college.brochure_url !== "#" ? (
             <ApplyButton
               collegeSlug={college.slug}
@@ -119,9 +119,9 @@ export function CollegeHeroCard({ college }: Props) {
               label="Brochure"
             />
           )}
-          {college.website && college.website !== "#" && (
+          {website && (
             <a
-              href={college.website}
+              href={website}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => { try { trackEvent("cta_click", { page: "college", cta: "Official Website", college_slug: college.slug }); } catch {} }}
@@ -150,8 +150,7 @@ export function CollegeHeroCard({ college }: Props) {
             className="h-10 rounded-xl text-xs"
           />
           <FavoriteButton collegeSlug={college.slug} variant="button" />
-        </div>
       </div>
-    </motion.div>
+    </section>
   );
 }

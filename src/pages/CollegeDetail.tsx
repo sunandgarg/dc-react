@@ -19,6 +19,7 @@ import { ScrollSpy, type ScrollSection } from "@/components/ScrollSpy";
 import { FAQSection } from "@/components/FAQSection";
 import { buildDefaultFaqs } from "@/lib/defaultFaqs";
 import { CollegeHeroCard } from "@/components/CollegeHeroCard";
+import { CollegeAdmissionPath } from "@/components/detail/CollegeAdmissionPath";
 import { CollegeAffiliationCard } from "@/components/detail/CollegeAffiliationCard";
 import { CollegeTrustBento } from "@/components/detail/CollegeTrustBento";
 import { CollegeAIInsight } from "@/components/detail/CollegeAIInsight";
@@ -257,19 +258,13 @@ export default function CollegeDetail() {
       <main className="container px-3 md:px-6 py-3 md:py-6 max-w-full" style={{ overflowX: "clip" }}>
         <PageBreadcrumb items={[{ label: "Colleges", href: "/colleges" }, { label: college.name }]} />
 
-        <div className="grid items-start gap-4 md:gap-6 lg:grid-cols-3 lg:items-stretch">
-          <div className="min-w-0 lg:col-span-2">
+        <div className="grid items-start gap-4 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,370px)] lg:items-stretch">
+          <div className="min-w-0">
 
         {/* Cinematic hero - 2026 redesign */}
         <CollegeHeroCard college={college} onCounselling={() => setCounsellingOpen(true)} />
-        <div className="mt-3"><CollegeAffiliationCard college={college} /></div>
+        <CollegeAdmissionPath />
         <div className="mt-2"><AuthorByline authorId={(college as any).author_id} /></div>
-
-        {/* Trust bento + AI insight - answer "is this credible? is it for me?" upfront */}
-        <div className="mt-5 space-y-4 md:space-y-5">
-          <CollegeTrustBento college={college} />
-          <CollegeAIInsight college={college} />
-        </div>
 
 
         {!isAmityNoida && <Dialog open={counsellingOpen} onOpenChange={setCounsellingOpen}>
@@ -294,9 +289,6 @@ export default function CollegeDetail() {
 
         <ScrollSpy sections={availableSections} baseUrl={`/colleges/${slug}`} updateUrlOnScroll className="mb-6 -mx-3 px-3 md:mx-0 md:px-0 rounded-none md:rounded-xl" />
 
-        <div className="mb-6">
-          <WhatsNewSection entityName={college.short_name || college.name} entityType="college" entitySlug={college.slug} category={college.category} />
-        </div>
 
 
         <div className="space-y-6">
@@ -338,8 +330,9 @@ export default function CollegeDetail() {
             {/* Overview */}
             <section id="overview" className="bg-card rounded-2xl border border-border p-5 md:p-6 scroll-mt-32">
               <h2 data-h className="text-xl md:text-[22px] font-extrabold text-foreground leading-tight tracking-tight">
-                About
+                Get to know {college.short_name || college.name}
               </h2>
+              <div className="mt-4"><CollegeTrustBento college={college} /></div>
               <div className="relative mt-3">
                 <div
                   className={!aboutExpanded && aboutCanExpand
@@ -368,6 +361,8 @@ export default function CollegeDetail() {
                   <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${aboutExpanded ? "rotate-180" : "group-hover:translate-y-0.5"}`} aria-hidden="true" />
                 </button>
               </div>
+              <div className="mt-4"><CollegeAIInsight college={college} /></div>
+              <div className="mt-4"><CollegeAffiliationCard college={college} /></div>
               <div id="college-about-extra" hidden={!aboutExpanded} className="mt-5 space-y-5">
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   {[
@@ -890,6 +885,7 @@ export default function CollegeDetail() {
               directCourseUrl={isAmityNoida ? AMITY_NOIDA_APPLY_URL : undefined}
             />
 
+            <WhatsNewSection entityName={college.short_name || college.name} entityType="college" entitySlug={college.slug} category={college.category} />
             <LatestNewsSection entityType="college" entitySlug={college.slug} entityName={college.short_name || college.name} sectionId="news" />
 
             {(() => {
@@ -946,7 +942,8 @@ export default function CollegeDetail() {
           <EntityDetailSidebar
             pageKey="college-detail"
             title={college.name}
-            leadForm={isAmityNoida ? undefined : <LeadCaptureForm variant="sidebar" title={`Get guidance for ${college.name}`} subtitle="Free admissions guidance" source={`college_detail_sidebar_${college.slug}`} interestedCollegeSlug={college.slug} brandLogoUrl={college.logo} brandName={college.name} />}
+            prioritizeLeadForm
+            leadForm={isAmityNoida ? undefined : <div className="rounded-2xl border border-primary/20 bg-primary/[0.04] p-1 shadow-sm"><LeadCaptureForm variant="sidebar" simple title={`Plan your admission to ${college.short_name || college.name}`} subtitle="Enquire with DekhoCampus about course choices, fees and eligibility." source={`college_detail_sidebar_${college.slug}`} interestedCollegeSlug={college.slug} brandLogoUrl={college.logo} brandName={college.name} /><p className="px-4 pb-3 pt-1 text-[11px] leading-relaxed text-muted-foreground">Counselling enquiry. Admission decisions and fees are set by the institution.</p></div>}
           >
               <CollegeDecisionRail college={college} />
 
@@ -981,7 +978,7 @@ export default function CollegeDetail() {
         </div>
 
         {!isAmityNoida && <div className="mt-10">
-          <LeadCaptureForm variant="banner" title={`🎓 Want to get into ${college.name}? Get expert guidance!`} subtitle="Our counselors have helped thousands of students with admissions" source={`college_detail_bottom_${college.slug}`} interestedCollegeSlug={college.slug} brandLogoUrl={college.logo} brandName={college.name} />
+          <LeadCaptureForm variant="banner" title={`Ready to take the next step with ${college.short_name || college.name}?`} subtitle="Discuss your course choices, eligibility and application questions with DekhoCampus." source={`college_detail_bottom_${college.slug}`} interestedCollegeSlug={college.slug} brandLogoUrl={college.logo} brandName={college.name} />
         </div>}
       </main>
 
