@@ -1121,13 +1121,13 @@
   }
 }
 
-/* Keep this after the global viewport-width guard: a zoomed desktop document
-   needs a larger logical width while still filling the physical viewport. */
+/* Keep this after the viewport-width guard so desktop zoom can use the full
+   available layout width; mobile keeps the original overflow guard. */
 @layer base {
   @media screen and (min-width: 1024px) {
     html {
       zoom: 0.85;
-      width: calc(100% / 0.85);
+      width: 100%;
       max-width: none;
     }
 
