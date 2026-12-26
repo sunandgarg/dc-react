@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { ensureEntitySearchIndex } from "../src/entity-search-index.mjs";
+import { ensureArticlePublicationTimestamps } from "../src/article-timestamps.mjs";
 import { attributionFromPageUrl } from "./lead-attribution-backfill.mjs";
 
 import { readFile } from "node:fs/promises";
@@ -739,6 +740,7 @@ async function createViews() {
 const report = { createdRuntimeColumns: [], createdRuntimeTables: [], createdUnique: [], createdReferenceIndexes: [], createdForeignKeyIndexes: [], createdForeignKeys: [], createdTriggers: [], createdCheckConstraints: [], droppedLegacyIndexes: [], existing: [], skipped: [], views: [], backfilledLeadAttribution: 0 };
 try {
   await ensureSiteIsolationSchema(report);
+  await ensureArticlePublicationTimestamps(prisma, (sql) => mysqlConnection.query(sql), report);
   await ensureLeadAttributionSchema(report);
   await ensureArticleWriteLockSchema(report);
   await ensureIntentRuntimeSchema(report);

@@ -29,9 +29,10 @@ export function assertSiteScopedRowOwnership(table, row, existingRow) {
 }
 
 export function omitDerivedFields(table, input) {
-  if (table !== "colleges" || !input || typeof input !== "object") return input;
+  if (!["colleges", "articles"].includes(table) || !input || typeof input !== "object") return input;
   const row = { ...input };
-  delete row.courses_count;
+  if (table === "colleges") delete row.courses_count;
+  if (table === "articles") delete row.published_at;
   return row;
 }
 

@@ -25,6 +25,12 @@ test("returns MySQL decimal fields as JSON numbers", () => {
   assert.equal(row.rating, 4.75);
 });
 
+test("article publication timestamps are server-owned and cannot be copied or overwritten through REST", () => {
+  const input = { title: "Guide", published_at: "2000-01-01T00:00:00Z" };
+  assert.deepEqual(omitDerivedFields("articles", input), { title: "Guide" });
+  assert.equal(input.published_at, "2000-01-01T00:00:00Z");
+});
+
 test("returns MySQL tinyint flags as JSON Booleans", () => {
   assert.equal(decodeRow("faqs", { is_active: 1 }).is_active, true);
   assert.equal(decodeRow("faqs", { is_active: 0 }).is_active, false);

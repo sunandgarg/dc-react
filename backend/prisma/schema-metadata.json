@@ -2487,6 +2487,14 @@
           "articles",
           "id"
         ]
+      },
+      "published_at": {
+        "type": "DateTime",
+        "nullable": true,
+        "primaryKey": false,
+        "format": "timestamp with time zone",
+        "default": null,
+        "foreignKey": null
       }
     },
     "ignored": false
