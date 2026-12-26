@@ -1,4 +1,4 @@
-import { useState, forwardRef } from "react";
+import { useEffect, useState, forwardRef } from "react";
 import { X, FileText, Download, Phone, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LeadCaptureForm } from "@/components/LeadCaptureForm";
@@ -24,6 +24,12 @@ export const MobileBottomBar = forwardRef<HTMLDivElement, MobileBottomBarProps>(
   const [showTOC, setShowTOC] = useState(false);
   const [collegeLeadAction, setCollegeLeadAction] = useState<"brochure" | "fees" | null>(null);
   const directAmityApply = type === "college" && isAmityNoidaCollege(slug);
+
+  useEffect(() => {
+    if (type === "college") return;
+    document.body.classList.add("dc-course-exam-actions-visible");
+    return () => document.body.classList.remove("dc-course-exam-actions-visible");
+  }, [type]);
 
   const scrollToSection = (id: string) => {
     setShowTOC(false);

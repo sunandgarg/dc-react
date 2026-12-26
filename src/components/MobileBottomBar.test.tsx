@@ -13,6 +13,7 @@ describe("mobile college conversion actions", () => {
   it("offers guidance without inventing an open admission year", () => {
     render(<MobileBottomBar type="college" slug="sample-college" collegeName="Sample College" />);
     expect(screen.getByText("Sample College - admission guidance")).toBeInTheDocument();
+    expect(document.body).not.toHaveClass("dc-course-exam-actions-visible");
     expect(screen.queryByText(/Apply Now for|2026 Admissions|2027 Admissions/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Get guidance", exact: true }));
     expect(screen.getByRole("dialog", { name: "Plan your admission to Sample College" })).toBeInTheDocument();
@@ -24,11 +25,14 @@ describe("mobile college conversion actions", () => {
     expect(screen.queryByRole("form")).not.toBeInTheDocument();
   });
   it.each(["course", "exam"] as const)("opens a contextual guidance form for %s without promising an application or a missing download", (type) => {
-    render(<MobileBottomBar type={type} slug="sample" brandName="Sample" />);
+    const { unmount } = render(<MobileBottomBar type={type} slug="sample" brandName="Sample" />);
+    expect(document.body).toHaveClass("dc-course-exam-actions-visible");
     expect(screen.queryByRole("button", { name: "Apply Now", exact: true })).not.toBeInTheDocument();
     expect(screen.queryByText("Download Guide")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Get guidance", exact: true }));
     expect(screen.getByRole("form", { name: "Admission enquiry" })).toHaveTextContent("sample");
     expect(screen.getByRole("form", { name: "Admission enquiry" })).toHaveAttribute("data-source", `mobile_bottom_${type}_sample`);
+    unmount();
+    expect(document.body).not.toHaveClass("dc-course-exam-actions-visible");
   });
 });

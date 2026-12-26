@@ -253,6 +253,8 @@ export default function CourseDetail() {
   const avgSalary = compactDisplayText(course.avg_salary, "-", 36);
   const growth = compactDisplayText(course.growth, "-", 36);
   const syllabusPdfUrl = typeof course.syllabus_pdf_url === "string" && course.syllabus_pdf_url !== "#" ? course.syllabus_pdf_url : "";
+  const heroFacts = [...new Set([category, level, /\b(?:years?|months?|weeks?|semesters?|days?|hours?)\b/i.test(duration) ? duration : ""])]
+    .filter((value) => value && !["General", "Course", "-"].includes(value));
   const subjects = (course.subjects || []).map((item) => compactDisplayText(item, "", 46)).filter(Boolean);
   const specializations = (course.specializations || []).map((item) => compactDisplayText(item, "", 46)).filter(Boolean);
 
@@ -276,11 +278,7 @@ export default function CourseDetail() {
           description={<>Explore {courseName} eligibility, fees and college options. Get help choosing a course that fits your interests, qualifications and budget.</>}
           imageUrl={course.image || undefined}
           imageAlt={`${courseName} course`}
-          badges={<>
-            <Badge variant="outline" className={HERO_BADGE_CLASS}>{category}</Badge>
-            <Badge variant="outline" className={HERO_BADGE_CLASS}>{level}</Badge>
-            {duration !== "-" && <Badge variant="outline" className={HERO_BADGE_CLASS}>{duration}</Badge>}
-          </>}
+          badges={heroFacts.length ? heroFacts.map((fact) => <Badge key={fact} variant="outline" className={HERO_BADGE_CLASS}>{fact}</Badge>) : undefined}
           actions={<>
             <Button onClick={() => { try { trackEvent("cta_click", { page: "course", cta: "Find Best Colleges", course_slug: course.slug }); } catch {}; setLeadOpen("apply"); }} className="h-auto min-h-12 whitespace-normal rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90">
               <ArrowRight className="mr-2 h-4 w-4 shrink-0" /> Get course &amp; college guidance

@@ -28,7 +28,7 @@ export function EntityConversionHero({ id, title, fullName, eyebrow, description
             {logo}
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">{eyebrow}</p>
           </div>
-          <div className="mb-3 flex flex-wrap items-center gap-2">{badges}</div>
+          {badges && <div className="mb-3 flex flex-wrap items-center gap-2">{badges}</div>}
           <Heading id={id} data-h className="mb-2 break-words text-xl font-extrabold leading-tight tracking-tight text-foreground sm:text-2xl md:text-3xl">{title}</Heading>
           {fullName && fullName !== title && <p className="mb-3 text-sm leading-relaxed text-muted-foreground">{fullName}</p>}
           <p className="mb-5 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">{description}</p>
