@@ -1,17 +1,20 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import AdminArticles from "./AdminArticles";
 
 const mocks = vi.hoisted(() => ({ role: "content_writer", writes: [] as unknown[], articles: [] as unknown[], faqData: [] as unknown[], faqError: null as Error | null,
-  toastError: vi.fn(), from: vi.fn() }));
+  toastError: vi.fn(), from: vi.fn(), articleQueries: [] as unknown[][] }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: mocks.toastError } }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "writer-1" }, isAdmin: mocks.role === "admin", roles: [mocks.role], can: (resource: string, action: string) =>
   mocks.role === "admin" || action === "create" || (mocks.role !== "content_writer" && ["view", "edit"].includes(action)) || (mocks.role === "content_head" && (action === "publish" || (resource === "faqs" && action === "delete"))) }) }));
 vi.mock("@/integrations/backend/client", () => ({ backendClient: { from: mocks.from } }));
 vi.mock("@/hooks/useArticlesData", async (importOriginal) => ({ ...await importOriginal<typeof import("@/hooks/useArticlesData")>(),
-  useAdminArticles: () => ({ data: { rows: mocks.articles, total: mocks.articles.length }, isLoading: false, isError: false, refetch: vi.fn() }) }));
+  useAdminArticles: (...args: unknown[]) => {
+    mocks.articleQueries.push(args);
+    return { data: { rows: mocks.articles, total: mocks.articles.length }, isLoading: false, isError: false, refetch: vi.fn() };
+  } }));
 vi.mock("@/components/AdminLayout", () => ({ AdminLayout: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock("@/components/PermGate", () => ({ PermGate: () => null }));
 vi.mock("@/components/RichTextEditor", () => ({ RichTextEditor: ({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) =>
@@ -46,7 +49,7 @@ function addFaq() {
 }
 beforeEach(() => {
   sessionStorage.clear(); localStorage.clear(); mocks.role = "content_writer"; mocks.writes.length = 0;
-  mocks.articles = []; mocks.faqData = []; mocks.faqError = null; mocks.toastError.mockClear();
+  mocks.articles = []; mocks.articleQueries.length = 0; mocks.faqData = []; mocks.faqError = null; mocks.toastError.mockClear();
   mocks.from.mockImplementation((table: string) => {
     let write = false;
     const response = () => Promise.resolve(write ? { data: { id: "new-article", slug: draft.slug }, error: null, status: mocks.role === "content_head" ? 201 : 202 }
@@ -58,7 +61,7 @@ beforeEach(() => {
     return chain;
   });
 });
-afterEach(() => { cleanup(); clientList.splice(0).forEach((client) => client.clear()); });
+afterEach(() => { cleanup(); clientList.splice(0).forEach((client) => client.clear()); vi.useRealTimers(); });
 
 describe("article FAQ workflow", () => {
   it("shows distinct created, published and last updated timestamps on each article card", () => {
@@ -76,6 +79,25 @@ describe("article FAQ workflow", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Article date filter" }), { target: { value: "custom" } });
     expect(screen.getByLabelText("Article from date")).toBeInTheDocument();
     expect(screen.getByLabelText("Article to date")).toBeInTheDocument();
+  });
+  it("filters Today by IST midnight bounds and rolls forward while the page stays open", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-27T18:29:59Z"));
+    mount();
+    const dateFilter = screen.getByRole("combobox", { name: "Article date filter" });
+    fireEvent.change(dateFilter, { target: { value: "today" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Article status filter" }), { target: { value: "Published" } });
+    expect(mocks.articleQueries.at(-1)?.[4]).toMatchObject({
+      createdSince: "2026-12-26T18:30:00.000Z", createdUntil: "2026-12-27T18:30:00.000Z", status: "Published",
+    });
+    act(() => { vi.advanceTimersByTime(60_000); });
+    expect(mocks.articleQueries.at(-1)?.[4]).toMatchObject({
+      createdSince: "2026-12-27T18:30:00.000Z", createdUntil: "2026-12-28T18:30:00.000Z", status: "Published",
+    });
+    expect(screen.getByRole("option", { name: "Last day", exact: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters", exact: true }));
+    expect(dateFilter).toHaveValue("");
+    expect(mocks.articleQueries.at(-1)?.[4]).toMatchObject({ createdSince: undefined, createdUntil: undefined, status: "" });
   });
   it("opens a complete duplicate as a new editable draft", async () => {
     mocks.role = "admin";
