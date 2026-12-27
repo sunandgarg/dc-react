@@ -17,6 +17,7 @@ import {
 import { SITE_URL } from "../src/lib/constant";
 import { isGeneratedStudyPlaceholderSlug } from "../src/lib/studyMaterialVisibility";
 import { isSubstantiveExamTab } from "../public/edge-seo.js";
+import { admissionsCampaignsPaused } from "../public/lp-availability.js";
 import { createFailFastTaskLimiter, fetchJsonWithRetry, fetchTextWithRetry } from "./sitemap-fetch";
 
 const fileEnv = loadEnv(process.env.NODE_ENV || "production", process.cwd(), "");
@@ -393,7 +394,7 @@ function sitemapIndex(files: string[]) {
     `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`,
     `  <sitemap><loc>${escapeXml(`${BASE_URL}/news-sitemap.xml`)}</loc></sitemap>`,
     `  <sitemap><loc>${escapeXml(`${BASE_URL}/sitemap-0.xml`)}</loc></sitemap>`,
-    `  <sitemap><loc>${escapeXml(`${BASE_URL}/sitemap-admissions.xml`)}</loc></sitemap>`,
+    ...(admissionsCampaignsPaused ? [] : [`  <sitemap><loc>${escapeXml(`${BASE_URL}/sitemap-admissions.xml`)}</loc></sitemap>`]),
     ...files.map((file) => `  <sitemap><loc>${escapeXml(`${BASE_URL}/${file}`)}</loc></sitemap>`),
     `</sitemapindex>`,
   ].join("\n");

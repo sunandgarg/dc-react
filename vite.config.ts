@@ -4,6 +4,7 @@ import path from "path";
 import { readFileSync, readdirSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { admissionsDirectoryCards } from "./scripts/admissions/cards.ts";
+import { admissionsCampaignsPaused, admissionsPauseHtml, isAdmissionsCampaignPath } from "./public/lp-availability.js";
 
 // PDF.js decoders, fonts and CMaps are self-hosted; no third-party viewer/CDN.
 const pdfjsRoot = path.resolve(import.meta.dirname, "node_modules/pdfjs-dist");
@@ -31,6 +32,14 @@ const campaignInputs = Object.fromEntries(readdirSync(path.resolve(import.meta.d
 
 function campaignDocument(request: IncomingMessage, response: ServerResponse, next: () => void) {
   const pathname = request.url?.split("?")[0] || "";
+  if (admissionsCampaignsPaused && isAdmissionsCampaignPath(pathname)) {
+    response.statusCode = 503;
+    response.setHeader("Content-Type", "text/html; charset=utf-8");
+    response.setHeader("Cache-Control", "no-store, max-age=0");
+    response.setHeader("Retry-After", "3600");
+    response.end(request.method === "HEAD" ? undefined : admissionsPauseHtml);
+    return;
+  }
   if (!["GET", "HEAD"].includes(request.method || "") || !/^\/lp(?:\/[a-z0-9-]+)?\/?$/.test(pathname)) return next();
   const route = pathname.replace(/\/$/, "");
   if (route === "/lp" || Object.hasOwn(campaignInputs, route.slice(1))) {
