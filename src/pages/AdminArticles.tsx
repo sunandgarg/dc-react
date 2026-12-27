@@ -127,8 +127,10 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
     },
     staleTime: 60_000,
   });
-  const createdSince = dateFilter === "custom" ? (customFrom ? publicationBounds(customFrom, customFrom)?.from : undefined) : articleCreatedSince(dateFilter);
-  const createdUntil = dateFilter === "custom" && customTo ? publicationBounds(customTo, customTo)?.until : undefined;
+  const calendarDay = dateFilter === "today" ? today : "";
+  const todayBounds = calendarDay ? publicationBounds(calendarDay, calendarDay) : null;
+  const createdSince = todayBounds?.from ?? (dateFilter === "custom" ? (customFrom ? publicationBounds(customFrom, customFrom)?.from : undefined) : articleCreatedSince(dateFilter));
+  const createdUntil = todayBounds?.until ?? (dateFilter === "custom" && customTo ? publicationBounds(customTo, customTo)?.until : undefined);
   const articleFilters = useMemo(() => ({ createdSince, createdUntil, author: filterAuthors.find((author) => author.id === authorFilter), excludedAuthors: filterAuthors.filter((author) => excludedAuthorIds.includes(author.id)), status: statusFilter, category: categoryFilter }), [createdSince, createdUntil, filterAuthors, authorFilter, excludedAuthorIds, statusFilter, categoryFilter]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(() => storedArticlePageSize(siteScope));
@@ -194,7 +196,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
   const totalPages = Math.max(1, Math.ceil(totalArticles / pageSize));
   const standardPageSizes = ARTICLE_PAGE_SIZE_PRESETS;
 
-  useEffect(() => { setPage(1); setSelectedIds(new Set()); }, [normalizedSearch, pageSize, siteScope, dateFilter, customFrom, customTo, authorFilter, excludedAuthorIds, statusFilter, categoryFilter]);
+  useEffect(() => { setPage(1); setSelectedIds(new Set()); }, [normalizedSearch, pageSize, siteScope, dateFilter, calendarDay, customFrom, customTo, authorFilter, excludedAuthorIds, statusFilter, categoryFilter]);
   useEffect(() => { if (articlePage && page > totalPages) setPage(totalPages); }, [articlePage, page, totalPages]);
   useEffect(() => {
     window.localStorage.setItem(`admin.articles.page-size.${siteScope}`, String(pageSize));
@@ -433,7 +435,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <label className="text-xs font-medium">Created in
             <select aria-label="Article date filter" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} className="mt-1 h-10 w-full rounded-lg border bg-background px-2 text-sm">
-              <option value="">All dates</option><option value="1">Last day</option><option value="2">Last 2 days</option><option value="7">Last 7 days</option><option value="custom">Custom dates</option>
+              <option value="">All dates</option><option value="today">Today (IST)</option><option value="1">Last day</option><option value="2">Last 2 days</option><option value="7">Last 7 days</option><option value="custom">Custom dates</option>
             </select>
           </label>
           {dateFilter === "custom" && <>
@@ -467,7 +469,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
           </label>
           <Button variant="outline" className="self-end" onClick={() => { setDateFilter(""); setCustomFrom(""); setCustomTo(""); setAuthorFilter(""); setExcludedAuthorIds([]); setStatusFilter(""); setCategoryFilter(""); setSearch(""); setDeferredSearch(""); }}>Clear filters</Button>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">Dates use article creation time and apply across all pages. You can use either custom date or both.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Dates use article creation time and apply across all pages. Today uses the current calendar day in IST; Last day covers the previous 24 hours. You can use either custom date or both.</p>
         {authorsError && <p role="alert" className="mt-2 text-xs text-destructive">Author options could not be loaded. Refresh to try again.</p>}
       </div>
 
