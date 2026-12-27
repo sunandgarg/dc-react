@@ -3,6 +3,7 @@ import { resolve } from "path";
 import { applyEdgeSeo, edgeSeoFor } from "../public/edge-seo.js";
 import { SITE_CONFIG, SITE_URL, absoluteSiteUrl } from "../src/lib/constant";
 import examAdGuides from "../shared/exam-ad-guides.json";
+import { admissionsCampaignsPaused } from "../public/lp-availability.js";
 
 const distDir = resolve("dist");
 const indexPath = resolve(distDir, "index.html");
@@ -36,7 +37,7 @@ function writeCampaignHeaders() {
   const documents = readdirSync(resolve(distDir, "lp"))
     .filter(file => file.endsWith(".html") && file !== "404.html")
     .map(file => `/lp/${file.slice(0, -5)}`);
-  const routes = ["/lp", ...documents.sort()];
+  const routes = admissionsCampaignsPaused ? [] : ["/lp", ...documents.sort()];
   const sitemap = [
     '<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ...routes.map(route => `  <url><loc>${absoluteSiteUrl(route)}</loc></url>`), "</urlset>", "",
@@ -127,7 +128,7 @@ Sitemap: ${absoluteSiteUrl("/sitemap.xml")}
 Sitemap: ${absoluteSiteUrl("/sitemap-index.xml")}
 Sitemap: ${absoluteSiteUrl("/news-sitemap.xml")}
 Sitemap: ${absoluteSiteUrl("/sitemap-0.xml")}
-Sitemap: ${absoluteSiteUrl("/sitemap-admissions.xml")}
+${admissionsCampaignsPaused ? "" : `Sitemap: ${absoluteSiteUrl("/sitemap-admissions.xml")}\n`}
 `;
   writeFileSync(robotsPath, content);
 }

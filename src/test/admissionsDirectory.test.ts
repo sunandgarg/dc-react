@@ -23,18 +23,19 @@ it("renders the same complete, linked card for every published campus", () => {
   });
 });
 
-it.each(["/sitemap.xml", "/sitemap-index.xml"])("includes the admissions child exactly once in the live %s", async path => {
+it.each(["/sitemap.xml", "/sitemap-index.xml"])("omits paused admissions children from the live %s", async path => {
   const child = "<loc>https://dekhocampus.com/sitemap-admissions.xml</loc>";
   // Node's Fetch API validates cloned request signals against its native class.
   vi.stubGlobal("AbortController", transferableAbortController().constructor);
   const existing = "<sitemap><loc>https://dekhocampus.com/sitemap-0.xml</loc></sitemap>";
   vi.stubGlobal("caches", { default: { match: vi.fn(), put: vi.fn() } });
-  for (const extra of ["", `<sitemap>${child}</sitemap>`]) {
+  for (const extra of ["", `<sitemap>${child}</sitemap>`, `<sitemap><loc>https://dekhocampus.com/lp/sitemap.xml</loc><lastmod>2026-12-27</lastmod></sitemap>`]) {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(`<sitemapindex>${existing}${extra}</sitemapindex>`, { headers: { "content-type": "application/xml", etag: '"old-index"' } })));
     const response = await worker.fetch(new Request("https://dekhocampus.com" + path), {}, { waitUntil() {} });
     const xml = await response.text();
     expect(xml).toContain(existing);
-    expect(xml.split(child)).toHaveLength(2);
+    expect(xml).not.toContain("sitemap-admissions.xml");
+    expect(xml).not.toContain("/lp/sitemap.xml");
     expect(response.headers.has("etag")).toBe(false);
   }
 });

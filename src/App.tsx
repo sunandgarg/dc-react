@@ -22,6 +22,7 @@ import { lazyRetry } from "@/lib/lazyRetry";
 import { ChunkErrorBoundary } from "@/components/ChunkErrorBoundary";
 import { useLocation } from "react-router-dom";
 import admissionColleges from "../public/lp/data/colleges.json";
+import { admissionsCampaignsPaused } from "../public/lp-availability.js";
 import { SITE_URL } from "@/lib/constant";
 
 const CompareFloatingBar = lazyRetry(() => import("@/components/CompareFloatingBar").then((module) => ({ default: module.CompareFloatingBar })), "CompareFloatingBar");
@@ -285,11 +286,16 @@ function AdmissionsCampaignRoute() {
   const { pathname } = useLocation();
   const path = pathname.replace(/\/$/, "");
   useEffect(() => {
+    if (admissionsCampaignsPaused) {
+      // Client-side navigation must also reach the server's temporary 503 page.
+      window.location.replace(window.location.href);
+      return;
+    }
     if (!admissionPaths.has(path)) return;
     // The campaign is a standalone document, including when reached through the SPA.
     window.location.replace(path + ".html" + window.location.search + window.location.hash);
   }, [path]);
-  return admissionPaths.has(path) ? null : <NotFound />;
+  return admissionsCampaignsPaused || admissionPaths.has(path) ? null : <NotFound />;
 }
 
 function CollegeRoute() {
@@ -514,7 +520,7 @@ const App = () => (
               <Route path="/admin/categories" element={<ProtectedRoute module="colleges"><AdminCategories /></ProtectedRoute>} />
               <Route path="/admin/article-categories" element={<ProtectedRoute module="articles"><AdminArticleCategories /></ProtectedRoute>} />
               <Route path="/lp" element={<AdmissionsCampaignRoute />} />
-              <Route path="/lp/:campaign" element={<AdmissionsCampaignRoute />} />
+              <Route path="/lp/*" element={<AdmissionsCampaignRoute />} />
               <Route path="/landing/:slug" element={<LandingPage />} />
               <Route path="/study-material" element={<StudyMaterial />} />
               <Route path="/resources" element={<Resources />} />

@@ -2,6 +2,7 @@ import { articleNewsLanguage } from "./article-languages.js";
 import { applyEdgeSeo, applyHomeCriticalCssDelivery, articleEdgeSeo, edgeSeoFor, entityEdgeSeo, newsListingEdgeSeo, studyRouteFor } from "./edge-seo.js";
 import { isKnownEntityTab } from "./entity-tabs.js";
 import { newsTagFilter, newsTagLabel, newsTagSlug } from "./news-tag-slugs.js";
+import { admissionsCampaignsPaused, admissionsPausedResponse, isAdmissionsCampaignPath } from "./lp-availability.js";
 
 const API_ORIGIN = "https://aws-origin.dekhocampus.com";
 const PUBLIC_LOOKUP_TIMEOUT_MS = 8_000;
@@ -397,8 +398,8 @@ async function proxyToApiWithCache(request, context) {
 }
 
 // The origin publishes database sitemaps independently of Pages deployments.
-// Merge the Pages-owned admissions child into either public index, even when
-// the origin index was generated before this frontend release.
+// Only advertise the Pages-owned admissions child while its pages are live,
+// including when the origin index predates the current availability setting.
 async function serveSitemapIndex(request, context) {
   const requestHeaders = new Headers(request.headers);
   for (const name of ["if-none-match", "if-modified-since", "range", "if-range"]) requestHeaders.delete(name);
@@ -409,7 +410,9 @@ async function serveSitemapIndex(request, context) {
   if (request.method === "HEAD") return new Response(null, { headers });
   const xml = await upstream.text();
   const location = "<loc>https://dekhocampus.com/sitemap-admissions.xml</loc>";
-  const body = xml.includes(location) ? xml : xml.replace("</sitemapindex>", `  <sitemap>${location}</sitemap>\n</sitemapindex>`);
+  const body = admissionsCampaignsPaused
+    ? xml.replace(/<sitemap>\s*<loc>https:\/\/dekhocampus\.com\/(?:sitemap-admissions\.xml|lp\/sitemap\.xml)<\/loc>[\s\S]*?<\/sitemap>/g, "")
+    : xml.includes(location) ? xml : xml.replace("</sitemapindex>", `  <sitemap>${location}</sitemap>\n</sitemapindex>`);
   return new Response(body, { headers });
 }
 
@@ -955,6 +958,14 @@ export default {
       url.hostname = "dekhocampus.com";
       return Response.redirect(url.toString(), 308);
     }
+    if (admissionsCampaignsPaused && (isAdmissionsCampaignPath(url.pathname) || url.pathname === "/v1/functions/lp-enquiry")) {
+      return withSecurityHeaders(admissionsPausedResponse(request));
+    }
+    if (admissionsCampaignsPaused && url.pathname === "/sitemap-admissions.xml") {
+      return withSecurityHeaders(new Response(request.method === "HEAD" ? null : '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>', {
+        headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "no-store" },
+      }));
+    }
     if (url.pathname === "/storage/v1/object/public") {
       const response = withSecurityHeaders(new Response("Not Found", {
         status: 404,
@@ -968,6 +979,13 @@ export default {
     }
     let response;
     try {
+      if (isAdmissionsCampaignPath(url.pathname)) {
+        // When the pause is lifted, preserve the standalone Pages documents
+        // instead of applying the main SPA's route metadata to them.
+        response = withSecurityHeaders(await env.ASSETS.fetch(request));
+        response.headers.set("cache-control", "no-cache, no-store, must-revalidate");
+        return request.method === "HEAD" ? new Response(null, { status: response.status, headers: response.headers }) : response;
+      }
       if (["/sitemap.xml", "/sitemap-index.xml"].includes(url.pathname) && ["GET", "HEAD"].includes(request.method)) {
         return withSecurityHeaders(await serveSitemapIndex(request, context));
       }
