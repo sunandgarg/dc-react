@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import AdminArticles from "./AdminArticles";
@@ -76,11 +76,37 @@ describe("article FAQ workflow", () => {
     expect(screen.getByText("26/12/2026, 10:30 AM IST")).toBeInTheDocument();
     expect(screen.getByText("26/12/2026, 11:30 AM IST")).toBeInTheDocument();
   });
-  it("shows custom date fields on the all articles list", () => {
+  it("keeps inclusive custom date ranges available alongside the single-day calendar", () => {
     mount();
     fireEvent.change(screen.getByRole("combobox", { name: "Article date filter" }), { target: { value: "custom" } });
-    expect(screen.getByLabelText("Article from date")).toBeInTheDocument();
-    expect(screen.getByLabelText("Article to date")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Article from date"), { target: { value: "2026-11-30" } });
+    expect(mocks.articleQueries.at(-1)?.[4]).toMatchObject({ createdSince: "2026-11-29T18:30:00.000Z", createdUntil: undefined });
+    fireEvent.change(screen.getByLabelText("Article to date"), { target: { value: "2026-12-02" } });
+    expect(mocks.articleQueries.at(-1)?.[4]).toMatchObject({ createdSince: "2026-11-29T18:30:00.000Z", createdUntil: "2026-12-02T18:30:00.000Z" });
+    expect(screen.getByRole("button", { name: "Choose article date (IST)" })).toBeVisible();
+  });
+  it("opens the calendar on the IST month and applies a picked day to the list and total", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-30T20:00:00Z"));
+    mount();
+    fireEvent.change(screen.getByRole("combobox", { name: "Article status filter" }), { target: { value: "Published" } });
+    fireEvent.click(screen.getByRole("button", { name: "Choose article date (IST)" }));
+    const calendar = within(screen.getByRole("dialog", { name: "Article date calendar (IST)" }));
+    expect(calendar.getByRole("grid", { name: "December 2026" })).toBeVisible();
+    fireEvent.click(calendar.getByRole("button", { name: "Go to previous month" }));
+    mocks.articleTotal = 12;
+    mocks.articles = [{ ...draft, id: "picked-row", title: "Calendar day article", status: "Published" }];
+    fireEvent.click(calendar.getByRole("gridcell", { name: "12", exact: true }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("option", { selected: true, name: "12 Nov 2026 (IST)" })).toBeInTheDocument();
+    expect(screen.getByText("Published articles created on 12 Nov 2026 (IST)")).toBeInTheDocument();
+    expect(screen.getByText("12", { selector: "strong" })).toBeInTheDocument();
+    expect(screen.getByText("Calendar day article")).toBeInTheDocument();
+    expect(mocks.articleQueries.at(-1)?.[4]).toMatchObject({
+      createdSince: "2026-11-11T18:30:00.000Z", createdUntil: "2026-11-12T18:30:00.000Z", status: "Published",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Choose article date (IST)" }));
+    expect(screen.getByRole("gridcell", { name: "12", selected: true })).toBeInTheDocument();
   });
   it.each([
     { period: "today", from: "2026-12-30T18:30:00.000Z", until: "2026-12-31T18:30:00.000Z", nextFrom: "2026-12-31T18:30:00.000Z", nextUntil: "2027-01-01T18:30:00.000Z" },
@@ -101,8 +127,8 @@ describe("article FAQ workflow", () => {
     });
     expect(screen.getByRole("option", { name: "Last day", exact: true })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Clear filters", exact: true }));
-    expect(dateFilter).toHaveValue("");
-    expect(mocks.articleQueries.at(-1)?.[4]).toMatchObject({ createdSince: undefined, createdUntil: undefined, status: "" });
+    expect(dateFilter).toHaveValue("today");
+    expect(mocks.articleQueries.at(-1)?.[4]).toMatchObject({ createdSince: "2026-12-31T18:30:00.000Z", createdUntil: "2027-01-01T18:30:00.000Z", status: "" });
   });
   it("opens a complete duplicate as a new editable draft", async () => {
     mocks.role = "admin";
@@ -142,22 +168,29 @@ describe("article FAQ workflow", () => {
     await waitFor(() => expect(mocks.writes[0]).toMatchObject({ title: "Updated title", slug: chosenSlug }));
     expect(mocks.writes[0]).not.toHaveProperty("slugManuallyEdited");
   });
-  it("shows the full matching count rather than just the current page length", () => {
+  it("requests today's full count on first render and offers the all-time count explicitly", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-27T20:00:00Z"));
     mocks.articles = [{ ...draft, id: "one-row" }];
     mocks.articleTotal = 37;
     mount();
-    expect(screen.getByText("Articles (all dates)")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Article date filter" })).toHaveValue("today");
+    expect(screen.getByText("Articles created today (IST)")).toBeInTheDocument();
     expect(screen.getByText("37", { selector: "strong" })).toBeInTheDocument();
+    expect(mocks.articleQueries[0]?.[4]).toMatchObject({ createdSince: "2026-12-27T18:30:00.000Z", createdUntil: "2026-12-28T18:30:00.000Z" });
+    mocks.articleTotal = 7069;
+    fireEvent.change(screen.getByRole("combobox", { name: "Article date filter" }), { target: { value: "" } });
+    expect(screen.getByText("Articles (all dates)")).toBeInTheDocument();
+    expect(screen.getByText("7069", { selector: "strong" })).toBeInTheDocument();
+    expect(mocks.articleQueries.at(-1)?.[4]).toMatchObject({ createdSince: undefined, createdUntil: undefined });
   });
   it("updates the top total for date, multiple excluded writers and status filters", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-28T03:00:00Z"));
     mocks.filterAuthors = [{ id: "writer-one", name: "Writer One" }, { id: "writer-two", name: "Writer Two" }];
-    mocks.articleTotal = 37;
+    mocks.articleTotal = 34;
     mount();
     await screen.findByRole("option", { name: "Writer One", exact: true });
-    mocks.articleTotal = 34;
-    fireEvent.change(screen.getByRole("combobox", { name: "Article date filter" }), { target: { value: "today" } });
     expect(screen.getByText("Articles created today (IST)")).toBeInTheDocument();
     expect(screen.getByText("34", { selector: "strong" })).toBeInTheDocument();
     fireEvent.click(screen.getByText("None excluded", { exact: true }));
@@ -180,11 +213,11 @@ describe("article FAQ workflow", () => {
     expect(screen.getByText("9", { selector: "strong" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Refresh count", exact: true }));
     expect(mocks.refetchArticles).toHaveBeenCalledTimes(1);
-    mocks.articleTotal = 37;
+    mocks.articleTotal = 34;
     fireEvent.click(screen.getByRole("button", { name: "Clear filters", exact: true }));
-    expect(screen.getByText("Articles (all dates)")).toBeInTheDocument();
-    expect(screen.getByText("37", { selector: "strong" })).toBeInTheDocument();
-    expect(mocks.articleQueries.at(-1)?.[4]).toMatchObject({ createdSince: undefined, createdUntil: undefined, excludedAuthors: [], status: "" });
+    expect(screen.getByText("Articles created today (IST)")).toBeInTheDocument();
+    expect(screen.getByText("34", { selector: "strong" })).toBeInTheDocument();
+    expect(mocks.articleQueries.at(-1)?.[4]).toMatchObject({ createdSince: "2026-12-27T18:30:00.000Z", createdUntil: "2026-12-28T18:30:00.000Z", excludedAuthors: [], status: "" });
   });
   it("shows zero when a filtered day has no matching articles", () => {
     mocks.articleTotal = 0;
