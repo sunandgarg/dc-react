@@ -4,6 +4,7 @@ import { BlogStudioDialog } from "@/components/admin/BlogStudioDialog";
 import { BlogAutoAgentPanel } from "@/components/admin/BlogAutoAgentPanel";
 import { EntityResearchBlogPanel } from "@/components/admin/EntityResearchBlogPanel";
 import { useEffect, useMemo, useState } from "react";
+import { format, parseISO } from "date-fns";
 import { AdminLayout } from "@/components/AdminLayout";
 import { useAdminArticles, useSaveArticle, useDeleteArticle, type DbArticle } from "@/hooks/useArticlesData";
 import { AdminFormSection } from "@/components/AdminFormSection";
@@ -11,10 +12,12 @@ import { RichTextEditor } from "@/components/RichTextEditor";
 import { RichText } from "@/components/detail/RichText";
 import { ArrayFieldEditor } from "@/components/ArrayFieldEditor";
 import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Plus, Pencil, Trash2, Search, Newspaper, Info, FileText, Settings, ExternalLink, HelpCircle, CheckSquare2, Square, Loader2, Eye, EyeOff, RotateCcw, Download, Copy } from "lucide-react";
+import { CalendarDays, Plus, Pencil, Trash2, Search, Newspaper, Info, FileText, Settings, ExternalLink, HelpCircle, CheckSquare2, Square, Loader2, Eye, EyeOff, RotateCcw, Download, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { CSVTools } from "@/components/CSVTools";
 import { useAuth } from "@/hooks/useAuth";
@@ -101,7 +104,9 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
-  const [dateFilter, setDateFilter] = useState("");
+  const [dateFilter, setDateFilter] = useState("today");
+  const [pickedDate, setPickedDate] = useState("");
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
   const [authorFilter, setAuthorFilter] = useState("");
@@ -117,7 +122,10 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
     },
     staleTime: 60_000,
   });
-  const calendarDay = dateFilter === "today" ? today : dateFilter === "yesterday" ? publicationDates("yesterday", now).start : "";
+  const calendarDay = dateFilter === "today" || dateFilter === "yesterday"
+    ? publicationDates(dateFilter, now).start
+    : dateFilter === "date" ? pickedDate : "";
+  const pickedDateLabel = pickedDate ? format(parseISO(pickedDate), "d MMM yyyy") : "";
   const calendarBounds = calendarDay ? publicationBounds(calendarDay, calendarDay) : null;
   const createdSince = calendarBounds?.from ?? (dateFilter === "custom" ? (customFrom ? publicationBounds(customFrom, customFrom)?.from : undefined) : articleCreatedSince(dateFilter, now));
   const createdUntil = calendarBounds?.until ?? (dateFilter === "custom" && customTo ? publicationBounds(customTo, customTo)?.until : undefined);
@@ -127,7 +135,8 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
   const [customPageSize, setCustomPageSize] = useState(() => String(storedArticlePageSize(siteScope)));
   const [customPageSizeMode, setCustomPageSizeMode] = useState(() => !ARTICLE_PAGE_SIZE_PRESETS.includes(storedArticlePageSize(siteScope)));
   const { data: articlePage, isLoading, isFetching: articlesFetching, isError: articlesError, refetch: refetchArticles } = useAdminArticles(deferredSearch, page, pageSize, siteScope, articleFilters);
-  const countLabel = `${statusFilter ? `${statusFilter} articles` : "Articles"} ${ARTICLE_COUNT_PERIODS[dateFilter] || "(all dates)"}`;
+  const countPeriod = dateFilter === "date" ? `created on ${pickedDateLabel} (IST)` : ARTICLE_COUNT_PERIODS[dateFilter];
+  const countLabel = `${statusFilter ? `${statusFilter} articles` : "Articles"} ${countPeriod}`;
   const { data: articleCategories = [] } = useArticleCategories(!isSarkari);
   const CATEGORIES = isSarkari ? SARKARI_CATEGORIES : articleCategories;
   const verticalOptions = isSarkari ? SARKARI_VERTICALS : VERTICALS;
@@ -424,11 +433,40 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
 
       <div className="mb-4 rounded-xl border bg-card p-3">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-          <label className="text-xs font-medium">Created in
-            <select aria-label="Article date filter" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} className="mt-1 h-10 w-full rounded-lg border bg-background px-2 text-sm">
-              <option value="">All dates</option><option value="today">Today (IST)</option><option value="yesterday">Yesterday (IST)</option><option value="1">Last day</option><option value="2">Last 2 days</option><option value="7">Last 7 days</option><option value="custom">Custom dates</option>
-            </select>
-          </label>
+          <div className="min-w-0 text-xs font-medium">
+            <label htmlFor="article-created-period">Created in</label>
+            <div className="mt-1 flex gap-1">
+              <select id="article-created-period" aria-label="Article date filter" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-2 text-sm">
+                <option value="today">Today (IST)</option>
+                <option value="yesterday">Yesterday (IST)</option>
+                {dateFilter === "date" && <option value="date">{pickedDateLabel} (IST)</option>}
+                <option value="1">Last day</option>
+                <option value="2">Last 2 days</option>
+                <option value="7">Last 7 days</option>
+                <option value="custom">Custom dates</option>
+                <option value="">All dates</option>
+              </select>
+              <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+                <PopoverTrigger asChild>
+                  <Button type="button" variant="outline" size="icon" className="h-10 w-10 shrink-0 rounded-lg" aria-label="Choose article date (IST)" title="Choose article date (IST)">
+                    <CalendarDays className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="start" collisionPadding={8} className="w-auto p-0" aria-label="Article date calendar (IST)">
+                  <Calendar mode="single" required initialFocus today={parseISO(today)}
+                    defaultMonth={parseISO(calendarDay || (dateFilter === "custom" && (customFrom || customTo)) || today)}
+                    selected={calendarDay ? parseISO(calendarDay) : undefined}
+                    onSelect={(day) => {
+                      if (!day) return;
+                      setPickedDate(format(day, "yyyy-MM-dd"));
+                      setDateFilter("date");
+                      setCalendarOpen(false);
+                    }}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+          </div>
           {dateFilter === "custom" && <>
             <label className="text-xs font-medium">From date<Input aria-label="Article from date" type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} className="mt-1 h-10" /></label>
             <label className="text-xs font-medium">To date<Input aria-label="Article to date" type="date" min={customFrom || undefined} value={customTo} onChange={(e) => setCustomTo(e.target.value)} className="mt-1 h-10" /></label>
@@ -458,9 +496,9 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
               <option value="">All categories</option>{CATEGORIES.map((category) => <option key={category.slug} value={category.name}>{category.name}</option>)}
             </select>
           </label>
-          <Button variant="outline" className="self-end" onClick={() => { setDateFilter(""); setCustomFrom(""); setCustomTo(""); setAuthorFilter(""); setExcludedAuthorIds([]); setStatusFilter(""); setCategoryFilter(""); setSearch(""); setDeferredSearch(""); }}>Clear filters</Button>
+          <Button variant="outline" className="self-end" onClick={() => { setDateFilter("today"); setPickedDate(""); setCustomFrom(""); setCustomTo(""); setAuthorFilter(""); setExcludedAuthorIds([]); setStatusFilter(""); setCategoryFilter(""); setSearch(""); setDeferredSearch(""); }}>Clear filters</Button>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">Dates use article creation time. Today and Yesterday use calendar days in IST; Last day covers the previous 24 hours. You can use either custom date or both. The top count follows all filters across all result pages.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Dates use article creation time in IST. Pick a day on the calendar or choose Custom dates for a range. Last day covers the previous 24 hours. The count includes matches on every page.</p>
         {authorsError && <p role="alert" className="mt-2 text-xs text-destructive">Author options could not be loaded. Refresh to try again.</p>}
       </div>
 
