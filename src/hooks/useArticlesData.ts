@@ -180,6 +180,7 @@ export function useAdminArticles(search: string | undefined, page: number, pageS
       return { rows: (data || []) as DbArticle[], total: count ?? 0 };
     },
     staleTime: 2 * 60 * 1000,
+    refetchInterval: 60_000,
   });
 }
 
