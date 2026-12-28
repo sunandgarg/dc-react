@@ -44,7 +44,7 @@ import { useDraftState } from "@/hooks/useDraftState";
 import { syncArticleAutoSlug } from "@/lib/slugify";
 import { DEFAULT_SITE_SCOPE, type SiteScope } from "@/lib/siteScope";
 import { normalizeArticleSlug, validateArticleSave } from "@/lib/articleEditor";
-import { indiaDate, publicationBounds } from "@/lib/articlePublicationDashboard";
+import { indiaDate, publicationBounds, publicationDates } from "@/lib/articlePublicationDashboard";
 import { NumberedPagination } from "@/components/NumberedPagination";
 import { ArticleScorePanel } from "@/components/admin/ArticleScorePanel";
 import { articleCreatedSince, sortArticleAuthors, type ArticleAuthorOption } from "@/lib/adminArticleFilters";
@@ -77,6 +77,10 @@ const normalizeAdminArticleSearch = (value: unknown) =>
 
 const clampArticlePageSize = (value: unknown) => Math.min(500, Math.max(1, Math.floor(Number(value) || 20)));
 const ARTICLE_PAGE_SIZE_PRESETS = [10, 20, 50, 100, 200];
+const ARTICLE_COUNT_PERIODS: Record<string, string> = {
+  "": "(all dates)", today: "created today (IST)", yesterday: "created yesterday (IST)",
+  "1": "created in the last 24 hours", "2": "created in the last 2 days", "7": "created in the last 7 days", custom: "created in the selected dates (IST)",
+};
 
 const storedArticlePageSize = (siteScope: SiteScope) => {
   return 10;
@@ -91,26 +95,12 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
   const isSarkari = siteScope === "sarkari";
   const [search, setSearch] = useState("");
   const [deferredSearch, setDeferredSearch] = useState("");
-  const [today, setToday] = useState(indiaDate);
+  const [now, setNow] = useState(Date.now);
+  const today = indiaDate(now);
   useEffect(() => {
-    const timer = window.setInterval(() => setToday(indiaDate()), 60_000);
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
-  const daily = useQuery({
-    queryKey: ["db-articles-admin", siteScope, "published-today", today],
-    queryFn: async ({ signal }) => {
-      const { from, until } = publicationBounds(today, today)!;
-      const { count, error } = await backendClient.from("articles")
-        .select("id", { head: true, count: "exact" })
-        .eq("site_scope", siteScope).eq("status", "Published").eq("is_active", true)
-        .gte("created_at", from).lt("created_at", until).abortSignal(signal);
-      if (error || count == null) throw error || new Error("Publication count unavailable");
-      return Number(count);
-    },
-    staleTime: 60_000,
-    refetchInterval: 60_000,
-    retry: false,
-  });
   const [dateFilter, setDateFilter] = useState("");
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
@@ -127,16 +117,17 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
     },
     staleTime: 60_000,
   });
-  const calendarDay = dateFilter === "today" ? today : "";
-  const todayBounds = calendarDay ? publicationBounds(calendarDay, calendarDay) : null;
-  const createdSince = todayBounds?.from ?? (dateFilter === "custom" ? (customFrom ? publicationBounds(customFrom, customFrom)?.from : undefined) : articleCreatedSince(dateFilter));
-  const createdUntil = todayBounds?.until ?? (dateFilter === "custom" && customTo ? publicationBounds(customTo, customTo)?.until : undefined);
+  const calendarDay = dateFilter === "today" ? today : dateFilter === "yesterday" ? publicationDates("yesterday", now).start : "";
+  const calendarBounds = calendarDay ? publicationBounds(calendarDay, calendarDay) : null;
+  const createdSince = calendarBounds?.from ?? (dateFilter === "custom" ? (customFrom ? publicationBounds(customFrom, customFrom)?.from : undefined) : articleCreatedSince(dateFilter, now));
+  const createdUntil = calendarBounds?.until ?? (dateFilter === "custom" && customTo ? publicationBounds(customTo, customTo)?.until : undefined);
   const articleFilters = useMemo(() => ({ createdSince, createdUntil, author: filterAuthors.find((author) => author.id === authorFilter), excludedAuthors: filterAuthors.filter((author) => excludedAuthorIds.includes(author.id)), status: statusFilter, category: categoryFilter }), [createdSince, createdUntil, filterAuthors, authorFilter, excludedAuthorIds, statusFilter, categoryFilter]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(() => storedArticlePageSize(siteScope));
   const [customPageSize, setCustomPageSize] = useState(() => String(storedArticlePageSize(siteScope)));
   const [customPageSizeMode, setCustomPageSizeMode] = useState(() => !ARTICLE_PAGE_SIZE_PRESETS.includes(storedArticlePageSize(siteScope)));
-  const { data: articlePage, isLoading, isError: articlesError, refetch: refetchArticles } = useAdminArticles(deferredSearch, page, pageSize, siteScope, articleFilters);
+  const { data: articlePage, isLoading, isFetching: articlesFetching, isError: articlesError, refetch: refetchArticles } = useAdminArticles(deferredSearch, page, pageSize, siteScope, articleFilters);
+  const countLabel = `${statusFilter ? `${statusFilter} articles` : "Articles"} ${ARTICLE_COUNT_PERIODS[dateFilter] || "(all dates)"}`;
   const { data: articleCategories = [] } = useArticleCategories(!isSarkari);
   const CATEGORIES = isSarkari ? SARKARI_CATEGORIES : articleCategories;
   const verticalOptions = isSarkari ? SARKARI_VERTICALS : VERTICALS;
@@ -245,7 +236,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
     if (error) return toast.error(error.message);
     toast.success(`${label}: ${ids.length} article(s)`);
     setSelectedIds(new Set());
-    void refetchArticles(); void daily.refetch();
+    void refetchArticles();
   };
 
   const bulkApplyFields = async () => {
@@ -272,7 +263,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
     if (error) return toast.error(error.message);
     toast.success(`Deleted ${ids.length} article(s)`);
     setSelectedIds(new Set());
-    void refetchArticles(); void daily.refetch();
+    void refetchArticles();
   };
 
   const reviewAndPublishSelected = async () => {
@@ -312,7 +303,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
     }
     setBulkBusy(false);
     setSelectedIds((current) => new Set([...current].filter((id) => !publishedIds.includes(id) && !pendingIds.includes(id))));
-    void refetchArticles(); void daily.refetch();
+    void refetchArticles();
     if (failures.length) toast.error(`Studio published ${publishedIds.length}; ${pendingIds.length} need human approval and ${failures.length} failed checks.`);
     else toast.success(`Studio published ${publishedIds.length}; ${pendingIds.length} await human approval.`);
   };
@@ -376,11 +367,11 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
 
   return (
     <AdminLayout title={isSarkari ? (studioMode ? "Sarkari Job AI Studio" : "Sarkari Articles") : "Articles Manager"}>
-      {!studioMode && <div className="mb-3 flex items-center gap-3 rounded-xl border bg-card px-4 py-3">
-        <span>Published today (IST)</span>
-        <strong aria-live="polite">{daily.data ?? (daily.isError ? "Unavailable" : "Loading…")}</strong>
-        {daily.isError && <span className="text-xs text-muted-foreground">{daily.data != null ? "Last known count" : "Count could not be loaded"}</span>}
-        <Button variant="ghost" size="sm" disabled={daily.isFetching} onClick={() => void daily.refetch()}>Refresh count</Button>
+      {!studioMode && <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border bg-card px-4 py-3">
+        <span>{countLabel}</span>
+        <strong aria-live="polite">{articlePage?.total ?? (articlesError ? "Unavailable" : "Loading…")}</strong>
+        {articlesError && <span className="text-xs text-muted-foreground">{articlePage?.total != null ? "Last known count" : "Count could not be loaded"}</span>}
+        <Button variant="ghost" size="sm" disabled={articlesFetching} onClick={() => void refetchArticles()}>Refresh count</Button>
       </div>}
       {isAdmin && !studioMode && <Button variant="outline" aria-expanded={showTools} onClick={() => setShowTools(!showTools)}>{showTools ? "Hide editorial tools" : "Show editorial tools"}</Button>}
       {isAdmin && showTools && !studioMode && <ArticlePublicationDashboard siteScope={siteScope} authors={filterAuthors} />}
@@ -391,7 +382,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
         </div>
       )}
       {isAdmin && <div className="mb-3 flex flex-wrap gap-2">
-        <BlogStudioDialog siteScope={siteScope} initiallyOpen={studioMode} onSaved={() => { void refetchArticles(); void daily.refetch(); }} />
+        <BlogStudioDialog siteScope={siteScope} initiallyOpen={studioMode} onSaved={() => { void refetchArticles(); }} />
         {!isSarkari && (
           <Button asChild variant="outline" className="gap-2 rounded-xl">
             <Link to="/news" target="_blank" rel="noopener noreferrer">
@@ -405,8 +396,8 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
           </a>
         </Button>
       </div>}
-      {isAdmin && showTools && !isSarkari && <BlogAutoAgentPanel onArticlesCreated={() => { void refetchArticles(); void daily.refetch(); }} />}
-      {isAdmin && showTools && !isSarkari && <EntityResearchBlogPanel onArticlesCreated={() => { void refetchArticles(); void daily.refetch(); }} />}
+      {isAdmin && showTools && !isSarkari && <BlogAutoAgentPanel onArticlesCreated={() => { void refetchArticles(); }} />}
+      {isAdmin && showTools && !isSarkari && <EntityResearchBlogPanel onArticlesCreated={() => { void refetchArticles(); }} />}
       <div className="flex flex-col sm:flex-row gap-3 mb-3">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -435,7 +426,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <label className="text-xs font-medium">Created in
             <select aria-label="Article date filter" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} className="mt-1 h-10 w-full rounded-lg border bg-background px-2 text-sm">
-              <option value="">All dates</option><option value="today">Today (IST)</option><option value="1">Last day</option><option value="2">Last 2 days</option><option value="7">Last 7 days</option><option value="custom">Custom dates</option>
+              <option value="">All dates</option><option value="today">Today (IST)</option><option value="yesterday">Yesterday (IST)</option><option value="1">Last day</option><option value="2">Last 2 days</option><option value="7">Last 7 days</option><option value="custom">Custom dates</option>
             </select>
           </label>
           {dateFilter === "custom" && <>
@@ -469,7 +460,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
           </label>
           <Button variant="outline" className="self-end" onClick={() => { setDateFilter(""); setCustomFrom(""); setCustomTo(""); setAuthorFilter(""); setExcludedAuthorIds([]); setStatusFilter(""); setCategoryFilter(""); setSearch(""); setDeferredSearch(""); }}>Clear filters</Button>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">Dates use article creation time and apply across all pages. Today uses the current calendar day in IST; Last day covers the previous 24 hours. You can use either custom date or both.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Dates use article creation time. Today and Yesterday use calendar days in IST; Last day covers the previous 24 hours. You can use either custom date or both. The top count follows all filters across all result pages.</p>
         {authorsError && <p role="alert" className="mt-2 text-xs text-destructive">Author options could not be loaded. Refresh to try again.</p>}
       </div>
 
@@ -544,7 +535,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
           columns="*"
           typeHints={{ tags: "array", views: "number", is_active: "boolean" }}
           scope={{ column: "site_scope", value: siteScope }}
-          onImported={() => { void refetchArticles(); void daily.refetch(); }}
+          onImported={() => { void refetchArticles(); }}
         />
       </div>}
 

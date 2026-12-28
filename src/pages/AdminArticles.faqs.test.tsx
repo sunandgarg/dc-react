@@ -5,7 +5,8 @@ import { MemoryRouter } from "react-router-dom";
 import AdminArticles from "./AdminArticles";
 
 const mocks = vi.hoisted(() => ({ role: "content_writer", writes: [] as unknown[], articles: [] as unknown[], faqData: [] as unknown[], faqError: null as Error | null,
-  toastError: vi.fn(), from: vi.fn(), articleQueries: [] as unknown[][] }));
+  toastError: vi.fn(), from: vi.fn(), articleQueries: [] as unknown[][], articleTotal: null as number | null,
+  filterAuthors: [] as { id: string; name: string }[], refetchArticles: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: mocks.toastError } }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "writer-1" }, isAdmin: mocks.role === "admin", roles: [mocks.role], can: (resource: string, action: string) =>
   mocks.role === "admin" || action === "create" || (mocks.role !== "content_writer" && ["view", "edit"].includes(action)) || (mocks.role === "content_head" && (action === "publish" || (resource === "faqs" && action === "delete"))) }) }));
@@ -13,7 +14,7 @@ vi.mock("@/integrations/backend/client", () => ({ backendClient: { from: mocks.f
 vi.mock("@/hooks/useArticlesData", async (importOriginal) => ({ ...await importOriginal<typeof import("@/hooks/useArticlesData")>(),
   useAdminArticles: (...args: unknown[]) => {
     mocks.articleQueries.push(args);
-    return { data: { rows: mocks.articles, total: mocks.articles.length }, isLoading: false, isError: false, refetch: vi.fn() };
+    return { data: { rows: mocks.articles, total: mocks.articleTotal ?? mocks.articles.length }, isLoading: false, isFetching: false, isError: false, refetch: mocks.refetchArticles };
   } }));
 vi.mock("@/components/AdminLayout", () => ({ AdminLayout: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock("@/components/PermGate", () => ({ PermGate: () => null }));
@@ -49,11 +50,12 @@ function addFaq() {
 }
 beforeEach(() => {
   sessionStorage.clear(); localStorage.clear(); mocks.role = "content_writer"; mocks.writes.length = 0;
-  mocks.articles = []; mocks.articleQueries.length = 0; mocks.faqData = []; mocks.faqError = null; mocks.toastError.mockClear();
+  mocks.articles = []; mocks.articleQueries.length = 0; mocks.articleTotal = null; mocks.filterAuthors = []; mocks.refetchArticles.mockClear();
+  mocks.faqData = []; mocks.faqError = null; mocks.toastError.mockClear();
   mocks.from.mockImplementation((table: string) => {
     let write = false;
     const response = () => Promise.resolve(write ? { data: { id: "new-article", slug: draft.slug }, error: null, status: mocks.role === "content_head" ? 201 : 202 }
-      : { count: 13, data: table === "faqs" ? mocks.faqData : [], error: table === "faqs" ? mocks.faqError : null });
+      : { count: 13, data: table === "faqs" ? mocks.faqData : table === "authors" ? mocks.filterAuthors : [], error: table === "faqs" ? mocks.faqError : null });
     const chain = { gte: () => chain, lt: () => chain, single: () => Promise.resolve({ data: mocks.articles[0], error: null }), abortSignal: () => chain, select: () => chain, eq: () => chain, or: () => chain, order: () => chain, limit: () => chain,
       insert: (payload: unknown) => { write = true; mocks.writes.push(payload); return chain; },
       update: (payload: unknown) => { write = true; mocks.writes.push(payload); return chain; },
@@ -80,19 +82,22 @@ describe("article FAQ workflow", () => {
     expect(screen.getByLabelText("Article from date")).toBeInTheDocument();
     expect(screen.getByLabelText("Article to date")).toBeInTheDocument();
   });
-  it("filters Today by IST midnight bounds and rolls forward while the page stays open", () => {
+  it.each([
+    { period: "today", from: "2026-12-30T18:30:00.000Z", until: "2026-12-31T18:30:00.000Z", nextFrom: "2026-12-31T18:30:00.000Z", nextUntil: "2027-01-01T18:30:00.000Z" },
+    { period: "yesterday", from: "2026-12-29T18:30:00.000Z", until: "2026-12-30T18:30:00.000Z", nextFrom: "2026-12-30T18:30:00.000Z", nextUntil: "2026-12-31T18:30:00.000Z" },
+  ])("filters $period by IST midnight bounds and rolls forward across New Year", ({ period, from, until, nextFrom, nextUntil }) => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-12-27T18:29:59Z"));
+    vi.setSystemTime(new Date("2026-12-31T18:29:59Z"));
     mount();
     const dateFilter = screen.getByRole("combobox", { name: "Article date filter" });
-    fireEvent.change(dateFilter, { target: { value: "today" } });
+    fireEvent.change(dateFilter, { target: { value: period } });
     fireEvent.change(screen.getByRole("combobox", { name: "Article status filter" }), { target: { value: "Published" } });
     expect(mocks.articleQueries.at(-1)?.[4]).toMatchObject({
-      createdSince: "2026-12-26T18:30:00.000Z", createdUntil: "2026-12-27T18:30:00.000Z", status: "Published",
+      createdSince: from, createdUntil: until, status: "Published",
     });
     act(() => { vi.advanceTimersByTime(60_000); });
     expect(mocks.articleQueries.at(-1)?.[4]).toMatchObject({
-      createdSince: "2026-12-27T18:30:00.000Z", createdUntil: "2026-12-28T18:30:00.000Z", status: "Published",
+      createdSince: nextFrom, createdUntil: nextUntil, status: "Published",
     });
     expect(screen.getByRole("option", { name: "Last day", exact: true })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Clear filters", exact: true }));
@@ -137,10 +142,68 @@ describe("article FAQ workflow", () => {
     await waitFor(() => expect(mocks.writes[0]).toMatchObject({ title: "Updated title", slug: chosenSlug }));
     expect(mocks.writes[0]).not.toHaveProperty("slugManuallyEdited");
   });
-  it("shows the daily published count without opening editorial tools", async () => {
+  it("shows the full matching count rather than just the current page length", () => {
+    mocks.articles = [{ ...draft, id: "one-row" }];
+    mocks.articleTotal = 37;
     mount();
-    expect(screen.getByText("Published today (IST)")).toBeInTheDocument();
-    expect(await screen.findByText("13", { selector: "strong" })).toBeInTheDocument();
+    expect(screen.getByText("Articles (all dates)")).toBeInTheDocument();
+    expect(screen.getByText("37", { selector: "strong" })).toBeInTheDocument();
+  });
+  it("updates the top total for date, multiple excluded writers and status filters", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-28T03:00:00Z"));
+    mocks.filterAuthors = [{ id: "writer-one", name: "Writer One" }, { id: "writer-two", name: "Writer Two" }];
+    mocks.articleTotal = 37;
+    mount();
+    await screen.findByRole("option", { name: "Writer One", exact: true });
+    mocks.articleTotal = 34;
+    fireEvent.change(screen.getByRole("combobox", { name: "Article date filter" }), { target: { value: "today" } });
+    expect(screen.getByText("Articles created today (IST)")).toBeInTheDocument();
+    expect(screen.getByText("34", { selector: "strong" })).toBeInTheDocument();
+    fireEvent.click(screen.getByText("None excluded", { exact: true }));
+    mocks.articleTotal = 24;
+    fireEvent.click(screen.getByRole("checkbox", { name: "Writer One", exact: true }));
+    expect(screen.getByText("24", { selector: "strong" })).toBeInTheDocument();
+    mocks.articleTotal = 17;
+    fireEvent.click(screen.getByRole("checkbox", { name: "Writer Two", exact: true }));
+    expect(screen.getByText("17", { selector: "strong" })).toBeInTheDocument();
+    mocks.articleTotal = 12;
+    fireEvent.change(screen.getByRole("combobox", { name: "Article date filter" }), { target: { value: "yesterday" } });
+    expect(screen.getByText("Articles created yesterday (IST)")).toBeInTheDocument();
+    expect(screen.getByText("12", { selector: "strong" })).toBeInTheDocument();
+    expect(mocks.articleQueries.at(-1)?.[4]).toMatchObject({
+      createdSince: "2026-12-26T18:30:00.000Z", createdUntil: "2026-12-27T18:30:00.000Z", excludedAuthors: mocks.filterAuthors,
+    });
+    mocks.articleTotal = 9;
+    fireEvent.change(screen.getByRole("combobox", { name: "Article status filter" }), { target: { value: "Published" } });
+    expect(screen.getByText("Published articles created yesterday (IST)")).toBeInTheDocument();
+    expect(screen.getByText("9", { selector: "strong" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh count", exact: true }));
+    expect(mocks.refetchArticles).toHaveBeenCalledTimes(1);
+    mocks.articleTotal = 37;
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters", exact: true }));
+    expect(screen.getByText("Articles (all dates)")).toBeInTheDocument();
+    expect(screen.getByText("37", { selector: "strong" })).toBeInTheDocument();
+    expect(mocks.articleQueries.at(-1)?.[4]).toMatchObject({ createdSince: undefined, createdUntil: undefined, excludedAuthors: [], status: "" });
+  });
+  it("shows zero when a filtered day has no matching articles", () => {
+    mocks.articleTotal = 0;
+    mount();
+    fireEvent.change(screen.getByRole("combobox", { name: "Article date filter" }), { target: { value: "yesterday" } });
+    expect(screen.getByText("Articles created yesterday (IST)")).toBeInTheDocument();
+    expect(screen.getByText("0", { selector: "strong" })).toBeInTheDocument();
+  });
+  it("keeps a rolling cutoff stable during filter rerenders and refreshes it on the minute tick", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-28T03:00:00Z"));
+    mount();
+    fireEvent.change(screen.getByRole("combobox", { name: "Article date filter" }), { target: { value: "1" } });
+    expect(mocks.articleQueries.at(-1)?.[4]).toMatchObject({ createdSince: "2026-12-27T03:00:00.000Z" });
+    vi.setSystemTime(new Date("2026-12-28T03:00:01Z"));
+    fireEvent.change(screen.getByRole("combobox", { name: "Article status filter" }), { target: { value: "Published" } });
+    expect(mocks.articleQueries.at(-1)?.[4]).toMatchObject({ createdSince: "2026-12-27T03:00:00.000Z" });
+    act(() => { vi.advanceTimersByTime(60_000); });
+    expect(mocks.articleQueries.at(-1)?.[4]).toMatchObject({ createdSince: "2026-12-27T03:01:01.000Z" });
   });
 
   for (const role of ["content_writer", "content"]) {
