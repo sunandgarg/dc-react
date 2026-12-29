@@ -685,7 +685,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
           </DialogHeader>
           {editing && (
             <>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+            <div role="region" aria-label="Article form" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-gutter:stable] sm:px-6">
             <div className="mx-auto max-w-6xl space-y-4">
               {editing.id && !isSarkari && <LinksSummary articleId={editing.id as string} tags={editing.tags || []} />}
               {/* ── Basic Info ── */}

@@ -2,6 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Inset edges stretch to the viewport even when the desktop root is zoomed.
+   Removing the centering transform also lets the nested writing canvas use the viewport. */
+.admin-dialog:is([data-fullscreen], :has([data-editor-fullscreen])) {
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  transform: none;
+  border-radius: 0;
+}
+
 .article-leaderboard-ad:not(:has(.google-ad-slot)),
 .article-leaderboard-ad:has(ins[data-ad-status="unfilled"]),
 .article-sidebar-ad:not(:has(.google-ad-slot)),
