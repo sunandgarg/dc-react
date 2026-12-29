@@ -686,7 +686,7 @@ export default function AdminArticles({ siteScope = DEFAULT_SITE_SCOPE, studioMo
           {editing && (
             <>
             <div role="region" aria-label="Article form" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-gutter:stable] sm:px-6">
-            <div className="mx-auto max-w-6xl space-y-4">
+            <div className="min-w-0 space-y-4">
               {editing.id && !isSarkari && <LinksSummary articleId={editing.id as string} tags={editing.tags || []} />}
               {/* ── Basic Info ── */}
               <AdminFormSection title="Basic Information" icon={<Info className="w-4 h-4 text-primary" />}>
