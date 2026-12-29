@@ -16,9 +16,9 @@ import {
   Bold, Italic, Underline as UnderlineIcon, Heading1, Heading2, Heading3, Heading4, Heading5, Heading6,
   AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Quote, Link as LinkIcon,
   Image as ImageIcon, Table as TableIcon, Minus, Code2, Maximize2, RemoveFormatting, Strikethrough,
-  ChevronDown, Palette, Highlighter, Eye, Pencil, FileText, Trash2, Pilcrow, Undo2, Redo2, Loader2, Sigma,
+  ChevronDown, Palette, Highlighter, Eye, Pencil, FileText, Trash2, Pilcrow, Undo2, Redo2, Loader2, Sigma, type LucideIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RichText } from "@/components/detail/RichText";
 import { InternalLinkPicker } from "@/components/admin/InternalLinkPicker";
 import { ImageUploadField } from "@/components/admin/ImageUploadField";
@@ -120,7 +120,9 @@ export function applyEditorLink(editor: Editor, value: string, displayText: stri
  * tables as tables in real-time. Toolbar mirrors the requested layout.
  */
 export function RichTextEditor({ label, value, onChange, rows = 6, placeholder, bare = false, autoGrow = false, allowLeadLinks = false }: RichTextEditorProps) {
-  const [fullscreen, setFullscreen] = useState(false);
+  const [reservedHeight, setReservedHeight] = useState<number | null>(null);
+  const fullscreen = reservedHeight !== null;
+  const previousFullscreen = useRef(false);
   const [previewMode, setPreviewMode] = useState(false);
   const [inlineUploads, setInlineUploads] = useState(0);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -242,42 +244,88 @@ export function RichTextEditor({ label, value, onChange, rows = 6, placeholder, 
   useEffect(() => {
     if (!fullscreen) return;
     const exitFullscreen = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setFullscreen(false);
+      if (event.key === "Escape" && event.target instanceof Element &&
+          event.target.closest('[role="dialog"]') === wrapperRef.current?.closest('[role="dialog"]')) {
+        setReservedHeight(null);
+      }
     };
     window.addEventListener("keydown", exitFullscreen);
     return () => window.removeEventListener("keydown", exitFullscreen);
   }, [fullscreen]);
 
+  useLayoutEffect(() => {
+    if (previousFullscreen.current === fullscreen) return;
+    previousFullscreen.current = fullscreen;
+    if (editor && !previewMode) {
+      editor.view.focus();
+      const { node } = editor.view.domAtPos(editor.state.selection.head);
+      const block = node instanceof Element ? node : node.parentElement;
+      // Native scrolling accounts for page zoom when the caret moves between scroll containers.
+      block?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+      editor.commands.scrollIntoView();
+    }
+  }, [editor, fullscreen, previewMode]);
+
   if (!editor) return null;
 
+  const toggleFullscreen = (next: boolean) => {
+    // Keep the article's place in the form while its editor is fixed to the viewport.
+    setReservedHeight(next ? wrapperRef.current?.offsetHeight ?? 0 : null);
+  };
+
   return (
-    <div ref={wrapperRef} data-editor-fullscreen={fullscreen || undefined} className={fullscreen ? "fixed inset-0 z-[100] !m-0 flex flex-col bg-background p-4" : ""}>
-      {label && !bare && <label className="text-xs font-medium text-muted-foreground">{label}</label>}
-      <div className={`mt-1 overflow-hidden rounded-lg border border-border bg-card focus-within:ring-2 focus-within:ring-ring/40 ${fullscreen ? "flex-1 flex flex-col" : ""}`}>
-        <Toolbar editor={editor} fullscreen={fullscreen} setFullscreen={setFullscreen} previewMode={previewMode} setPreviewMode={setPreviewMode} allowLeadLinks={allowLeadLinks} />
-        <div
-          className={fullscreen ? "min-h-0 flex-1 overflow-y-auto overscroll-contain" : autoGrow ? "min-h-[320px]" : "overflow-y-auto"}
-          style={!fullscreen && !autoGrow ? { maxHeight: `${Math.max(rows, 4) * 32 + 60}px` } : undefined}
-        >
-          {previewMode ? (
-            <div className="px-4 py-3 bg-background">
-              <RichText html={value} />
-              {!value?.trim() && <p className="text-xs text-muted-foreground italic">Nothing to preview yet.</p>}
-            </div>
-          ) : (
-            <div className="relative !select-text">
-              <EditorContent editor={editor} />
-              {inlineUploads > 0 && (
-                <div className="absolute right-3 top-3 flex items-center gap-2 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs font-medium shadow-sm">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                  Uploading {inlineUploads} image{inlineUploads === 1 ? "" : "s"}
-                </div>
-              )}
-            </div>
-          )}
+    <div style={fullscreen ? { height: reservedHeight } : undefined}>
+      <div ref={wrapperRef} data-editor-fullscreen={fullscreen || undefined} className={fullscreen ? "fixed inset-0 z-[100] !m-0 flex flex-col bg-background p-4" : ""}>
+        {label && !bare && <label className="text-xs font-medium text-muted-foreground">{label}</label>}
+        <div className={`mt-1 overflow-hidden rounded-lg border border-border bg-card focus-within:ring-2 focus-within:ring-ring/40 ${fullscreen ? "flex-1 flex flex-col" : ""}`}>
+          <Toolbar editor={editor} fullscreen={fullscreen} setFullscreen={toggleFullscreen} previewMode={previewMode} setPreviewMode={setPreviewMode} allowLeadLinks={allowLeadLinks} />
+          <div
+            className={fullscreen ? "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [scrollbar-gutter:stable]" : autoGrow ? "flex min-h-[320px] flex-col" : "overflow-y-auto"}
+            style={!fullscreen && !autoGrow ? { maxHeight: `${Math.max(rows, 4) * 32 + 60}px` } : undefined}
+          >
+            {previewMode ? (
+              <div className="px-4 py-3 bg-background">
+                <RichText html={value} />
+                {!value?.trim() && <p className="text-xs text-muted-foreground italic">Nothing to preview yet.</p>}
+              </div>
+            ) : (
+              <div className="relative flex flex-auto flex-col !select-text">
+                <EditorContent editor={editor} className="flex flex-auto flex-col [&>.ProseMirror]:flex-auto" />
+                {inlineUploads > 0 && (
+                  <div className="absolute right-3 top-3 flex items-center gap-2 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs font-medium shadow-sm">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                    Uploading {inlineUploads} image{inlineUploads === 1 ? "" : "s"}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
+  );
+}
+
+const headingTools: ReadonlyArray<[HeadingLevel, LucideIcon]> = [
+  [1, Heading1], [2, Heading2], [3, Heading3], [4, Heading4], [5, Heading5], [6, Heading6],
+];
+
+function Btn({ icon: Icon, title, onClick, active }: {
+  icon: LucideIcon;
+  title: string;
+  onClick: () => void;
+  active?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onMouseDown={event => event.preventDefault()}
+      onClick={onClick}
+      title={title}
+      className={`p-1.5 rounded transition-colors ${active ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+    >
+      <Icon className="w-3.5 h-3.5" />
+    </button>
   );
 }
 
@@ -313,27 +361,6 @@ function Toolbar({ editor, fullscreen, setFullscreen, previewMode, setPreviewMod
       editor.off("transaction", refresh);
     };
   }, [editor]);
-
-  const Btn = ({ icon: Icon, title, onClick, active }: any) => (
-    <button
-      type="button"
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={onClick}
-      title={title}
-      className={`p-1.5 rounded transition-colors ${active ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
-    >
-      <Icon className="w-3.5 h-3.5" />
-    </button>
-  );
-
-  const HBtn = ({ level, Icon }: any) => (
-    <Btn
-      icon={Icon}
-      title={`Heading ${level}: selected text, or the current paragraph when no text is selected`}
-      active={editor.isActive("heading", { level })}
-      onClick={() => applySelectionAwareHeading(editor, level)}
-    />
-  );
 
   const openLink = () => {
     const previous = editor.getAttributes("link").href || "";
@@ -424,7 +451,7 @@ function Toolbar({ editor, fullscreen, setFullscreen, previewMode, setPreviewMod
   };
 
   return (
-    <div className="sticky top-0 z-20 flex items-center gap-0.5 border-b border-border bg-background/95 px-2 py-1.5 backdrop-blur flex-wrap">
+    <div className="sticky top-0 z-20 flex shrink-0 flex-wrap items-center gap-0.5 border-b border-border bg-background/95 px-2 py-1.5 backdrop-blur">
       <Btn icon={Undo2} title="Undo" onClick={() => editor.chain().focus().undo().run()} />
       <Btn icon={Redo2} title="Redo" onClick={() => editor.chain().focus().redo().run()} />
       <span className="w-px h-4 bg-border mx-1" />
@@ -434,12 +461,13 @@ function Toolbar({ editor, fullscreen, setFullscreen, previewMode, setPreviewMod
       <Btn icon={Strikethrough} title="Strike" active={editor.isActive("strike")} onClick={() => editor.chain().focus().toggleStrike().run()} />
       <span className="w-px h-4 bg-border mx-1" />
       <Btn icon={Pilcrow} title="Paragraph" active={editor.isActive("paragraph")} onClick={() => editor.chain().focus().setParagraph().run()} />
-      <HBtn level={1} Icon={Heading1} />
-      <HBtn level={2} Icon={Heading2} />
-      <HBtn level={3} Icon={Heading3} />
-      <HBtn level={4} Icon={Heading4} />
-      <HBtn level={5} Icon={Heading5} />
-      <HBtn level={6} Icon={Heading6} />
+      {headingTools.map(([level, icon]) => (
+        <Btn key={level} icon={icon}
+          title={`Heading ${level}: selected text, or the current paragraph when no text is selected`}
+          active={editor.isActive("heading", { level })}
+          onClick={() => applySelectionAwareHeading(editor, level)}
+        />
+      ))}
       <span className="w-px h-4 bg-border mx-1" />
       <Btn icon={AlignLeft} title="Align left" active={editor.isActive({ textAlign: "left" })} onClick={() => editor.chain().focus().setTextAlign("left").run()} />
       <Btn icon={AlignCenter} title="Align center" active={editor.isActive({ textAlign: "center" })} onClick={() => editor.chain().focus().setTextAlign("center").run()} />
